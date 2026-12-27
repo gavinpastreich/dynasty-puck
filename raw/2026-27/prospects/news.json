@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-26T16:22+00:00",
+"fetched": "2026-12-27T02:04+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -332,6 +332,14 @@
 }
 ],
 "d27:landondupont": [
+{
+"d": "2026-12-27",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canucks prospects Cootes and Malhotra light it up in Canada's World Juniors opener",
+"u": "https://dailyhive.com/offside/canucks-prospects-cootes-malhotra-canada-world-juniors-opener",
+"w": 1
+},
 {
 "d": "2026-12-26",
 "k": [],
@@ -1807,14 +1815,6 @@
 "t": "Kraken Activate Philipp Grubauer; Reassign Two",
 "u": "https://www.prohockeyrumors.com/2026/12/kraken-activate-philipp-grubauer-reassign-two.html",
 "w": 1
-},
-{
-"d": "2026-11-11",
-"k": [],
-"s": "NHL.com",
-"t": "Kokko embracing Finland homecoming with Kraken at Global Series",
-"u": "https://www.nhl.com/news/seattle-kraken-nikke-kokko-embracing-nhl-global-series-finland-homecoming",
-"w": 2
 }
 ],
 "n8483669": [
@@ -1938,6 +1938,18 @@
 "s": "Pensburgh (PIT)",
 "t": "Hopefully Sergei Murashov is finding his confidence for Penguins",
 "u": "https://www.pensburgh.com/analysis/83108/hopefully-sergei-murashov-is-finding-his-confidence-for-penguins",
+"w": 2
+}
+],
+"n8483731": [
+{
+"d": "2026-12-26",
+"k": [
+"call-up"
+],
+"s": "Pro Hockey Rumors",
+"t": "Flyers Recall Alex Bump",
+"u": "https://www.prohockeyrumors.com/2026/12/flyers-recall-alex-bump.html",
 "w": 2
 }
 ],
@@ -2149,14 +2161,6 @@
 "t": "Injury Notes: Palmieri, Pettersson, Dorofeyev",
 "u": "https://www.prohockeyrumors.com/2026/11/injury-notes-palmieri-pettersson-dorofeyev.html",
 "w": 1
-},
-{
-"d": "2026-11-11",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs’ Easton Cowan highlights need to play full 60-minute game following loss vs. Avalanche",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-easton-cowan-highlights-need-play-full-60-minute-game-loss-colorado-avalanche",
-"w": 2
 }
 ],
 "n8484159": [
@@ -2363,14 +2367,6 @@
 "t": "Rookie watch: Jacob Fowler, Cole Hutson living up to expectations",
 "u": "https://www.espn.com/fantasy/hockey/story/_/id/50455027/fantasy-hockey-rookies-goalies-forwards-defensemen",
 "w": 2
-},
-{
-"d": "2026-11-11",
-"k": [],
-"s": "RotoWire NHL player news",
-"t": "Jacob Fowler: Drawing start Thursday",
-"u": "https://www.rotowire.com//hockey/player/jacob-fowler-6988",
-"w": 2
 }
 ],
 "n8484177": [
@@ -2453,27 +2449,6 @@
 "t": "Devils in the Details – 11/13/26: Capitalizing Call-ups Edition",
 "u": "https://www.allaboutthejersey.com/devils-in-the-details-news-and-links/75201/devils-in-the-details-11-13-26-capitalizing-call-ups-edition",
 "w": 1
-},
-{
-"d": "2026-11-11",
-"k": [
-"call-up",
-"injury"
-],
-"s": "NHL.com (team site)",
-"t": "Mantha to LTIR, Hameenaho, Noesen Recalled | BLOG",
-"u": "https://www.nhl.com/news/hameenaho-noesen-recalled-blog-11-11-26",
-"w": 2
-},
-{
-"d": "2026-11-11",
-"k": [
-"call-up"
-],
-"s": "All About the Jersey (NJD)",
-"t": "Anthony Mantha Placed on LTIR; Stefan Noesen and Lenni Hameenaho Recalled — And Concerns for Kovacevic",
-"u": "https://www.allaboutthejersey.com/devils-news/75150/anthony-mantha-placed-on-ltir-stefan-noesen-and-lenni-hameenaho-recalled-and-concerns-for-kovacevic",
-"w": 2
 }
 ],
 "n8484180": [
@@ -3245,6 +3220,16 @@
 ],
 "n8484768": [
 {
+"d": "2026-12-26",
+"k": [
+"injury"
+],
+"s": "Flames Nation (CGY)",
+"t": "Flames roster news: Zayne Parekh and Brennan Othmann nearing returns from injury",
+"u": "https://flamesnation.ca/news/calgary-flames-injury-update-zayne-parekh-brennan-othmann-dec-26-2026",
+"w": 2
+},
+{
 "d": "2026-12-23",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -3959,17 +3944,25 @@
 "t": "Connelly thriving with Golden Knights, ‘focused on winning’",
 "u": "https://www.nhl.com/news/trevor-connelly-thriving-as-rookie-with-vegas-golden-knights#new_tab?utm_source=rss&utm_medium=rss&utm_campaign=connelly-thriving-with-golden-knights-focused-on-winning",
 "w": 2
-},
-{
-"d": "2026-11-11",
-"k": [],
-"s": "NHL.com",
-"t": "Connelly thriving as rookie with Golden Knights, ‘focused on winning’",
-"u": "https://www.nhl.com/news/trevor-connelly-thriving-as-rookie-with-vegas-golden-knights",
-"w": 2
 }
 ],
 "n8484805": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Jim Hiller’s decision to bench Leafs’ Ben Danford vs. Canadiens is his latest baffling coaching move",
+"u": "https://theleafsnation.com/news/jim-hiller-decision-bench-toronto-maple-leafs-ben-danford-montreal-canadiens-is-the-latest-baffling-coaching-move",
+"w": 2
+},
+{
+"d": "2026-12-26",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "Jim Hiller on scratching Ben Danford for Leafs vs. Habs: “He’s played well, but it’ll just be one for him to get a different perspective”",
+"u": "https://mapleleafshotstove.com/2026/12/26/jim-hiller-on-scratching-ben-danford-for-leafs-vs-habs/",
+"w": 2
+},
 {
 "d": "2026-12-19",
 "k": [],
@@ -4052,24 +4045,6 @@
 "s": "Maple Leafs Hot Stove (TOR)",
 "t": "Jim Hiller on Ben Danford’s NHL debut in the Leafs’ 4-3 loss to Anaheim: “He didn’t carry himself like that was his first NHL game… There are a lot of arrows pointing straight up with him”",
 "u": "https://mapleleafshotstove.com/2026/12/14/jim-hiller-on-ben-danfords-nhl-debut-in-the-leafs-4-3-loss-to-anaheim/",
-"w": 2
-},
-{
-"d": "2026-12-14",
-"k": [
-"call-up"
-],
-"s": "The Leafs Nation (TOR)",
-"t": "Maple Leafs’ Auston Matthews, Gavin McKenna speak highly of Ben Danford following NHL debut",
-"u": "https://theleafsnation.com/news/toronto-maple-leafs-auston-matthews-gavin-mckenna-speak-highly-danford",
-"w": 2
-},
-{
-"d": "2026-12-14",
-"k": [],
-"s": "The Leafs Nation (TOR)",
-"t": "4 takeaways from Maple Leafs-Ducks: A lack of discipline overshadows Danford’s debut, McKenna magic",
-"u": "https://theleafsnation.com/news/4-takeaways-toronto-maple-leafs-ducks-lack-of-discipline-danford-debut-mckenna-magic",
 "w": 2
 }
 ],
@@ -4181,6 +4156,14 @@
 ],
 "n8484873": [
 {
+"d": "2026-12-26",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson and Lane Hutson’s former college coach compares brothers to Hall of Fame defenseman Scott Niedermayer",
+"u": "https://russianmachineneverbreaks.com/2026/12/26/cole-lane-hutson-jay-pandolfo-scott-niedermayer-comparison/",
+"w": 2
+},
+{
 "d": "2026-12-20",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -4274,14 +4257,6 @@
 "s": "Daily Faceoff",
 "t": "NHL power rankings: Cole Hutson elevates Capitals in tight Metro Division race",
 "u": "https://www.dailyfaceoff.com/news/nhl-power-rankings-cole-hutson-washington-capitals-oilers-hurricanes-devils-canucks",
-"w": 2
-},
-{
-"d": "2026-12-14",
-"k": [],
-"s": "Sportsnet",
-"t": "‘So next level’: Breaking down latest highlight-reel move from Captials’ Hutson",
-"u": "https://www.sportsnet.ca/nhl/video/so-next-level-breaking-down-latest-highlight-reel-move-from-capitals'-hutson/",
 "w": 2
 }
 ],
@@ -4616,6 +4591,16 @@
 "w": 1
 }
 ],
+"n8485369": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Blog: Preds Prospects at the 2027 World Junior Championship",
+"u": "https://www.nhl.com/news/blog-preds-prospects-at-the-2027-world-junior-championship-2026-12-26",
+"w": 1
+}
+],
 "n8485371": [
 {
 "d": "2026-12-23",
@@ -4718,6 +4703,14 @@
 ],
 "n8485372": [
 {
+"d": "2026-12-26",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Blog: Preds Prospects at the 2027 World Junior Championship",
+"u": "https://www.nhl.com/news/blog-preds-prospects-at-the-2027-world-junior-championship-2026-12-26",
+"w": 1
+},
+{
 "d": "2026-12-17",
 "k": [],
 "s": "Daily Faceoff",
@@ -4795,6 +4788,25 @@
 }
 ],
 "n8485385": [
+{
+"d": "2026-12-27",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canucks prospects Cootes and Malhotra light it up in Canada's World Juniors opener",
+"u": "https://dailyhive.com/offside/canucks-prospects-cootes-malhotra-canada-world-juniors-opener",
+"w": 2
+},
+{
+"d": "2026-12-26",
+"k": [
+"hot",
+"honor"
+],
+"s": "Sportsnet",
+"t": "Cootes’ hat trick helps Canada cruise past Switzerland in world junior opener",
+"u": "https://www.sportsnet.ca/world-juniors/article/cootes-hat-trick-helps-canada-cruise-past-switzerland-in-world-junior-opener/",
+"w": 2
+},
 {
 "d": "2026-12-23",
 "k": [],
@@ -4880,22 +4892,6 @@
 "t": "Pettersson set to return from injury as Canucks switch up lines",
 "u": "https://dailyhive.com/offside/pettersson-return-injury-canucks-lines",
 "w": 1
-},
-{
-"d": "2026-12-10",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "Current Canucks reflect on their time and experiences at the World Juniors",
-"u": "https://canucksarmy.com/news/current-vancouver-canucks-reflect-time-experiences-world-juniors",
-"w": 1
-},
-{
-"d": "2026-12-09",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "Vancouver Canucks GM shares post-World Juniors plan for Cootes",
-"u": "https://dailyhive.com/offside/canucks-post-world-juniors-plan-cootes",
-"w": 2
 }
 ],
 "n8485387": [
@@ -5023,6 +5019,14 @@
 }
 ],
 "n8485399": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Blog: Preds Prospects at the 2027 World Junior Championship",
+"u": "https://www.nhl.com/news/blog-preds-prospects-at-the-2027-world-junior-championship-2026-12-26",
+"w": 1
+},
 {
 "d": "2026-12-23",
 "k": [
@@ -5160,6 +5164,16 @@
 ],
 "n8485404": [
 {
+"d": "2026-12-26",
+"k": [
+"injury"
+],
+"s": "Daily Faceoff",
+"t": "Czechia’s Radim Mrtka leaves game against Norway following high stick",
+"u": "https://www.dailyfaceoff.com/news/injury-news-world-juniors-iihf-radim-mrtka-buffalo-sabres-czechia-norway",
+"w": 2
+},
+{
 "d": "2026-11-22",
 "k": [],
 "s": "The AHL",
@@ -5169,6 +5183,14 @@
 }
 ],
 "n8485405": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Blog: Preds Prospects at the 2027 World Junior Championship",
+"u": "https://www.nhl.com/news/blog-preds-prospects-at-the-2027-world-junior-championship-2026-12-26",
+"w": 1
+},
 {
 "d": "2026-12-23",
 "k": [
@@ -5489,16 +5511,6 @@
 "t": "Rangers Announce Injury Updates",
 "u": "https://www.prohockeyrumors.com/2026/11/rangers-announce-injury-updates.html",
 "w": 1
-},
-{
-"d": "2026-11-11",
-"k": [
-"injury"
-],
-"s": "Pro Hockey Rumors",
-"t": "Rangers Place Alberts Smits On Injured Reserve, Recall Glenn Gawdin",
-"u": "https://www.prohockeyrumors.com/2026/11/rangers-place-alberts-smits-on-injured-reserve-recall-glenn-gawdin.html",
-"w": 2
 }
 ],
 "n8486016": [
@@ -5721,6 +5733,16 @@
 "w": 2
 }
 ],
+"n8486026": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Blog: Preds Prospects at the 2027 World Junior Championship",
+"u": "https://www.nhl.com/news/blog-preds-prospects-at-the-2027-world-junior-championship-2026-12-26",
+"w": 1
+}
+],
 "n8486029": [
 {
 "d": "2026-12-23",
@@ -5807,6 +5829,14 @@
 ],
 "n8486032": [
 {
+"d": "2026-12-26",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Blog: Preds Prospects at the 2027 World Junior Championship",
+"u": "https://www.nhl.com/news/blog-preds-prospects-at-the-2027-world-junior-championship-2026-12-26",
+"w": 1
+},
+{
 "d": "2026-11-26",
 "k": [
 "honor"
@@ -5828,6 +5858,14 @@
 }
 ],
 "n8486035": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Isles At World Juniors | Track All 4 Prospects During The 2027 Tournament",
+"u": "https://www.nhl.com/news/isles-at-world-juniors-track-all-4-prospects-during-the-2027-tournament",
+"w": 1
+},
 {
 "d": "2026-12-23",
 "k": [],
@@ -6067,6 +6105,14 @@
 ],
 "n8486065": [
 {
+"d": "2026-12-27",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canucks prospects Cootes and Malhotra light it up in Canada's World Juniors opener",
+"u": "https://dailyhive.com/offside/canucks-prospects-cootes-malhotra-canada-world-juniors-opener",
+"w": 2
+},
+{
 "d": "2026-12-25",
 "k": [
 "honor"
@@ -6156,14 +6202,6 @@
 "s": "Canucks Army (VAN)",
 "t": "Canucks prospects excel under the Friday night lights",
 "u": "https://canucksarmy.com/news/vancouver-canucks-prospects-excel-under-friday-night-lights",
-"w": 1
-},
-{
-"d": "2026-11-30",
-"k": [],
-"s": "Broad Street Hockey (PHI)",
-"t": "These Flyers prospects could be headed to the World Juniors",
-"u": "https://www.broadstreethockey.com/post/these-flyers-prospects-could-be-headed-to-the-world-juniors/",
 "w": 1
 }
 ],
@@ -6618,6 +6656,14 @@
 ],
 "n8486103": [
 {
+"d": "2026-12-26",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Sharks’ Ivar Stenberg to return against Golden Knights",
+"u": "https://www.dailyfaceoff.com/news/san-jose-sharks-ivar-stenberg-return-vegas-golden-knights-nhl-michael-misa-yaroslav-askarov-igor-chernyshov-injury",
+"w": 2
+},
+{
 "d": "2026-12-23",
 "k": [],
 "s": "The Hockey Writers",
@@ -6704,17 +6750,27 @@
 "t": "NHL: CULLEN – 20 FANTASY POINTS – A surprising Matthew Schaefer slump, plus Ivar Stenberg, Alexander Wennberg, Luke Evangelista, Matthew Wood, Mavrik Bourque, and so much more!",
 "u": "https://www.mckeenshockey.com/nhl-blog/nhl-cullen-20-fantasy-points-surprising-matthew-schaefer-slump-ivar-stenberg-alexander-wennberg-luke-evangelista-matthew-wood-mavrik-bourque-more/",
 "w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "NBC Sports NHL",
-"t": "A tale of the top two picks: Maple Leafs shelter Gavin McKenna as Sharks trust Ivar Stenberg",
-"u": "https://www.nbcsports.com/nhl/news/a-tale-of-the-top-two-picks-maple-leafs-shelter-gavin-mckenna-as-sharks-trust-ivar-stenberg",
-"w": 2
 }
 ],
 "n8486104": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "Daily Faceoff",
+"t": "2027 World Juniors: Suvanto, Vanhanen highlight top standouts from Finland vs. Sweden",
+"u": "https://www.dailyfaceoff.com/news/2027-world-juniors-suvanto-vanhanen-highlight-top-standouts-from-finland-vs-sweden-vanhanen-meijer",
+"w": 2
+},
+{
+"d": "2026-12-26",
+"k": [
+"hot"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Capitals first-round pick Oliver Suvanto scores hat trick in World Juniors opener against Sweden",
+"u": "https://russianmachineneverbreaks.com/2026/12/26/oliver-suvanto-scores-hat-trick-world-juniors-finland-sweden-capitals/",
+"w": 2
+},
 {
 "d": "2026-12-25",
 "k": [],
@@ -6760,14 +6816,6 @@
 "t": "Team Canada’s 2027 World Juniors roster revealed",
 "u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
 "w": 1
-},
-{
-"d": "2026-11-11",
-"k": [],
-"s": "The Hockey News",
-"t": "Will Keaton Verhoeff Need Time In The NCAA Beyond This Season?: The Hockey News Future Watch Show",
-"u": "https://thehockeynews.com/news/podcast/will-keaton-verhoeff-need-time-in-the-ncaa-beyond-this-season-the-hockey-news-future-watch-show",
-"w": 2
 }
 ],
 "n8486171": [
@@ -6939,7 +6987,7 @@
 },
 "sources": [
 {
-"n": 59,
+"n": 66,
 "name": "NHL.com stories by player",
 "note": "489 players asked",
 "ok": true,
@@ -6976,7 +7024,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -6997,7 +7045,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7067,21 +7115,21 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -7095,7 +7143,7 @@
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -7109,7 +7157,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
