@@ -51,9 +51,12 @@ jobs:
         if: inputs.what != 'home'
         timeout-minutes: 35
         continue-on-error: true
+        env:
+          PAGES: ${{ inputs.what == 'iphone' && 'pages' || inputs.what == 'touch' && 'touch' || '' }}
+          DEVICE: ${{ inputs.what == 'mac' && 'Mac' || 'iPhone 17e' }}
         run: |
           sudo safaridriver --enable
-          PAGES="${{ inputs.what == 'iphone' && 'pages' || inputs.what == 'touch' && 'touch' || '' }}" SHOTS="$RUNNER_TEMP/all" node tools/test/iphone_check.js "${{ inputs.what == 'mac' && 'Mac' || 'iPhone 17e' }}" 2>&1 | tee out.txt || true
+          SHOTS="$RUNNER_TEMP/all" node tools/test/iphone_check.js "$DEVICE" 2>&1 | tee out.txt || true
           grep -q '^✅' out.txt && echo success > result.txt || echo failure > result.txt
       - name: The home programs
         if: inputs.what == 'home'

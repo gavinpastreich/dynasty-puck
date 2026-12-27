@@ -894,6 +894,9 @@
     // another view of the same page, one of the buttons under the tabs (nav.btn, famTabs): the search and a link far down open it too
     var fresh = current !== route, top = fresh || btn !== nav.btn || route === 'player' && nav.arg !== h.arg && !DP.stepping; DP.stepping = 0; nav.arg = h.arg;
     if (top) window.scrollTo(0, 0);
+    // drawn again after a tap, the page stays where it is: what comes a moment later stood there before. Firefox moved along with it (54 px on the Draft
+    // Center at every filter), so the browser's holding on is off for a second, as in again()
+    var stay = !k && !top && !at; if (!k) main.style.overflowAnchor = stay ? 'none' : ''; if (stay) setTimeout(function () { main.style.overflowAnchor = ''; }, 1000);
     old.parentNode.replaceChild(main, old); U.page = main; nav.inner = k ? k.inner : new Map(); if (top) nav.y = 0;
     ui._again = !k && (ui.restore || !fresh && ui._at === location.hash) ? {} : null; ui._at = location.hash;   // ui.table: tables come back as they were left
     ui.tipHide(); if (DP.tset) DP.tset.headOff();
