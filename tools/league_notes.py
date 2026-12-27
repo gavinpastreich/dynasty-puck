@@ -11,6 +11,7 @@ Also the arrangement everybody's auction room opens in (`auctionLayout`, a code 
                                                                         built: A's, or B's where A has none (tools/assemble_site.sh)"""
 import datetime as dt
 import json
+import os
 import re
 import sys
 from urllib.parse import unquote_plus
@@ -44,16 +45,34 @@ def moment(x):
 
 
 # a team's drawn badge (teams[].badge), as assets/js/badge.js writes and reads it: shape-pattern-color-color-letters, or a drawing's name at the
-# end. The words are that file's own (tools/test/check_badge.js compares them)
-SHAPES = ("square", "circle", "shield", "hexagon", "banner", "puck", "diamond", "crest")
-PATTERNS = ("plain", "ring", "stripe", "chevron", "checks", "half", "sash", "bars")
+# end, or that and the letters. The words are that file's own (tools/test/check_badge.js compares them); the drawings also those of badge-art.js
+SHAPES = ("square", "circle", "shield", "hexagon", "banner", "puck", "diamond", "crest", "sweater", "rink", "seal", "free")
+PATTERNS = ("plain", "ring", "stripe", "chevron", "checks", "half", "sash", "quarters", "split", "rays", "hoops", "bars")
 DRAWINGS = ("sticks", "mask", "skate", "star", "flame", "bolt", "crown", "anchor", "peaks", "wave", "bear", "wildcat", "bull", "paws", "clover", "swords")
+
+
+def art():
+    """{name: path} of the drawings in assets/js/badge-art.js, which most pages don't load."""
+    try:
+        t = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "js", "badge-art.js"), encoding="utf-8").read()
+        return {k: v[1] for k, v in json.loads(re.search(r"BADGE_ART = (\{.*?\});\n", t, re.S)[1]).items()}
+    except (OSError, TypeError, ValueError):
+        return {}
+
+
+ART = art()
 
 
 def badge(x):
     """The badge's code as it is written, or "" for anything else: that team keeps the square with its letters."""
-    m = re.fullmatch(r"([a-z]+)-([a-z]+)-[0-9a-f]{6}-[0-9a-f]{6}-(?:[a-z0-9]{1,3}|([a-z]{4,10}))", x, re.I | re.A) if isinstance(x, str) else None
-    return x if m and m[1].lower() in SHAPES and m[2].lower() in PATTERNS and (not m[3] or m[3].lower() in DRAWINGS) else ""
+    m = re.fullmatch(r"([a-z]+)-([a-z]+)-[0-9a-f]{6}-[0-9a-f]{6}-(?:[a-z0-9]{1,3}|([a-z]{4,10})(?:-[a-z0-9]{1,3})?)", x, re.I | re.A) if isinstance(x, str) else None
+    return x if m and m[1].lower() in SHAPES and m[2].lower() in PATTERNS and (not m[3] or m[3].lower() in DRAWINGS or m[3].lower() in ART) else ""
+
+
+def badge_of(x):
+    """What data/league.js has of a team's badge: its code, and its drawing where that is one the pages don't have."""
+    b = badge(x)
+    return dict({"badge": b}, **({"art": ART[d]} if (d := (b.lower().split("-") + [""])[4]) in ART else {})) if b else {}
 
 
 HOW = 'write it like "2027-06-15", or "2027-06-15T19:00" with an Eastern time'

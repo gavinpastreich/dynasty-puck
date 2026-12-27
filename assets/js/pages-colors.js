@@ -1,5 +1,5 @@
-/* Dynasty Puck HQ - Team colors: a manager picks the team's color and designs its badge (shape, pattern, a second color, letters or a drawing:
-   badge.js), sees both where the site uses them, and copies the answer for the group chat; whoever keeps the site puts the answers together
+/* Dynasty Puck HQ - Team colors: a manager picks the team's color and designs its badge (shape, pattern, a second color, letters, a drawing or
+   both: badge.js; most drawings: badge-art.js, which comes with this page), sees both where the site uses them, and copies the answer for the group chat; whoever keeps the site puts the answers together
    below and gets the lines for config/league.json.
    (The owner, 2026-12-24: "Not sure if we have clubs colors, I could send out a survey for people to decide team colors if they want".)
    Until then the fourteen colors are the site's own pick, and the badge is the square with the letters. An answer stays on the device
@@ -43,10 +43,11 @@
   function square(c, a, size) { return '<span class="tbadge' + (size ? ' ' + size : '') + '" style="--tc:' + c + '" aria-hidden="true">' + esc(a) + '</span>'; }
 
   // ---- the badge. Its code has both colors in it; one of them is always the team's color (v.c), and the other one is the badge's own
-  var PLAIN = { s: 'square', p: 'plain', d: '#ffffff', w: 0, y: '' };   // the square with white letters: no code, the site draws it as it always has
-  // what is picked, from a code: s shape, p pattern, d the second color, w: 1 = the two change places, y the drawing ('' = the letters)
-  function parse(code, c) { var b = B().read(code); if (!b) return Object.assign({}, PLAIN); var w = b.a !== c && b.b === c ? 1 : 0; return { s: b.s, p: b.p, d: w ? b.a : b.b, w: w, y: b.y }; }
-  function build(o, c, a) { return Object.keys(PLAIN).every(function (k) { return o[k] === PLAIN[k]; }) ? '' : B().code({ s: o.s, p: o.p, a: o.w ? o.d : c, b: o.w ? c : o.d, l: a, y: o.y }); }
+  var PLAIN = { s: 'square', p: 'plain', d: '#ffffff', w: 0, y: '', r: 0 };   // the square with white letters: no code, the site draws it as it always has
+  // what is picked, from a code: s shape, p pattern, d the second color, w: 1 = the two change places, y the drawing ('' = the letters), r: 1 = the letters
+  // on a ribbon below the drawing
+  function parse(code, c) { var b = B().read(code); if (!b) return Object.assign({}, PLAIN); var w = b.a !== c && b.b === c ? 1 : 0; return { s: b.s, p: b.p, d: w ? b.a : b.b, w: w, y: b.y, r: b.y && b.l ? 1 : 0 }; }
+  function build(o, c, a) { return Object.keys(PLAIN).every(function (k) { return o[k] === PLAIN[k]; }) ? '' : B().code({ s: o.s, p: o.p, a: o.w ? o.d : c, b: o.w ? c : o.d, l: o.y && !o.r ? '' : a, y: o.y }); }
   // a badge whose team gets another color than it asked for: the same badge in that one
   function recolor(code, from, to) {
     var b = B().read(code); if (!b) return ''; if (b.a !== to && b.b !== to) { if (b.b === from) b.b = to; else b.a = to; }
@@ -59,15 +60,35 @@
   // the name of the nearest color that has one
   function named(c) { return LIGHT.concat(plain(), [['Navy', '#14213d'], ['Navy', '#0b2a5c'], ['Navy', '#2f4a80'], ['Brown', '#5c4030'], ['Dark gray', '#33363d']]).map(function (x) { return [P().far(c, x[1]), x[0]]; }).sort(function (a, b) { return a[0] - b[0]; })[0][1].toLowerCase(); }
   function nameOf(list, k) { return (list.filter(function (x) { return x[0] === k; })[0] || ['', ''])[1]; }
-  function words(code) { var b = B().read(code); return b ? nameOf(B().SHAPES, b.s) + ', ' + (b.p === 'plain' ? '' : nameOf(B().PATTERNS, b.p).toLowerCase() + ', ') + named(b.a) + ' and ' + named(b.b) + ', ' + (b.y ? nameOf(B().SYMBOLS, b.y).toLowerCase() : 'letters ' + b.l) : ''; }
+  function words(code) {
+    var b = B().read(code); if (!b) return ''; var free = b.s === 'free', n = nameOf(B().SYMBOLS, b.y);
+    return nameOf(B().SHAPES, b.s) + ', ' + (b.p === 'plain' || (free && b.p !== 'ring') ? '' : (free ? 'double outline' : nameOf(B().PATTERNS, b.p).toLowerCase()) + ', ') + named(b.a) + ' and ' + named(b.b) + ', ' + (b.y ? n.charAt(0).toLowerCase() + n.slice(1) + (b.l ? ' with ' + b.l + ' on a ribbon' : '') : 'letters ' + b.l);
+  }
   // a dozen to start from: a team's letters go where there is no drawing. The first color carries white letters in all of them
   var READY = ['shield-ring-2f4a80-d5deeb-swords', 'crest-stripe-9a4d00-ffe2b0-', 'circle-ring-2f6b1a-f4f1de-paws', 'hexagon-checks-14613a-ffd54a-', 'square-sash-c23b12-ffd54a-', 'banner-stripe-1450a3-ffffff-',
-    'puck-plain-0f5e73-bfeaf2-', 'circle-chevron-5a37a8-ffd54a-', 'diamond-ring-8c1f2f-f4e9c8-star', 'shield-half-4a4a55-f0b27a-bear', 'crest-plain-0b6b6b-a6f0df-wave', 'hexagon-chevron-a61e74-ffd1ea-'];
+    'puck-plain-0f5e73-bfeaf2-', 'circle-chevron-5a37a8-ffd54a-', 'diamond-ring-8c1f2f-f4e9c8-star', 'shield-half-4a4a55-f0b27a-bear', 'crest-plain-0b6b6b-a6f0df-wave', 'hexagon-chevron-a61e74-ffd1ea-',
+    'sweater-stripe-b3122a-ffffff-', 'free-ring-6b4a00-ffe45c-eagle', 'seal-rays-1d4e89-ffe45c-', 'free-plain-17603a-ffd54a-dragon-', 'rink-hoops-4b3aa0-cfc0ff-', 'free-plain-0b4fa8-ffffff-stickpuck-'];
+  // The drawings that go with a team's name (the words in badge-art.js, and these for the ones of badge.js), the best first; a name with none of
+  // them gets some of these, other ones for each team
+  var WORDS = { sticks: 'hockey hc stick', mask: 'goalie', crown: 'king queen royal', clover: 'luck irish clover', bear: 'bear cub', wildcat: 'cat lynx panther', bull: 'bull', paws: 'wag dog cat paw', swords: 'musketeer sword', star: 'star', flame: 'flame fire', bolt: 'bolt lightning thunder', anchor: 'anchor navy', peaks: 'mountain peak rock', wave: 'wave sea ocean' };
+  var ANY = 'wolf eagle dragon shark viking tiger hornet spartan rams snake hammer raven griffin lion storm trident horse axes comet octopus samurai scorpion rocket buffalo falcon tornado boar goat'.split(' ');
+  function fitting(t) {
+    var name = U.teamName(t).toLowerCase(), A = window.BADGE_ART || {}, L = [], hit = function (w) { return w.split(' ').some(function (x) { return x && name.indexOf(x) >= 0; }); };
+    Object.keys(A).forEach(function (k) { if (hit(A[k][3])) L.push(k); }); Object.keys(WORDS).forEach(function (k) { if (hit(WORDS[k])) L.push(k); }); return L;
+  }
+  // twelve badges for one team: its drawings, its letters, its color of today and a few others that nobody has
+  function ideas(t, cols) {
+    var L = fitting(t), n = L.length, i = DP.E.teams.indexOf(t), a = cols[t], ab = U.teamAbbr(t), at = function (k) { return n ? L[k % n] : ANY[(i * 5 + k) % ANY.length]; };
+    var light = ['#ffffff', '#ffd54a', '#f4e9c8', '#bfeaf2', '#ffd1ea'].filter(function (c) { return B().sure(c, a); }), two = function (k) { return a.slice(1) + '-' + (light[k % (light.length || 1)] || '#ffffff').slice(1); };
+    var pairs = PAIRS.filter(function (p) { return nearest('#' + p.slice(0, 6), t, cols)[1] >= NEAR; }), p = function (k) { return pairs.length ? pairs[(i * 3 + k * 5) % pairs.length] : two(k); };
+    return ['free-plain-' + two(0) + '-' + at(0), 'shield-plain-' + two(1) + '-' + at(1) + '-' + ab, 'sweater-stripe-' + two(0) + '-' + ab, 'seal-ring-' + p(0) + '-' + at(2), 'free-plain-' + p(1) + '-' + at(n > 1 ? 1 : 3) + '-' + ab, 'crest-stripe-' + two(2) + '-' + at(n > 2 ? 2 : 0), 'puck-plain-' + p(2) + '-' + at(n > 1 ? 1 : 4), 'rink-hoops-' + two(1) + '-' + ab,
+      'circle-rays-' + p(3) + '-' + at(n > 3 ? 3 : 0) + '-' + ab, 'free-ring-' + p(4) + '-' + at(n > 4 ? 4 : n > 1 ? 1 : 5), 'banner-half-' + p(5) + '-' + at(n > 5 ? 5 : n > 2 ? 2 : 6), 'free-ring-' + two(1) + '-' + ab];
+  }
   // two colors that go together, dark first
   var PAIRS = ['2f4a80-d5deeb', '2b4f8c-f2b632', '1450a3-ffffff', '1d4e89-ffe45c', '0f5e73-bfeaf2', '0b6b6b-a6f0df', '14613a-ffd54a', '2f6b1a-f4e9c8', '17603a-ff9d4d', '5a6410-f4e9c8', '6b4a00-ffe45c', '9a4d00-ffe2b0', 'c23b12-ffd54a', 'b3122a-ffffff', '8c1f2f-f4e9c8', '8f2a50-ffb3d6', 'a61e74-ffd1ea', '7a2ea0-cfc0ff', '5a37a8-ffd54a', '4b3aa0-8fc8ff', '4a4a55-ff9d4d', '4b4f5c-c8e86b', '475569-ffe45c', '5c4030-d19a6a', 'a3410f-101418', '0b4fa8-ff9d4d'];
   function surprise(t, a, cols, was) {
     var one = function (L) { return L[Math.floor(Math.random() * L.length)]; }, free = PAIRS.filter(function (p) { return was.indexOf(p) < 0 && nearest('#' + p.slice(0, 6), t, cols)[1] >= NEAR; });
-    return [one(B().SHAPES)[0], one(B().PATTERNS)[0], one(free.length ? free : PAIRS), Math.random() < 0.4 ? one(B().SYMBOLS)[0] : a].join('-');
+    var r = Math.random(), y = Math.random() < 0.5 && fitting(t).length ? one(fitting(t)) : one(B().SYMBOLS)[0]; return [one(B().SHAPES)[0], one(B().PATTERNS)[0], one(free.length ? free : PAIRS), r < 0.4 ? y : r < 0.7 ? y + '-' + a : a].join('-');
   }
 
   // one line for the chat; what `read` below understands again
@@ -185,23 +206,31 @@
         },
         shape: function () { var o = parse(v.b, v.c); return '<div class="tcl-ts" role="group" aria-label="Shape">' + B().SHAPES.map(function (x) { return tile('shape', x[0], x[1], o.s === x[0], build(Object.assign({}, o, { s: x[0] }), v.c, v.a)); }).join('') + '</div>'; },
         pattern: function () {
-          var o = parse(v.b, v.c), b = B().read(v.b); return '<div class="tcl-ts" role="group" aria-label="Pattern">' + B().PATTERNS.map(function (x) { return tile('pattern', x[0], x[1], o.p === x[0], build(Object.assign({}, o, { p: x[0] }), v.c, v.a)); }).join('') + '</div>' +
+          var o = parse(v.b, v.c), b = B().read(v.b), free = o.s === 'free'; return (free ? '<p class="small muted">Without a frame there is no room for a pattern. "Ring" gives the drawing or the letters a second outline.</p>' : '') + '<div class="tcl-ts" role="group" aria-label="Pattern">' + B().PATTERNS.filter(function (x) { return !free || /^(plain|ring)$/.test(x[0]) || x[0] === o.p; }).map(function (x) { return tile('pattern', x[0], x[1], o.p === x[0], build(Object.assign({}, o, { p: x[0] }), v.c, v.a)); }).join('') + '</div>' +
             (b && b.p !== 'plain' && !B().parts(b, true).pattern ? '<p class="small muted">In a table the badge is too small for this pattern behind the ' + (b.y ? 'drawing' : 'letters') + ', so it is left out there.</p>' : '');
         },
         mark: function () {
-          var o = parse(v.b, v.c); return '<div class="controls"><label>Letters <input id="tc-a" type="text" maxlength="3" size="4" autocomplete="off" autocapitalize="characters" value="' + esc(v.a) + '"></label></div><p class="small muted">One to three letters or numbers. In narrow tables they stand for your team, also when the badge has a drawing.</p>' + (o.y ? '<button type="button" class="btn sm" data-sym="">Letters instead of the drawing</button>' : '');
+          var o = parse(v.b, v.c); return '<div class="controls"><label>Letters <input id="tc-a" type="text" maxlength="3" size="4" autocomplete="off" autocapitalize="characters" value="' + esc(v.a) + '"></label></div><p class="small muted">One to three letters or numbers. In narrow tables they stand for your team, also when the badge has a drawing.</p>' + (o.y ? '<div class="controls"><button type="button" class="btn sm" data-ribbon="' + (o.r ? 0 : 1) + '">' + (o.r ? 'Take the letters off the badge' : 'Put them on a ribbon below the drawing') + '</button><button type="button" class="btn sm" data-sym="">Letters instead of the drawing</button></div>' : '');
         },
         draw: function () {
-          var o = parse(v.b, v.c); return '<div class="tcl-ts tcl-t5" role="group" aria-label="Drawing">' + [['', 'No drawing, your letters']].concat(B().SYMBOLS).map(function (x) { return tile('sym', x[0], x[1], o.y === x[0], build(Object.assign({}, o, { y: x[0] }), v.c, v.a), 1); }).join('') + '</div>';
+          var o = parse(v.b, v.c), S = B().SYMBOLS, L = fitting(t), one = function (x) { return tile('sym', x[0], x[1], o.y === x[0], build(Object.assign({}, o, { y: x[0], r: 0 }), v.c, v.a), 1); };
+          var group = function (name, list) { return list.length ? '<p class="lab tcl-hd">' + esc(name) + '</p><div class="tcl-ts tcl-t5" role="group" aria-label="' + esc(name) + '">' + list.map(one).join('') + '</div>' : ''; }, rest = S.filter(function (x) { return L.indexOf(x[0]) < 0; });
+          var by = rest.map(function (x) { return x[2] || ''; }).filter(function (g, i, G) { return G.indexOf(g) === i; });
+          return '<label class="tcl-dev"><input type="checkbox" id="tc-rib"' + (o.r ? ' checked' : '') + (o.y ? '' : ' disabled') + '><span><b>With the letters ' + esc(v.a) + ' on a ribbon</b><span class="small muted">' + (o.y ? 'On the large badge. In a table it is the drawing alone.' : 'Once there is a drawing.') + '</span></span></label>' +
+            group('For ' + U.teamName(t), [['', 'No drawing, your letters']].concat(L.map(function (k) { return S.filter(function (x) { return x[0] === k; })[0]; }).filter(Boolean))) + by.map(function (g) { return group(g || 'Simple ones', rest.filter(function (x) { return (x[2] || '') === g; })); }).join('') +
+            '<p class="small muted">Most drawings: Lorc, Delapouite, Skoll, Caro Asercion and others, <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, with outlines and colors added.</p>';
         }
       };
-      var fits = function (code) { return code + (/-$/.test(code) ? v.a : ''); };
+      var fits = function (code) { return code + (/-$/.test(code) ? v.a : ''); }, IDEAS = ideas(t, cols), SETS = IDEAS.concat(READY);
+      var row = function (name, list, from) {
+        return '<p class="lab tcl-hd">' + esc(name) + '</p><div class="tcl-rs" role="group" aria-label="' + esc(name) + '">' + list.map(function (x, i) { var k = fits(x); return '<button type="button" class="tcl-t' + (v.b === k ? ' on' : '') + '" data-ready="' + (from + i) + '" aria-pressed="' + (v.b === k) + '" title="' + esc(words(k)) + '">' + badge('', v.a, 'tcl-md', k) + '<span class="sr-only">' + esc(words(k)) + '</span></button>'; }).join('') + '</div>';
+      };
       var draw = function () {
         var w = warn(v.c, 'Your color') + (v.c2 ? warn(v.c2, 'Your backup color').replace('data-deep', 'data-deep="2"') : '') + warnB(), dev = U.tryBadge(), onDev = !!(dev && dev.t === t && v.b && dev.b === v.b);
         el.innerHTML = '<div class="page-head"><h1>' + DP.pageHead('team-colors') + '</h1><p class="sub"><b>Team colors.</b> Pick your team\'s color and design its badge. Today\'s fourteen colors were the site\'s own pick.</p></div>' +
           '<div class="tcl"><div class="card tcl-pick"><div class="controls"><label>Team <select id="tc-t">' + E.teams.slice().sort(function (a, b) { return U.teamName(a).toLowerCase() < U.teamName(b).toLowerCase() ? -1 : 1; }).map(function (x) { return '<option value="' + esc(x) + '"' + (x === t ? ' selected' : '') + '>' + esc(U.teamName(x)) + '</option>'; }).join('') + '</select></label></div>' +
           '<div class="tcl-now">' + badge(v.c, v.a, 'tcl-xl', v.b) + '<div class="tcl-nt"><b>' + esc(U.teamName(t)) + '</b><span class="small muted">' + esc(words(v.b) || 'Square with its letters, as today') + '</span></div><div class="tcl-nb"><button type="button" class="btn sm" data-undo' + (past.length ? '' : ' disabled') + '>Undo</button><button type="button" class="btn sm" data-dice>' + ui.icon('dice') + 'Surprise me</button></div></div>' +
-          '<p class="lab tcl-hd">Start from one of these</p><div class="tcl-rs" role="group" aria-label="Ready-made badges">' + READY.map(function (x, i) { var k = fits(x); return '<button type="button" class="tcl-t' + (v.b === k ? ' on' : '') + '" data-ready="' + i + '" aria-pressed="' + (v.b === k) + '" title="' + esc(words(k)) + '">' + badge('', v.a, 'tcl-md', k) + '<span class="sr-only">' + esc(words(k)) + '</span></button>'; }).join('') + '</div>' +
+          row('Made for ' + U.teamName(t), IDEAS, 0) + row('Or start from one of these', READY, IDEAS.length) +
           '<div class="seg tcl-parts" role="group" aria-label="What to change">' + [['color', 'Colors'], ['shape', 'Shape'], ['pattern', 'Pattern'], ['mark', 'Letters'], ['draw', 'Drawing']].map(function (x) { return '<button type="button" data-part="' + x[0] + '" class="' + (part === x[0] ? 'on' : '') + '" aria-pressed="' + (part === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div><div class="tcl-in">' + PART[part]() + '</div>' +
           (w ? '<ul class="tcl-w small">' + w + '</ul>' : '') + (v.c !== cols[t] || v.b !== had || v.a !== U.teamAbbr(t) ? '<p class="u-mb0"><button type="button" class="btn sm" data-back>Back to today\'s</button></p>' : '') + '</div>' +
           '<div class="tcl-r"><div class="card tcl-send"><h2>Your answer</h2><button type="button" class="btn primary" id="tc-copy">' + ui.icon('copy') + 'Copy my answer</button><p class="small muted">The site keeps today\'s colors until the league has picked. Paste yours into the group chat: <span id="tc-line">' + esc(answer(t, v)) + '</span></p>' +
@@ -221,7 +250,7 @@
         U.qs('#tc-json', el).addEventListener('click', function () { U.copy(DP.colorLines(R), 'Copied: the lines for config/league.json'); });
       };
       // the badge on this device's other pages follows what is picked here, once it is switched on
-      var device = function (on) { var d = U.tryBadge(); if (on ? !v.b : !(d && d.t === t)) return; if (!U.tryBadge(on && v.b ? { t: t, b: v.b, was: had } : null)) U.notKept(); if (DP.teamBtn) DP.teamBtn(); };
+      var device = function (on) { var d = U.tryBadge(); if (on ? !v.b : !(d && d.t === t)) return; var b = B().read(v.b), A = b && (window.BADGE_ART || {})[b.y]; if (!U.tryBadge(on && v.b ? Object.assign({ t: t, b: v.b, was: had }, A ? { art: A[1] } : {}) : null)) U.notKept(); if (DP.teamBtn) DP.teamBtn(); };
       var save = function () { var d = U.tryBadge(); keep(t, v); if (d && d.t === t && d.b !== v.b) device(!!v.b); };
       // one change: what was there goes on the pile for Undo
       var change = function (fn) { var was = JSON.stringify(v); fn(); if (JSON.stringify(v) === was) return; past.push(was); if (past.length > 60) past.shift(); save(); redraw(); U.say(words(v.b) || 'Square with its letters'); };
@@ -258,7 +287,9 @@
         press('[data-shape]', function (d) { pick('s', d.shape); });
         press('[data-pattern]', function (d) { pick('p', d.pattern); });
         press('[data-sym]', function (d) { pick('y', d.sym); });
-        press('[data-ready]', function (d) { whole(fits(READY[+d.ready])); });
+        press('[data-ribbon]', function (d) { pick('r', +d.ribbon); });
+        var rib = U.qs('#tc-rib', el); if (rib) rib.addEventListener('change', function () { pick('r', this.checked ? 1 : 0); });
+        press('[data-ready]', function (d) { whole(fits(SETS[+d.ready])); });
         press('[data-dice]', function () { whole(surprise(t, v.a, cols, v.b)); });
         press('[data-undo]', function () { if (!past.length) return; v = JSON.parse(past.pop()); if (v.c === cols[t] && !v.c2 && v.a === U.teamAbbr(t) && v.b === had) { keep(t, {}); device(false); } else save(); redraw(); U.say('Undone. ' + (words(v.b) || 'Square with its letters')); });
         press('[data-swap]', function () { change(function () { var o = parse(v.b, v.c); o.w = o.w ? 0 : 1; v.b = build(o, v.c, v.a); }); });

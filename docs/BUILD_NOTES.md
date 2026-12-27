@@ -5973,7 +5973,7 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 - `ui.closeModal()` leaves the closed dialog's words in the page: a check has to ask whether a button can be seen, not whether it is there.
 
 ### Teams' own badges (Dec 25, 2026)
-- `assets/js/badge.js` (`window.BADGE`, also for node): 8 shapes, 8 patterns, two colors, one to three letters or one of 16 drawings, all drawn for this site: nothing close to a club's or a company's logo goes in there. One code says it all,
+- `assets/js/badge.js` (`window.BADGE`, also for node): 12 shapes, 12 patterns, two colors, one to three letters, a drawing, or both (16 drawings in there, 86 more in badge-art.js): nothing close to a club's or a company's logo goes in there. One code says it all,
   `shield-stripe-0b2a5c-f2b632-crown`, in config/league.json (`teams[].badge`), in a manager's answer and in a link (`#/team-colors/SPG?badge=...`). `BADGE.read` is strict: anything else is null and the team keeps its square.
 - `U.teamBadge` draws it (`U.badgeOf`); the share pictures paint the same paths (`BADGE.paint`). Under about 30 px (every size but `lg` and `xl`) a pattern the letters can't be read on is left out, and the second color goes around the edge.
   The letters are paths, not a font. Patterns are cut to the shape by arithmetic, so no drawing needs an id or a clipPath.
@@ -5983,6 +5983,13 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 - One of the badge's two colors is always the team's color (`teams[].color`, charts and bars). `DP.sortColors` changes it in the badge when a team gets its backup color.
 - An auction shows a team's badge only while the team has the color it had when the auction was set up (`U.roomBadge`).
 - Tests: `check_badge.js` (code, drawing, contrast, nothing changed without one), `badge_check.js` (the page, and nine others with fourteen badges), `teamcolor_check.js`.
+- **More logos (Dec 27, 2026; the owner: "If there are other options for team logos would be cool as well").** `assets/js/badge-art.js` is written by `tools/badge_art.js` from [game-icons.net](https://game-icons.net) (CC BY 3.0: free to
+  use and to change with the authors named; they are, under the drawings on Team colors and on Data & Updates. Keep both lines). It is 47 KB packed, so it comes with the page Team colors only (`part:badges` in index.html). A badge in the settings
+  brings its one drawing along (`art` in data/league.js, `league_notes.badge_of`), one tried out on a device keeps it in `dp_mybadge`, and a page that meets one it hasn't got fetches the file once (`fetchArt` in util.js).
+- `free` is a logo without a frame: the drawing or the letters with a thick outline in the team's color, and with `ring` a second one. What is inside has 4.5 to 1 on the outline, so one of the two shows on any page. Other patterns do nothing there.
+- Letters after a drawing (`…-gator-WG`) stand on a ribbon, on the large badge only: in a table they would be 3 pixels high.
+- "Made for" a team: the drawings whose words (`LIST` in tools/badge_art.js, `WORDS` in pages-colors.js) are in its name; a name that says nothing gets others than the next team. It follows a team's new name by itself.
+- Left out: a keystone (at any size it looked like a T-shirt next to the sweater), and a picture file of a team's own (it needs somebody to put it on GitHub, and most pictures people have belong to a club or a film).
 ### What the message to the league promises (Dec 25, 2026)
 `node tools/test/yours_check.js first` holds the site to it. Two pages that change nothing on the site (`ASIDE` in jump.js: the team colors survey, the style guide) come last in the search unless their whole name is typed.
 The color-blind before and after takes your team's average week only when it has a good and a bad number in it, else the first team's that has both (`both()` in pages-yours.js; the text names the team).

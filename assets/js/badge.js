@@ -1,7 +1,9 @@
-/* Dynasty Puck HQ - a team's badge: a shape, a pattern, two colors, and one to three letters or a small drawing. One short code says it all, in
+/* Dynasty Puck HQ - a team's badge: a shape, a pattern, two colors, and one to three letters, a drawing, or both. One short code says it all, in
    config/league.json (teams[].badge), in a message and in a link:
      shield-stripe-0b2a5c-f2b632-crown      shape-pattern-first color-second color-letters (up to three) or a drawing (four letters and more)
+     free-plain-14613a-ffd54a-gator-WG      a drawing with the letters on a ribbon below it; "free" is a logo without a frame
    read() takes nothing else: a code it doesn't know is null, and the team keeps the plain square with its letters (U.teamBadge in util.js).
+   Sixteen drawings are in here; badge-art.js has many more and adds them with more(). read(code, true) also takes a code whose drawing isn't here.
    parts() works a badge out once, as a list of filled or stroked paths in a box of 48 by 48; svg() and paint() draw that list, on a page and
    in a shared picture. No page and no storage in here. The letters are paths too (LET), so they look the same on every phone.
    Contrast is worked out: the letters have 4.5 to 1 on whatever is right behind them. Test: tools/test/check_badge.js */
@@ -9,17 +11,25 @@
   'use strict';
   var NEED = 4.5, DARK = '#161b22', own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   // ---- the shapes: an outline of points and curves (M L C Q Z only, every number of a pair), where letters go [x, y, width, height] and a drawing
-  // [x, y, size], both again for a pattern that keeps to the lower part (its height: low), and what else is drawn on it
+  // [x, y, size], both again for a pattern that keeps to the lower part (its height: low), yb where a drawing goes above a ribbon if not at RIB.y
   var K = 0.5523, ring = function (x, y, a, b) { var k = K; return 'M' + [x, y - b] + 'C' + [x + a * k, y - b, x + a, y - b * k, x + a, y] + 'C' + [x + a, y + b * k, x + a * k, y + b, x, y + b] + 'C' + [x - a * k, y + b, x - a, y + b * k, x - a, y] + 'C' + [x - a, y - b * k, x - a * k, y - b, x, y - b] + 'Z'; };
+  // a round edge of n small bows: out to r, their controls to q
+  function scallops(n, r, q) { var o = '', i, a, at = function (g, s) { return (Math.round((24 + Math.cos(g) * s) * 100) / 100).toFixed(2) + ',' + (Math.round((24 + Math.sin(g) * s) * 100) / 100).toFixed(2); }; for (i = 0; i <= n; i++) { a = 2 * Math.PI * i / n; o += i ? 'Q' + at(a - Math.PI / n, q) + ',' + at(a, r) : 'M' + at(a, r); } return o + 'Z'; }
   var SHAPE = {
     square: { n: 'Square', d: 'M12,0L36,0C43,0,48,5,48,12L48,36C48,43,43,48,36,48L12,48C5,48,0,43,0,36L0,12C0,5,5,0,12,0Z', l: [24, 24, 39, 23], y: [24, 24, 36], low: 35, ll: [24, 18.5, 39, 21], yl: [24, 18, 27] },
     circle: { n: 'Circle', d: ring(24, 24, 24, 24), l: [24, 24, 37, 21], y: [24, 24, 32], low: 33, ll: [24, 19.5, 37, 18.5], yl: [24, 18.5, 24] },
     shield: { n: 'Shield', d: 'M3,3.5C10,4,18,3,24,0C30,3,38,4,45,3.5L45,22C45,35,36,43,24,48C12,43,3,35,3,22Z', l: [24, 21, 36, 21.5], y: [24, 22, 31], low: 31.5, ll: [24, 17.5, 36, 19], yl: [24, 17.5, 23.5] },
-    hexagon: { n: 'Hexagon', d: 'M21,0.8Q24,-0.8,27,0.8L42,9.4Q45,11.2,45,14.6L45,33.4Q45,36.8,42,38.6L27,47.2Q24,48.8,21,47.2L6,38.6Q3,36.8,3,33.4L3,14.6Q3,11.2,6,9.4Z', l: [24, 24, 36, 21], y: [24, 24, 29.5], low: 33, ll: [24, 20, 36, 18.5], yl: [24, 18.8, 22.5] },
+    hexagon: { n: 'Hexagon', d: 'M21,0.8Q24,-0.8,27,0.8L42,9.4Q45,11.2,45,14.6L45,33.4Q45,36.8,42,38.6L27,47.2Q24,48.8,21,47.2L6,38.6Q3,36.8,3,33.4L3,14.6Q3,11.2,6,9.4Z', l: [24, 24, 36, 21], y: [24, 24, 29.5], yb: [17.4, 22, 19.2, 19.5], low: 33, ll: [24, 20, 36, 18.5], yl: [24, 18.8, 22.5] },
     banner: { n: 'Banner', d: 'M4,0L44,0L44,48L24,39L4,48Z', l: [24, 20, 33, 22], y: [24, 20, 31], low: 30, ll: [24, 16, 33, 19.5], yl: [24, 15.5, 24] },
     puck: { n: 'Puck', d: 'M24,1C38,1,48,9,48,20L48,28C48,39,38,47,24,47C10,47,0,39,0,28L0,20C0,9,10,1,24,1Z', face: ring(24, 20, 24, 19), l: [24, 20, 36, 20], y: [24, 20, 28], low: 28, ll: [24, 16.5, 35, 16], yl: [24, 15.5, 20] },
-    diamond: { n: 'Diamond', d: 'M20.5,1.5Q24,-1.5,27.5,1.5L46.5,20.5Q49.5,24,46.5,27.5L27.5,46.5Q24,49.5,20.5,46.5L1.5,27.5Q-1.5,24,1.5,20.5Z', l: [24, 24, 29, 17], y: [24, 24, 25], low: 31.5, ll: [24, 21.5, 28, 15.5], yl: [24, 20, 20] },
-    crest: { n: 'Crest', d: 'M24,0C21,3.5,14,5.5,6,2.5L1,10C4.5,14,4,18,3,23C1.5,34,11,42,24,48C37,42,46.5,34,45,23C44,18,43.5,14,47,10L42,2.500C34,5.5,27,3.5,24,0Z', l: [24, 22, 36, 20.5], y: [24, 23, 31], low: 32, ll: [24, 18.5, 36, 18], yl: [24, 18, 23] }
+    diamond: { n: 'Diamond', d: 'M20.5,1.5Q24,-1.5,27.5,1.5L46.5,20.5Q49.5,24,46.5,27.5L27.5,46.5Q24,49.5,20.5,46.5L1.5,27.5Q-1.5,24,1.5,20.5Z', l: [24, 24, 29, 17], y: [24, 24, 25], yb: [18.7, 20, 20.2, 17], low: 31.5, ll: [24, 21.5, 28, 15.5], yl: [24, 20, 20] },
+    crest: { n: 'Crest', d: 'M24,0C21,3.5,14,5.5,6,2.5L1,10C4.5,14,4,18,3,23C1.5,34,11,42,24,48C37,42,46.5,34,45,23C44,18,43.5,14,47,10L42,2.500C34,5.5,27,3.5,24,0Z', l: [24, 22, 36, 20.5], y: [24, 23, 31], low: 32, ll: [24, 18.5, 36, 18], yl: [24, 18, 23] },
+    // (a hockey sweater: a band also goes around its cuffs)
+    sweater: { n: 'Sweater', d: 'M15.500,1C18,4.8,30,4.8,32.500,1L40.500,4.500C43,5.6,44.2,7.5,45,10.500L48,26L38.800,29L37.500,23L37.500,47L10.500,47L10.500,23L9.200,29L0,26L3,10.500C3.8,7.5,5,5.6,7.500,4.500Z', cuff: [[[0.8, 21.8], [10.7, 24.6], [9.2, 29], [0, 26]], [[37.3, 24.6], [47.2, 21.8], [48, 26], [38.8, 29]]], l: [24, 25, 23, 16], y: [24, 26, 24], low: 36, ll: [24, 21, 23, 15], yl: [24, 20.5, 21.5] },
+    rink: { n: 'Rink', d: 'M15,7L33,7C41.500,7,48,13.500,48,22L48,26C48,34.500,41.500,41,33,41L15,41C6.500,41,0,34.500,0,26L0,22C0,13.500,6.500,7,15,7Z', l: [24, 24, 40, 21.5], y: [24, 24, 27.5], yb: [18.4, 21, 19.7, 18.5], low: 32.5, ll: [24, 19.8, 36.5, 17], yl: [24, 19.6, 20] },
+    seal: { n: 'Seal', d: scallops(16, 22, 25.9), l: [24, 24, 34, 20], y: [24, 24, 29.5], low: 32.5, ll: [24, 19.5, 34, 17.5], yl: [24, 18.5, 22.5] },
+    // (no frame: the drawing or the letters alone, with an outline in the first color)
+    free: { n: 'No frame', d: '', l: [24, 24, 39, 25], y: [24, 24, 41], low: 48, ll: [24, 24, 39, 25], yl: [24, 24, 41] }
   };
   // ---- the patterns, in the second color. low: it stays under the letters' place, so nothing stands behind them
   var rect = function (a, b, c, d) { return [[a, b], [c, b], [c, d], [a, d]]; };
@@ -31,6 +41,10 @@
     checks: { n: 'Checks', low: 1, of: function (y, small) { var o = [], s = small ? 8 : 6, x, r; for (r = 0; r < (small ? 1 : 2); r++) for (x = r; x * s < 48; x += 2) o.push(rect(x * s, y + r * s - (small ? 0 : 1), x * s + s, y + r * s + s - (small ? 0 : 1))); return o; } },
     half: { n: 'Halves', of: function () { return [rect(24, -1, 49, 49)]; } },
     sash: { n: 'Sash', of: function () { return [[[-16, 52], [52, -16], [64, -4], [-4, 64]]]; } },
+    quarters: { n: 'Quarters', of: function () { return [rect(24, -1, 49, 24), rect(-1, 24, 24, 49)]; } },
+    split: { n: 'Split', of: function () { return [[[49, -1], [49, 49], [-1, 49]]]; } },
+    rays: { n: 'Rays', of: function () { var o = [], i, at = function (g) { return [24 + 60 * Math.cos(g), 24 + 60 * Math.sin(g)]; }; for (i = 0; i < 8; i++) o.push([[24, 24], at((i / 4 - 1 / 16) * Math.PI), at((i / 4 + 1 / 16) * Math.PI)]); return o; } },
+    hoops: { n: 'Hoops', of: function () { return [rect(-1, 9.6, 49, 19.2), rect(-1, 28.8, 49, 38.4)]; } },
     bars: { n: 'Bars', of: function () { return [rect(9.6, -1, 19.2, 49), rect(28.8, -1, 38.4, 49)]; } }
   };
   // ---- the letters: their middle lines in a box of 4 (or `w`) by 6; drawn as thick lines with cut corners, like on a hockey sweater
@@ -64,13 +78,20 @@
   };
 
   // ---- one code: read as it is written, or not at all
-  var FORM = /^([a-z]{4,10})-([a-z]{4,10})-([0-9a-f]{6})-([0-9a-f]{6})-(?:([a-z0-9]{1,3})|([a-z]{4,10}))$/i;
-  function read(code) {
+  var FORM = /^([a-z]{4,10})-([a-z]{4,10})-([0-9a-f]{6})-([0-9a-f]{6})-(?:([a-z0-9]{1,3})|([a-z]{4,10})(?:-([a-z0-9]{1,3}))?)$/i;
+  function read(code, any) {
     var m = typeof code === 'string' && code.length < 64 ? FORM.exec(code) : null; if (!m) return null;
-    var b = { s: m[1].toLowerCase(), p: m[2].toLowerCase(), a: '#' + m[3].toLowerCase(), b: '#' + m[4].toLowerCase(), l: (m[5] || '').toUpperCase(), y: (m[6] || '').toLowerCase() };
-    return own(SHAPE, b.s) && own(PATTERN, b.p) && (b.l || own(SYM, b.y)) ? b : null;
+    var b = { s: m[1].toLowerCase(), p: m[2].toLowerCase(), a: '#' + m[3].toLowerCase(), b: '#' + m[4].toLowerCase(), l: (m[5] || m[7] || '').toUpperCase(), y: (m[6] || '').toLowerCase() };
+    return own(SHAPE, b.s) && own(PATTERN, b.p) && (!b.y || own(SYM, b.y) || any) ? b : null;
   }
-  function code(b) { return [b.s, b.p, b.a.slice(1), b.b.slice(1), b.y || b.l].join('-'); }
+  function code(b) { return [b.s, b.p, b.a.slice(1), b.b.slice(1)].concat(b.y || [], b.l || []).join('-'); }
+  // more drawings: {name: [title, path, group]}, or a path alone (the one a badge in the settings needs, in data/league.js)
+  function more(o) {
+    Object.keys(o || {}).forEach(function (k) {
+      var x = Array.isArray(o[k]) ? o[k] : ['', o[k]], had = own(SYM, k); if (!/^[a-z]{4,10}$/.test(k) || typeof x[1] !== 'string' || !/^M[-0-9.,MLCQZ]+Z$/.test(x[1])) return;
+      if (had && SYM[k][0]) return; SYM[k] = [x[0], x[1], x[2]]; if (x[0]) API.SYMBOLS.push([k, x[0], x[2]]);
+    });
+  }
 
   // ---- arithmetic: a path's numbers scaled around a point, an outline as a row of points, and that cut to a piece without dents (Sutherland and Hodgman)
   var r1 = function (v) { return String(Math.round(v * 10) / 10); };
@@ -113,12 +134,29 @@
     return { w: t, d: G.map(function (g, i) { var at = x; x += wide[i] * k + t + gap; return g.map(function (l) { return 'M' + l.map(function (p) { return p === 'z' ? 'Z' : r1(at + p[0] * k) + ',' + r1(top + p[1] * ky); }).join('L').replace(/LZ/, 'Z'); }).join(''); }).join('') };
   }
 
+  // the ribbon the letters are on when there is a drawing too: across the lower part, a little wider than most shapes
+  var RIB = { d: 'M1,29.500L47,29.500L44.400,36.200L47,43L1,43L3.600,36.200Z', l: [24, 36.250, 33, 9.400], y: [16.3, 23, 18.2, 20.5], free: [24, 15.300, 24.500], two: [24, 16, 21.500] };
+
   // ---- a badge as a list of paths: {d, f: fill} or {d, s: stroke, w: how thick} (all: what the line goes around too, so that no fleck of the
   // pattern is left inside a B). small: under about 30 pixels
   var MADE = {};
+  // the ribbon in the second color with an outline in the first one, and the letters on it
+  function ribbon(out, b) {
+    var ink = sure(b.a, b.b) ? b.a : best(b.b), L = lettersIn(b.l, RIB.l, 0.225), rim = P().far(b.a, b.b) < 12 ? best(b.a) : b.a; out.push({ d: RIB.d, s: rim, w: 2.4, all: 1, m: 1 }, { d: RIB.d, f: b.b }, { d: L.d, s: ink, w: L.w, word: 1 }); out.word = ink; out.band = b.b;
+  }
+  // no frame: the drawing or the letters with a thick outline in the first color, whose gaps it fills too; with "ring" a second line around that in the
+  // second color. What is inside has 4.5 to 1 on the outline, so one of the two shows on every page
+  function alone(b, small, band) {
+    var a = b.a, c = b.b, two = b.p === 'ring' && P().far(a, c) >= 12, ink = two ? best(a) : sure(c, a) ? c : best(a), out = [], w = small ? 6.4 : 5, S = SHAPE.free, m, q;
+    if (b.y) { var B = band ? RIB[two ? 'two' : 'free'] : S.y, z = B[2] - (band ? 0 : two ? 4.5 : 1); q = { d: scaled(SYM[b.y][1], 24, 24, z / 48, B[0], B[1]), f: ink, mark: 1 }; m = 0; } else { var L = lettersIn(b.l, two ? [24, 24, 35, 22] : S.l, 0.235); q = { d: L.d, s: ink, w: L.w, mark: 1 }; m = L.w; }
+    var edge = function (col, wide) { var x = { d: q.d, s: col, w: m + wide, r: 1 }; if (b.y) x.all = 1; else x.o = 1; return x; };
+    if (two) out.push(edge(c, w + 4)); out.push(edge(a, w), q);
+    if (band) ribbon(out, b); out.ink = ink; out.edge = a; out.on = [a]; out.pattern = two; return out;
+  }
   function parts(b, small) {
     var key = code(b) + (small ? '*' : ''); if (MADE[key]) return MADE[key];
-    var S = SHAPE[b.s], T = PATTERN[b.p], low = !!T.low, a = b.a, c = b.b, out = [], rng = b.p === 'ring', under = !!T.of && !low;
+    var S = SHAPE[b.s], T = PATTERN[b.p], low = !!T.low, a = b.a, c = b.b, out = [], rng = b.p === 'ring', under = !!T.of && !low, band = !!(b.y && b.l) && !small;
+    if (b.s === 'free') return (MADE[key] = alone(b, small, band));
     // the ink: the second color where it can be read on the first one, else white or dark. With a pattern behind it, one that can be read on both
     // colors; else the letters get an edge in the first color (large), or the pattern is left out (small: an edge would be thinner than a dot)
     var ink = sure(c, a) ? c : best(a), edge = '';
@@ -127,30 +165,35 @@
     // what a page sees at its edge: where one of those would melt into a dark or a white page, a thin rim goes around everything. Also where the
     // second color shows nowhere else
     var rim = (rng ? [c] : drawn ? [a, c] : [a]).concat(side || []).every(seen2) ? '' : (rng ? [a] : [a, c]).concat([mix(a, c, 0.5), mix(a, '#ffffff', 0.6), mix(a, '#000000', 0.7), '#7d8590']).filter(seen2)[0];
-    if (!rng && !drawn && !side && ink !== c && seen2(c)) rim = c;
+    if (!rng && !drawn && !side && !band && ink !== c && seen2(c)) rim = c;
     var k = rim ? 1 - (small ? 4 : 3.2) / 48 : 1, put = function (d) { return rim ? scaled(d, 24, 24, k, 24, 24) : d; }, face = put(S.face || S.d), my = S.face ? 24 - 4 * k : 24, q = small ? 0.83 : 0.82;
     if (rim) out.push({ d: S.d, f: rim });
     if (side) out.push({ d: put(S.d), f: side });
     out.push({ d: face, f: rng ? c : a });
     if (rng) out.push({ d: scaled(face, 24, my, q, 24, my), f: a });
-    if (drawn) { var poly = points(face), pd = T.of(S.low, small).map(function (x) { return line(cut(poly, x)); }).join(''); if (pd) out.push({ d: pd, f: c }); }
+    if (drawn) {
+      var poly = points(face), pd = T.of(band ? Math.max(S.low, 32) : S.low, small).map(function (x) { return line(cut(poly, x)); }).join('') + (low && S.cuff ? S.cuff.map(function (x) { return put(line(x)); }).join('') : ''); if (pd) out.push({ d: pd, f: c });
+    }
     low = low && drawn;
-    if (b.l) {
+    if (b.l && !b.y) {
       var at = low ? S.ll : S.l, L = lettersIn(b.l, rng ? [at[0], my + (at[1] - my) * 0.86, at[2] * 0.84, at[3] * 0.88] : at, 0.225); if (edge) out.push({ d: L.d, s: edge, w: L.w + 3.4, all: 1 }); out.push({ d: L.d, s: ink, w: L.w, mark: 1 });
     } else {
-      var B = low ? S.yl : S.y, d = scaled(SYM[b.y][1], 24, 24, B[2] / 48 * (rng ? 0.8 : 1), B[0], rng ? my + (B[1] - my) * 0.8 : B[1]); if (edge) out.push({ d: d, s: edge, w: 3.6, r: 1, all: 1 }); out.push({ d: d, f: ink, mark: 1 });
+      // (above a ribbon: how high and how large, then the same within a ring. With a rim around it the shape is a little smaller, and so is the drawing)
+      var B = low ? S.yl : S.y, size = B[2] * (rng ? 0.8 : 1), y = rng ? my + (B[1] - my) * 0.8 : B[1], R = S.yb || RIB.y; if (band) { y = R[rng ? 2 : 0]; size = R[rng ? 3 : 1]; } else if (!rng) y = 24 + (y - 24) * k;
+      var d = scaled(SYM[b.y][1], 24, 24, size * k / 48, B[0], y); if (edge) out.push({ d: d, s: edge, w: 3.6, r: 1, all: 1 }); out.push({ d: d, f: ink, mark: 1 });
+      if (band) ribbon(out, b);
     }
     out.ink = ink; out.edge = edge; out.on = under && !edge ? [a, c] : [a]; out.pattern = drawn || rng;
     return (MADE[key] = out);
   }
   function svg(b, small) {
     return '<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">' + parts(b, small).map(function (x) {
-      return '<path d="' + x.d + '"' + (x.s ? ' fill="' + (x.all ? x.s : 'none') + '" stroke="' + x.s + '" stroke-width="' + r1(x.w) + '"' + (x.r ? ' stroke-linejoin="round"' : ' stroke-linecap="square"') : ' fill="' + x.f + '" fill-rule="evenodd"') + '/>';
+      return '<path d="' + x.d + '"' + (x.s ? ' fill="' + (x.all ? x.s : 'none') + '" stroke="' + x.s + '" stroke-width="' + r1(x.w) + '"' + (x.r ? ' stroke-linejoin="round"' + (x.o ? ' stroke-linecap="round"' : '') : x.m ? '' : ' stroke-linecap="square"') : ' fill="' + x.f + '" fill-rule="evenodd"') + '/>';
     }).join('') + '</svg>';
   }
   function paint(ctx, b, x, y, size, small) {
     ctx.save(); ctx.translate(x, y); ctx.scale(size / 48, size / 48);
-    parts(b, small).forEach(function (q) { var p = new window.Path2D(q.d); if (q.s) { if (q.all) { ctx.fillStyle = q.s; ctx.fill(p); } ctx.lineWidth = q.w; ctx.strokeStyle = q.s; ctx.lineJoin = q.r ? 'round' : 'miter'; ctx.lineCap = q.r ? 'butt' : 'square'; ctx.stroke(p); } else { ctx.fillStyle = q.f; ctx.fill(p, 'evenodd'); } });
+    parts(b, small).forEach(function (q) { var p = new window.Path2D(q.d); if (q.s) { if (q.all) { ctx.fillStyle = q.s; ctx.fill(p); } ctx.lineWidth = q.w; ctx.strokeStyle = q.s; ctx.lineJoin = q.r ? 'round' : 'miter'; ctx.lineCap = q.o ? 'round' : q.r || q.m ? 'butt' : 'square'; ctx.stroke(p); } else { ctx.fillStyle = q.f; ctx.fill(p, 'evenodd'); } });
     ctx.restore();
   }
   // how far two badges are from each other as somebody sees them in a list, in the steps of PAINT.far: mostly the first color, then shape, drawing
@@ -158,6 +201,8 @@
   function apart(x, y) {
     var f = P().far; return f(x.a, y.a) + Math.min(6, f(x.b, y.b) * 0.15) + (x.s === y.s ? 0 : 5) + (x.p === y.p ? 0 : 2) + (x.y !== y.y ? 5 : x.l !== y.l ? 1 : 0);
   }
+  // (words() in pages-colors.js and the tests go by these; the drawings in their order, those of badge-art.js after them)
   var names = function (o) { return Object.keys(o).map(function (k) { return [k, Array.isArray(o[k]) ? o[k][0] : o[k].n]; }); };
-  return { read: read, code: code, parts: parts, svg: svg, paint: paint, apart: apart, SHAPES: names(SHAPE), PATTERNS: names(PATTERN), SYMBOLS: names(SYM), LETTERS: Object.keys(LET), SHAPE: SHAPE, points: points, con: con, mix: mix, sure: sure, NEED: NEED };
+  var API = { read: read, code: code, more: more, parts: parts, svg: svg, paint: paint, apart: apart, SHAPES: names(SHAPE), PATTERNS: names(PATTERN), SYMBOLS: names(SYM), LETTERS: Object.keys(LET), SHAPE: SHAPE, points: points, con: con, mix: mix, sure: sure, NEED: NEED };
+  return API;
 });
