@@ -142,8 +142,8 @@
   var part = 'color', before = {};
   DP.pages['team-colors'] = {
     title: 'Team colors',
-    render: function (el, arg) {
-      var E = DP.E, q = U.parseHash().q, t = E.rosters[arg] ? arg : DP.state.team || E.teams[0], cols = today(), own = mine(t), had = U.badgeCode(t);
+    render: function (el, h) {
+      var E = DP.E, q = h.q, t = E.rosters[h.arg] ? h.arg : DP.state.team || E.teams[0], cols = today(), own = mine(t), had = U.badgeCode(t);
       var v = { c: own.c || cols[t], c2: own.c2 || '', a: own.a || U.teamAbbr(t) }, slot = q.two ? 'c2' : 'c', past = before[t] = before[t] || [];
       v.b = own.b === null ? had : own.b;
       // a badge that came with a link is shown, and kept with the next change (Undo goes back to one's own)
