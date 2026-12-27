@@ -13,7 +13,8 @@ own game log has no hits, blocks or takeaways, and browsers can't read either AP
 
 Stores raw/<season>/gamelog/<date>.json, one file per game day: {"s": {nhl id: skater row}, "g": {nhl id: goalie row}}
 (rows in COLS_S / COLS_G order). A stored day is final once it is REFETCH days old: the last REFETCH days are read
-again each night, so a stat correction (a hit moved from one player to another) still lands. A day the schedule
+again each night, so a stat correction (a hit moved from one player to another) still lands; one that comes later is
+noticed because the player's games no longer add up to his season line, and mend() reads that day again. A day the schedule
 says had games but whose reports come back empty is not stored (a failed fetch never looks like a night off).
 Publishes data/gl/<NHL team>.js (DP.gl[team]), each player under the NHL team he is with now, so a player page loads
 one small file: {"day0": first day of the season, "p": {fantrax id: [[day, team, ...stats], ...]}}.
@@ -37,6 +38,7 @@ CFG = json.load(open(os.path.join(ROOT, "config", "league.json"), encoding="utf-
 RAW = os.path.join(ROOT, *CFG.get("rawFolder", "raw/2026-27").split("/"), "gamelog")
 OUT_DIR = os.path.join(ROOT, "data", "gl")
 REFETCH = 3
+MEND_DAYS = 20   # days one run reads again at most to find a later correction
 COLS_S = ["team", "opp", "home", "g", "a", "pim", "sog", "stp", "hit", "blk", "tk", "sat", "pp", "shtoi", "toi", "att"]
 # att: all his shot attempts, blocked and wide ones too, for the projection's backtest (asof.py). Days filed before
 # December 24, 2026 don't have it and get it a few nights at a time (patch_att).
@@ -174,6 +176,65 @@ def fetch(meta, nhl, today):
     if att:
         print(f"  shot attempts added to {sum(att)} older days")
     return got, skipped
+
+
+def behind(players):
+    """NHL ids of the players whose stored games no longer add up to their season line (p.ytd, the NHL's totals as the build
+    just read them). One whose number of games differs is left out: one of the two has a night the other hasn't yet."""
+    S, G = {}, {}
+    for fn in sorted(os.listdir(RAW)):
+        if fn.endswith(".json"):
+            rec = json.load(open(os.path.join(RAW, fn), encoding="utf-8"))
+            for pid, r in rec.get("s", {}).items():
+                S.setdefault(pid, []).append(r)
+            for pid, r in rec.get("g", {}).items():
+                G.setdefault(pid, []).append(r)
+    off = set()
+    for p in players:
+        y, goalie = p.get("ytd"), p.get("pos") == "G"
+        rows = (G if goalie else S).get(str(p.get("nhl"))) or []
+        if not y or not rows or y[0] != len(rows):
+            continue
+        if goalie:   # GP, W, GAA, SV%, SHO
+            if any(len(r) < len(COLS_G) or r[9] is None for r in rows):
+                continue
+            w, ga, sa, sho, toi, sv = (sum(r[i] for r in rows) for i in (4, 5, 6, 7, 8, 9))
+            bad = w != y[1] or sho != y[4] or (toi and abs(ga * 60 / toi - y[2]) > .004) or (sa and abs(sv / sa - y[3]) > .00006)
+        else:        # GP, Pt-D, G, A, PIM, SOG, STP, Hit, Blk, Tk, Cor
+            bad = [sum(r[i] for r in rows) for i in range(3, 11)] != list(y[2:10])
+        if bad:
+            off.add(str(p["nhl"]))
+    return off
+
+
+def mend(players, today, was):
+    """A correction the NHL made more than REFETCH days after the game (December 22's on the 27th: a hit moved from Marcus to
+    Nick Foligno): the days those players played are read again, the newest first, until their games add up. was: who was
+    off before this run read the last days (one who is only since then has a correction newer than his season line: the
+    next build has it in both). Returns the days read."""
+    off = set() if API.OFFLINE else behind(players) & was
+    asked, mended = 0, []
+    for fn in sorted((f for f in os.listdir(RAW) if f.endswith(".json")), reverse=True) if off else []:
+        key, path = fn[:-5], os.path.join(RAW, fn)
+        if (today - dt.date.fromisoformat(key)).days <= REFETCH:
+            continue
+        old = json.load(open(path, encoding="utf-8"))
+        if not off & (set(old.get("s", {})) | set(old.get("g", {}))):
+            continue
+        if asked == MEND_DAYS:
+            break
+        asked += 1
+        rs, rg = day_rows(key)
+        body = {"s": rs, "g": rg}
+        if body != old and len(rs) >= len(old.get("s", {})) and len(rg) >= len(old.get("g", {})):
+            json.dump(body, open(path, "w", encoding="utf-8"), separators=(",", ":"), sort_keys=True)
+            mended.append(key)
+            off &= behind(players)
+            if not off:
+                break
+    if asked:
+        print(f"  stat corrections: {asked} older days read again, {', '.join(mended) or 'none'} changed" + (f"; {len(off)} players still differ from their season line" if off else ""))
+    return asked
 
 
 def publish(meta, players, nhl):
@@ -373,7 +434,12 @@ def main():
         API.OFFLINE = True
     meta, players, nhl = published()
     today = evidence_day() if "DP_TODAY" not in os.environ else dt.date.fromisoformat(os.environ["DP_TODAY"])
+    was = behind(players) if os.path.isdir(RAW) else set()
     got, skipped = fetch(meta, nhl, today)
+    try:
+        got += mend(players, today, was)
+    except Exception as e:
+        print(f"  ! stat corrections not looked for: {e}")
     n, rows, nf = publish(meta, players, nhl)
     print(f"Game logs: {got} days read{' (no rows for ' + ', '.join(skipped) + ': kept out)' if skipped else ''}; "
           f"{rows} games for {n} players in {nf} team files -> data/gl/")

@@ -196,6 +196,42 @@ if os.path.exists(spath):
                f"streak test: {name} {b[:2]} recounts the same ({b[2:]} vs {[w[0], w[1], round(w[2], 2), w[3], round(w[4], 2)]})")
     qs_rate = sum(v[1] for v in allg) / max(1, sum(v[0] for v in allg))
     ok(0.35 < qs_rate < 0.7, f"league quality-start rate is believable (got {qs_rate:.0%}; Hockey-Reference seasons run about half)")
+# ---- a correction the NHL makes later than the days read again anyway: noticed, its day read again, and only as many as needed
+sys.path.insert(0, os.path.join(ROOT, "tools", "research"))
+import contextlib, io, shutil, tempfile  # noqa: E402,E401
+import game_log as GL  # noqa: E402
+real, GL.RAW = GL.RAW, tempfile.mkdtemp()
+try:
+    for f in os.listdir(real):
+        shutil.copy(os.path.join(real, f), GL.RAW)
+    P, good = list(players.values()), GL.behind(list(players.values()))
+    days = sorted(f[:-5] for f in os.listdir(GL.RAW))
+    today, asked = dt.date.fromisoformat(days[-1]) + dt.timedelta(days=1), []
+    file = lambda k: json.load(open(os.path.join(GL.RAW, k + ".json"), encoding="utf-8"))
+    truth = {k: file(k) for k in days}
+    GL.day_rows = lambda k: (asked.append(k), (truth[k]["s"], truth[k]["g"]))[1]
+    P = [p for p in P if str(p.get("nhl")) not in good]   # (one that is off today, as the two Folignos on 2026-12-27, is the next refresh's)
+    late = [k for k in days if (today - dt.date.fromisoformat(k)).days > GL.REFETCH]
+    ids = {str(p["nhl"]) for p in P if p.get("nhl") and p["pos"] != "G" and p.get("ytd") and p["ytd"][0] == sum(str(p["nhl"]) in truth[k]["s"] for k in days)}
+    key = late[-3]
+    one, two = [i for i in truth[key]["s"] if i in ids and truth[key]["s"][i][8] > 0][:2]
+    bad_day = file(key)
+    bad_day["s"][one][8] -= 1
+    bad_day["s"][two][8] += 1
+    json.dump(bad_day, open(os.path.join(GL.RAW, key + ".json"), "w", encoding="utf-8"))
+    ok(GL.behind(P) == {one, two}, f"late correction: the two players it moved a hit between are noticed ({GL.behind(P)})")
+    with contextlib.redirect_stdout(io.StringIO()):
+        ok(GL.mend(P, today, set()) == 0 and not asked, "late correction: one that came in while this run was reading waits for the next build")
+        GL.mend(P, today, {one, two})
+    ok(file(key) == truth[key] and not GL.behind(P), "late correction: the day is as the NHL has it now")
+    ok(asked and asked[-1] == key and len(asked) <= 3, f"late correction: the newest days first, and no further than needed ({asked})")
+    asked.clear()
+    ok(GL.mend(P, today, {one, two}) == 0 and not asked, "late correction: nothing is read again when everybody adds up")
+    short = [dict(p, ytd=[p["ytd"][0] + 1] + p["ytd"][1:]) if str(p.get("nhl")) == one else p for p in P]
+    ok(not GL.behind(short), "late correction: a season line with a game more is a night the logs don't have yet, not a correction")
+finally:
+    shutil.rmtree(GL.RAW)
+    GL.RAW = real
 for msg in fails:
     print("FAIL", msg)
 print(f"{n - len(fails)}/{n} checks passed ({match}/{checked} players add up exactly)")

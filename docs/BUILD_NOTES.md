@@ -231,7 +231,7 @@ midnight UTC (7 PM ET) is the next day's base.
 one goalie report the live scoreboard reads, one game day at a time: over a single date each player's row is one game,
 so these are full game lines with every league category in them (the NHL web API's own game log has no hits, blocks or
 takeaways). Each day is stored in `raw/2026-27/gamelog/<date>.json` (about 14 KB); the last 3 days are read again every
-night so stat corrections land, older days are final. A day the schedule says had games but whose reports came back
+night so stat corrections land, older days are final unless one still comes (`mend()`, December 27). A day the schedule says had games but whose reports came back
 empty is not stored. Published as `data/gl/<NHL team>.js` (each player under his current NHL team, so a player page
 loads one file of about 30 KB), with Cor per game from the published Cor model (shot attempts, PP and PK time). Shown
 as the Game log card on player pages: newest first, the fantasy week of each game, the last 10 or the whole season.
@@ -6469,3 +6469,6 @@ Three days of a slow auction played by touch, on a real server with the other te
   still too long wraps. With `nowrap` alone it ran under the button between 1000 and 1190 px, on a week with "6 more games left" in it. flows_check.js puts the longest line in itself, so it no longer waits for such a week.
 - **In the Group chat room a whole last name is that player**: "1.7 ek" asked whether Eriksson Ek or Ekblad was meant (`find` in rooms-kinds.js). A first name or a beginning that fits two still asks.
 - While the World Juniors are on, Home's line about yesterday comes with the later part of the data (`loadWjcLog`): moredata_check.js leaves that line out. rooms_check.js knows a full board (ten players up): the button is grey then and says why.
+- **A stat correction that comes late reaches the game lists too.** The NHL moved a hit of December 22 from Marcus to Nick Foligno five days later. The season lines and the week's matchups are read again anyway and had it; the game log reads only
+  the last 3 days again. `mend()` in game_log.py now sees that a player's games don't add up to his season line, reads the days he played again, the newest first, and stops when they do (at most 20 days a run). Players who are off only since this
+  run read the last days are left for the next one: their correction is newer than the season line. check_gamelog.py moves a hit itself and looks whether it's found.
