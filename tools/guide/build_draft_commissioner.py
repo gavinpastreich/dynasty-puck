@@ -22,7 +22,7 @@ from PIL import Image
 from build_auction_guide import HERE, ROOT, dt, ZoneInfo
 
 OUT = os.path.join(ROOT, "docs", "DRAFT_FOR_THE_COMMISSIONER.pdf")
-LINK = "https://gavinpastreich.github.io/dynasty-puck/staging/#/draft-room"
+LINK = "https://gavinpastreich.github.io/dynasty-puck/#/draft-room"
 # what the paper says the room does today ("Now: ..." on page 4 and the sentences of pages 1 to 3)
 SAID = {"clock": 0, "ahead": True, "takeBack": True, "offerOk": True, "tell": 86400, "still": 3600, "rounds": 3, "sameOrder": True, "teams": 14}
 

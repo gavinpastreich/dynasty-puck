@@ -1,2 +1,2 @@
 window.DP=window.DP||{};
-DP.wjcLog={"at":null,"day":null,"days":[],"end":"2027-01-05","full":false,"now":{"g":{},"s":{}},"season":20262027,"start":"2026-12-26"};
+DP.wjcLog={"at":"2026-12-27T02:03Z","day":"2026-12-26","days":[{"d":"2026-12-26","fix":{},"full":false,"g":{},"s":{"8486035":{"c":"CZE","l":[1,0,1,1,0,0]}}}],"end":"2027-01-05","full":false,"now":{"g":{},"s":{"8486035":["CZE",1,0,1,1,0,0]}},"season":20262027,"start":"2026-12-26"};
