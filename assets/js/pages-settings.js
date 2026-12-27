@@ -21,7 +21,7 @@
   var one = function (L) { return function (v) { return L.indexOf(v) >= 0 ? v : undefined; }; };
   var yes = function (v) { return v === true || v === false ? v : undefined; };
   var list = function (test, max) { return function (v) { return Array.isArray(v) ? v.filter(function (x) { return test(x); }).slice(0, max) : undefined; }; };
-  var badge = function (b) { return typeof b === 'string' && !!window.BADGE && !!window.BADGE.read(b); };
+  var badge = function (b) { return typeof b === 'string' && !!window.BADGE && !!window.BADGE.read(b, true); };
   var pageOk = function (r) { return word(r) && !!DP.pageInfo(DP.routeNow(r)); };
   var stars = function (v, n) { return Array.isArray(v) ? v.slice(0, 200).map(function (x) { return typeof x === 'string' ? (pageOk(x) ? x : null) : DP.starClean(x); }).filter(Boolean).slice(0, n) : undefined; };   // pages, and views of them (stars.js)
   var ofTeam = function (k) { return team(k.slice(k.search(/[_:]/) + 1)); };
@@ -45,7 +45,7 @@
     { k: 'teamcolor', g: 'mine', d: {}, say: function (v) { return 'the color' + (Object.keys(v).some(function (t) { return v[t].b; }) ? ' and badge' : '') + ' you picked for ' + Object.keys(v).map(U.teamName).join(', '); }, ok: function (v) {
       if (!obj(v)) return undefined; var o = {}, hex = function (c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : ''; };
       Object.keys(v).forEach(function (t) { var x = v[t]; if (team(t) && obj(x) && hex(x.c)) o[t] = { c: hex(x.c), c2: hex(x.c2), a: typeof x.a === 'string' && /^[A-Z0-9]{0,3}$/.test(x.a) ? x.a : '', b: badge(x.b) ? x.b : x.b === '' ? '' : null }; }); return o; } },
-    { k: 'mybadge', g: 'mine', d: null, say: function (v) { return 'your badge on every page' + (v.t === DP.state.team ? '' : ' (' + U.teamName(v.t) + ')'); }, ok: function (v) { return obj(v) && team(v.t) && badge(v.b) ? { t: v.t, b: v.b, was: badge(v.was) ? v.was : '' } : undefined; } },
+    { k: 'mybadge', g: 'mine', d: null, say: function (v) { return 'your badge on every page' + (v.t === DP.state.team ? '' : ' (' + U.teamName(v.t) + ')'); }, ok: function (v) { return obj(v) && team(v.t) && badge(v.b) ? Object.assign({ t: v.t, b: v.b, was: badge(v.was) ? v.was : '' }, typeof v.art === 'string' && v.art.length < 9000 && /^M[-0-9.,MLCQZ]+Z$/.test(v.art) ? { art: v.art } : {}) : undefined; } },
     { k: 'quick', g: 'how', d: 'panel', say: function () { return 'what tapping a name does'; }, ok: one(['panel', 'card', 'page']) },
     { k: 'cardLook', g: 'look', d: 'hat', say: function () { return 'how a player\'s card looks'; }, ok: one(DP.CARD_LOOKS.map(function (x) { return x[0]; })) },
     { k: 'cardOwn', g: 'look', d: null, say: function (v) { return 'the card you put together (' + many(v.parts.length, 'piece', 'pieces') + ')'; }, ok: function (v) { return DP.cardOwnClean(v); } },

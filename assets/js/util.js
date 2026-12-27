@@ -331,8 +331,13 @@
   U.badgeCode = function (code) { var b = ts(code).badge; return typeof b === 'string' ? b : ''; };
   U.badgeOf = function (code) {
     var B = window.BADGE, b = U.badgeCode(code), m = !back && U.tryBadge(); if (m && m.t === code && (m.was || '') === b) b = m.b;
-    if (!b || !B) return null; if (!Object.prototype.hasOwnProperty.call(BG, b)) BG[b] = B.read(b); return BG[b];
+    if (!b || !B) return null; if (Object.prototype.hasOwnProperty.call(BG, b)) return BG[b];
+    // (most drawings are in a file of their own: one that a team has comes along with its badge as `art`. Without it that file is fetched, once)
+    var x = B.read(b, true), art = x && x.y && (m && m.b === b ? m.art : ts(code).art), o = {}; if (art) { o[x.y] = art; B.more(o); }
+    var r = B.read(b); if (!r && x && DP.partDue && DP.partDue('badges')) { fetchArt(); return null; } return (BG[b] = r);
   };
+  var asked = false;
+  function fetchArt() { if (asked) return; asked = true; setTimeout(function () { DP.loadPart('badges', function (ok) { if (ok) { if (DP.teamBtn) DP.teamBtn(); DP.render(); } }); }, 0); }
   // the small square "logo": the team color with its letters. size: '' (22px), 'sm' (18px), 'lg' (40px)
   U.teamBadge = function (code, size) {
     if (!code) return '';
