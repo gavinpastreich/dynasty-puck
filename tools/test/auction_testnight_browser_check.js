@@ -193,7 +193,7 @@ let pass = 0, fail = 0; const ok = (c, m) => { console.log((c ? '  âœ“ ' : '  âœ
     await N.route('https://*.trycloudflare.com/**', async (r) => {
       const q = r.request(), u = new URL(q.url()); if (q.headers().authorization) N.keys.add(u.host.split('.')[0]);
       if (u.host !== N.up + '.trycloudflare.com' || u.pathname === '/api/events') return r.abort();
-      const x = await r.fetch({ url: 'http://localhost:' + PORT + u.pathname + u.search }); return N.says && u.pathname === '/api/hello' ? r.fulfill({ response: x, json: Object.assign(await x.json(), N.says) }) : r.fulfill({ response: x });
+      try { const x = await r.fetch({ url: 'http://localhost:' + PORT + u.pathname + u.search }); await (N.says && u.pathname === '/api/hello' ? r.fulfill({ response: x, json: Object.assign(await x.json(), N.says) }) : r.fulfill({ response: x })); } catch (e) { if (!/disposed|closed/i.test(e.message)) throw e; /* the page went on, or closed */ }
     });
     N.open = async (n) => { await N.goto('about:blank'); N.keys.clear(); await N.goto(lk(n)); }; N.main = async () => (await N.innerText('#main')).replace(/\s+/g, ' ');
     N.signIn = async (t, pw) => { await N.open('one'); await N.waitForSelector('#aur-lt'); await N.selectOption('#aur-lt', { label: t }); await N.fill('#aur-lp', pw); await N.click('#aur-lf2 button'); await N.waitForFunction(() => /^#\/auction-room/.test(location.hash) && DP.AU.v, null, { timeout: 15000 }); return N.evaluate(() => DP.AU.me().t); };
