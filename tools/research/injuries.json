@@ -276,32 +276,6 @@
    "holdout": false
   },
   {
-   "name": "Patrick Kane",
-   "team": "CHI",
-   "pos": "F",
-   "status": "OUT",
-   "injury": "",
-   "ret": "",
-   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Spencer Knight",
-   "team": "CHI",
-   "pos": "G",
-   "status": "Game-time decision",
-   "injury": "",
-   "ret": "",
-   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Josh Manson",
    "team": "COL",
    "pos": "",
@@ -373,8 +347,8 @@
    "status": "IR",
    "injury": "hand",
    "ret": "",
-   "detail": "Rantanen (hand) underwent surgery and is expected to miss 4-6 weeks.",
-   "date": "2026-12-26",
+   "detail": "Rantanen (hand) has been placed on IR retroactive to December 22nd.",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
@@ -536,6 +510,19 @@
    "holdout": false
   },
   {
+   "name": "Dylan Larkin",
+   "team": "MTL",
+   "pos": "F",
+   "status": "OUT",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Larkin (lower-body) will miss Sunday's game vs. Dallas and is out indefinitely.",
+   "date": "2026-12-27",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Ivan Demidov",
    "team": "MTL",
    "pos": "F",
@@ -544,6 +531,19 @@
    "ret": "",
    "detail": "Demidov (undisclosed) will travel on Montreal's upcoming three game road trip.",
    "date": "2026-12-17",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Juraj Slafkovsky",
+   "team": "MTL",
+   "pos": "F",
+   "status": "OUT",
+   "injury": "lower-body",
+   "ret": "",
+   "detail": "Slafkovsky (lower-body) will not play vs. Dallas on Sunday and is considered out indefinitely.",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
    "holdout": false
@@ -751,7 +751,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
    "holdout": false
@@ -783,19 +783,6 @@
    "holdout": false
   },
   {
-   "name": "Matvei Michkov",
-   "team": "PHI",
-   "pos": "F",
-   "status": "DTD",
-   "injury": "lower body",
-   "ret": "",
-   "detail": "Michkov (lower body) is expected to return on Sunday.",
-   "date": "2026-12-26",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/philadelphia-flyers/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Nikita Grebenkin",
    "team": "PHI",
    "pos": "",
@@ -812,7 +799,7 @@
    "name": "Owen Tippett",
    "team": "PHI",
    "pos": "F",
-   "status": "DTD",
+   "status": "OUT",
    "injury": "lower body",
    "ret": "",
    "detail": "Tippett (lower body) is not expected to travel on the upcoming road trip.",
@@ -830,6 +817,19 @@
    "ret": "Week-to-week",
    "detail": "Lizotte (lower-body) has been placed on IR and is considered week-to-week.",
    "date": "2026-12-18",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Connor Dewar",
+   "team": "PIT",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "",
+   "ret": "Day-to-day",
+   "detail": "Dewar is day-to-day with a lower-body injury.",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -881,7 +881,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -907,7 +907,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -1115,7 +1115,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
@@ -1131,6 +1131,19 @@
    "date": "2026-11-23",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Arshdeep Bains",
+   "team": "VAN",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Bains (undisclosed) left Saturday's game vs. Calgary and did not return.",
+   "date": "2026-12-27",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "holdout": false
   },
   {
@@ -1271,7 +1284,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
@@ -1284,7 +1297,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
@@ -1320,10 +1333,10 @@
    "team": "WSH",
    "pos": "F",
    "status": "DTD",
-   "injury": "",
-   "ret": "Day-to-day",
-   "detail": "Kyrou is day-to-day with an upper-body injury.",
-   "date": "2026-12-26",
+   "injury": "upper-body",
+   "ret": "Practicing",
+   "detail": "Kyrou (upper-body) returned to practice in full on Sunday.",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
    "holdout": false
