@@ -1,12 +1,10 @@
-# New on the site, December 26, 2026
+# 17 to 22: live since December 26, 8:53 PM Eastern
 
-*This came to the test version after the new site went live. None of it is on the live site, and nothing breaks if it waits. About ten minutes to look through; I go on numbering from the [last list](../2026-12-24-new-decisions).*
+*You said "yes on those things" on Saturday evening, and all six are on the live site: **https://gavinpastreich.github.io/dynasty-puck/**. This page stays for looking things up, and "Your notes:" is still read. What came next: [more team logos](../2026-12-26-more-team-logos), number 23.*
 
-Staging: **https://gavinpastreich.github.io/dynasty-puck/**
+**What the league may ask about:** some goalies are worth less than they were (17). The rest shows only to whoever looks for it: the draft room opens by link and is in no menu, like the auction room, and every team keeps its square with letters until it has picked a badge.
 
-**The shortest answer:** "yes to 17 to 22" in the chat, or only the numbers you want. You can also write under "Your notes:" with the pencil at the top right, then "Commit changes".
-
-| # | What | What I need | What I'd do |
+| # | What | What I asked | What I'd do |
 |---|---|---|---|
 | **17** | Goalies' later seasons come back toward an average starter | Yes or no | Yes: the test is clear |
 | **18** | A regular who is hurt early keeps a future | Yes or no | Yes, but the proof is thinner |
