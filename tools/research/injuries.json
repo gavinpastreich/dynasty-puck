@@ -120,6 +120,19 @@
    "holdout": false
   },
   {
+   "name": "Josh Norris",
+   "team": "BUF",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Norris (undisclosed) missed practice on Sunday.",
+   "date": "2026-12-27",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Matt Grzelcyk",
    "team": "BUF",
    "pos": "",
@@ -127,7 +140,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -312,6 +325,19 @@
    "date": "2026-12-18",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/colorado-avalanche/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Casey DeSmith",
+   "team": "DAL",
+   "pos": "G",
+   "status": "OUT",
+   "injury": "personal",
+   "ret": "",
+   "detail": "DeSmith (personal) did not travel with Dallas to Montreal on Sunday.",
+   "date": "2026-12-27",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "holdout": false
   },
   {
@@ -585,6 +611,19 @@
    "date": "2026-12-19",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Mavrik Bourque",
+   "team": "NSH",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "Bourque (undisclosed) is not practicing on Sunday.",
+   "date": "2026-12-27",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "holdout": false
   },
   {
@@ -1147,13 +1186,26 @@
    "holdout": false
   },
   {
+   "name": "Cole Reinhardt",
+   "team": "VAN",
+   "pos": "",
+   "status": "OUT",
+   "injury": "",
+   "ret": "Week-to-week",
+   "detail": "Reinhardt is week-to-week after undergoing an appendectomy procedure.",
+   "date": "2026-12-27",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Elias Pettersson",
    "team": "VAN",
    "pos": "F",
-   "status": "OUT",
-   "injury": "",
+   "status": "IR",
+   "injury": "upper-body",
    "ret": "",
-   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "detail": "Pettersson (upper-body) has been placed on IR retroactive to December 16th.",
    "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",

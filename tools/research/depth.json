@@ -191,7 +191,7 @@
   },
   "BUF": {
    "team": "Buffalo Sabres",
-   "updated": "2026-12-26",
+   "updated": "2026-12-27",
    "source": "Rachel Lenzi",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "pp1": [
@@ -206,7 +206,7 @@
     "Konsta Helenius",
     "Jason Polin",
     "Owen Power",
-    "Josh Norris"
+    "Olen Zellweger"
    ],
    "pk1": [
     "Tyson Kozak",
@@ -745,8 +745,8 @@
   },
   "DAL": {
    "team": "Dallas Stars",
-   "updated": "2026-12-23",
-   "source": "Robert Tiffin",
+   "updated": "2026-12-27",
+   "source": "DFO Projections",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "pp1": [
     "Wyatt Johnston",
@@ -775,7 +775,7 @@
     "Tyler Myers"
    ],
    "f1": [
-    "Jason Robertson",
+    "Joel Kiviranta",
     "Roope Hintz",
     "Arttu Hyry"
    ],
@@ -785,7 +785,7 @@
     "Jamie Benn"
    ],
    "f3": [
-    "Joel Kiviranta",
+    "Dylan Hryckowian",
     "Sam Steel",
     "David Perron"
    ],
@@ -807,16 +807,16 @@
    ],
    "goalies": [
     "Jake Oettinger",
-    "Casey DeSmith"
+    "Brandon Halverson"
    ],
    "pos": {
-    "Jason Robertson": "F",
+    "Joel Kiviranta": "F",
     "Roope Hintz": "F",
     "Arttu Hyry": "F",
     "Justin Hryckowian": "F",
     "Wyatt Johnston": "F",
     "Jamie Benn": "F",
-    "Joel Kiviranta": "F",
+    "Dylan Hryckowian": "F",
     "Sam Steel": "F",
     "David Perron": "F",
     "Oskar Back": "F",
@@ -828,11 +828,13 @@
     "Lian Bichsel": "D",
     "Tyler Myers": "D",
     "Jake Oettinger": "G",
-    "Casey DeSmith": "G",
+    "Brandon Halverson": "G",
     "Kyle Capobianco": "D",
     "Mikko Rantanen": "F",
     "Tyler Seguin": "F",
-    "Radek Faksa": "F"
+    "Radek Faksa": "F",
+    "Jason Robertson": "F",
+    "Casey DeSmith": "G"
    }
   },
   "DET": {
@@ -1389,7 +1391,7 @@
   "NSH": {
    "team": "Nashville Predators",
    "updated": "2026-12-27",
-   "source": "Last Game (2026-12-26)",
+   "source": "Nick Kieser",
    "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "pp1": [
     "Filip Forsberg",
@@ -1403,7 +1405,7 @@
     "Shane Wright",
     "Ross Colton",
     "Brady Skjei",
-    "Mavrik Bourque"
+    "Nils Hoglander"
    ],
    "pk1": [
     "Jack Drury",
@@ -1420,7 +1422,7 @@
    "f1": [
     "Steven Stamkos",
     "Ryan O'Reilly",
-    "Mavrik Bourque"
+    "Jonathan Marchessault"
    ],
    "f2": [
     "Filip Forsberg",
@@ -1430,7 +1432,7 @@
    "f3": [
     "Nino Niederreiter",
     "Alex Kerfoot",
-    "Jonathan Marchessault"
+    "Reid Schaefer"
    ],
    "f4": [
     "Ross Colton",
@@ -1456,13 +1458,13 @@
    "pos": {
     "Steven Stamkos": "F",
     "Ryan O'Reilly": "F",
-    "Mavrik Bourque": "F",
+    "Jonathan Marchessault": "F",
     "Filip Forsberg": "F",
     "Shane Wright": "F",
     "Nils Hoglander": "F",
     "Nino Niederreiter": "F",
     "Alex Kerfoot": "F",
-    "Jonathan Marchessault": "F",
+    "Reid Schaefer": "F",
     "Ross Colton": "F",
     "Jack Drury": "F",
     "Adam Edstrom": "F",
@@ -1473,7 +1475,8 @@
     "Nicolas Hague": "D",
     "Jayden Struble": "D",
     "Juuse Saros": "G",
-    "Justus Annunen": "G"
+    "Justus Annunen": "G",
+    "Mavrik Bourque": "F"
    }
   },
   "NJD": {
@@ -2634,7 +2637,7 @@
     "Brendan Gallagher"
    ],
    "f4": [
-    "Arshdeep Bains",
+    "Trey Fix-Wolansky",
     "Chase Wouters",
     "Paul Cotter"
    ],
@@ -2664,7 +2667,7 @@
     "Jonathan Lekkerimaki": "F",
     "Jacob Quillan": "F",
     "Brendan Gallagher": "F",
-    "Arshdeep Bains": "F",
+    "Trey Fix-Wolansky": "F",
     "Chase Wouters": "F",
     "Paul Cotter": "F",
     "Elias Nils Pettersson": "D",
@@ -2679,7 +2682,8 @@
     "Filip Chytil": "F",
     "Zeev Buium": "D",
     "Jake DeBrusk": "F",
-    "Elias Pettersson": "F"
+    "Elias Pettersson": "F",
+    "Arshdeep Bains": "F"
    }
   },
   "VGK": {

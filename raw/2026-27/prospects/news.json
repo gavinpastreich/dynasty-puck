@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-27T17:00+00:00",
+"fetched": "2026-12-27T17:45+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -7114,7 +7114,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -7212,7 +7212,7 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -7233,7 +7233,7 @@
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
