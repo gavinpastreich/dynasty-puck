@@ -1,11 +1,11 @@
 # Work summary: Dynasty Puck HQ
 
-**Period:** Sep 26 – Dec 26, 2026. **Last updated:** Dec 26, 2026, 18:29 UTC. **Commits:** 3928 on the live site and 341 more only on
+**Period:** Sep 26 – Dec 26, 2026. **Last updated:** Dec 27, 2026, 02:26 UTC. **Commits:** 4354 on the live site and 1 more only on
 staging, listed in [the work log](WORK_LOG.md).
 
 ## Report: Saturday, December 26
 
-*Last updated at 1:29 PM Eastern.*
+*Last updated at 9:26 PM Eastern.*
 
 **1. The new site is live** since 8:02 AM Eastern: [gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/). In its first hour I opened 71 pages of it on a phone's screen and eight pages for each of the 14 teams, and every link in your messages and PDFs. No errors. A device that knew the old site kept its team, favorites and watchlist, and old links lead to where a page is now. Two small things turned up and are fixed: the tour's Start button ran off the edge on the smallest phones, and the commissioner's trade form showed 19 contracts as longer than they are.
 
@@ -14,20 +14,22 @@ staging, listed in [the work log](WORK_LOG.md).
 - **Send the message to the league:** [three messages, ready to copy](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-messages-for-saturday). The one for the league starts with the two tutorials and has no word about the auction. The commissioner's and your friend's can go out whenever you like.
 - **Open the site on your own phone.** If it still shows the old menu, close it and open it again.
 
-**3. World Juniors:** the first game, Czechia against Norway, began at 1 PM Eastern, and [the page](https://gavinpastreich.github.io/dynasty-puck/#/wjc) says so, with our five prospects in it. A final score comes in the same day, soon after NHL.com has it; goals and assists come in overnight. When I wrote this no game was over yet, so have a look tonight: if the first score is missing, tell me.
+**3. World Juniors:** the first final scores came in by themselves on Saturday, and [the page](https://gavinpastreich.github.io/dynasty-puck/#/wjc) says when our prospects play next. Goals and assists come in overnight.
 
 **4. The auction room** is on the live site, but only a link opens it: it's not in the menu, the search or the news. When you want everybody to see it, say "show everybody the auction room".
 
 **5. If something is wrong:** tell me, or send a screenshot. (The "At-home checks" email from 11:47 AM Eastern was a test on GitHub that found no free Mac, not the site. That test starts by hand only now, and stops itself before GitHub calls it failed.) Going back to the old site is one command and keeps the data of the nights since. GitHub didn't take the bookmark I wanted to put on the old version. It isn't needed: the old version is in the project's history as `9f44a60f`.
 
-**6. On staging now, when you have ten minutes:** [17 to 22](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-new-on-staging). A draft room for the minor league draft (with trade offers, a [paper for the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/claude/happy-lamport-cxojhx/docs/DRAFT_FOR_THE_COMMISSIONER.pdf), and it can run on a computer at home), a tour of the auction room, team badges, and three model changes that need your yes. None of it is on the live site.
+**6. 17 to 22 are live too**, since 8:53 PM Eastern: [what they are](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-new-on-staging). The one thing people may notice by themselves: some goalies are worth less, because the best goalies fall back over the years more than the site believed. The draft room for the minor league draft opens [by link](https://gavinpastreich.github.io/dynasty-puck/#/draft-room) and is in no menu; [a paper for the commissioner](https://github.com/gavinpastreich/dynasty-puck/blob/main/docs/DRAFT_FOR_THE_COMMISSIONER.pdf) goes with it.
+
+**7. For you to look at: more team logos** ([two minutes](https://github.com/gavinpastreich/dynasty-puck/tree/main/docs/2026-12-26-more-team-logos)). A hundred drawings, logos without a frame, the letters on a ribbon, and twelve made for each team by its name. On staging; live with your yes.
 
 ## In one minute
 
 - **The live site** ([gavinpastreich.github.io/dynasty-puck](https://gavinpastreich.github.io/dynasty-puck/)) is the new version since December 26: 31 pages in
   eight sections, faster, and everybody can arrange it. It rebuilds itself every night from Fantrax, the NHL and a few public sources, and updates the scoreboard every 15 minutes during games.
 - **The auction room that replaces CouchManagers**, due for the summer 2027 auction, is in it, but only a link opens it for now.
-- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) has what comes after that, on the same data: 17 to 22 above. It goes live
+- **Staging** ([.../dynasty-puck/staging/](https://gavinpastreich.github.io/dynasty-puck/staging/)) has what comes after that, on the same data: the team logos above. They go live
   only with your yes.
 - **The fantasy app prototype is hidden** since Dec 22, as you asked, because the league is staying with Fantrax. Its
   code is kept, and one command brings it back.
