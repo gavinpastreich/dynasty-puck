@@ -209,9 +209,11 @@ async function build() {
       } else ok(false, at + ': another amount', how);
       // put a player up (when one is left to put up)
       if (phone && k === 'draft') await page.click('[data-set="tab=put"]');
-      const can = await st('c.noms()'), put = await page.evaluate(() => { const e = [...document.querySelectorAll('.rm [data-put]')].filter((x) => x.offsetParent)[0]; if (!e) return 0; e.click(); return 1; });
+      const can = await st('c.noms()'), put = await page.evaluate(() => { const e = [...document.querySelectorAll('.rm [data-put]')].filter((x) => x.offsetParent)[0]; if (!e) return 0; const why = e.getAttribute('aria-disabled') === 'true' ? e.title : ''; document.querySelector('#toast').textContent = ''; e.click(); return why ? { why, said: document.querySelector('#toast').textContent } : 1; });
       ok(put, at + ': a button to put a player up');
-      if (put && can > 0) { await page.waitForSelector('#rm-find'); await page.fill('#rm-find', 'g'); await page.waitForTimeout(380);   // (the second tap of a double tap puts nobody up)
+      // (ten players up at once is all the board takes: then the button is grey, and a tap says so)
+      if (put.why) ok(put.said === put.why && !await page.locator('#rm-find').count(), at + ': nobody can be put up now, and it says why', put);
+      else if (put && can > 0) { await page.waitForSelector('#rm-find'); await page.fill('#rm-find', 'g'); await page.waitForTimeout(380);   // (the second tap of a double tap puts nobody up)
         const u = await page.$eval('#rm-found [data-nompid]', (e) => e.dataset.nompid); await page.click('#rm-found [data-nompid] >> nth=0'); await page.waitForTimeout(80);
         const L = await page.evaluate((p) => { const X = DP.rooms.state(), l = X.S.lots.find((x) => String(x.pid) === p); return l && { mine: l.nomBy === X.me, lead: l.by === X.me, n: l.n }; }, u); ok(L && L.mine && (L.lead || L.n > 1), at + ': put up, and you lead (until somebody bids more: they do, twice a second)', L); ok(!await page.evaluate(() => document.querySelector('#modal-bg').classList.contains('open')), at + ': the box is closed again'); }
     }
@@ -284,7 +286,8 @@ async function build() {
     ok(/Next: be back by /.test(nd.back) && nd.back.indexOf(await st('c.when(a)', nd.ends)) >= 0, dev + ': until when you can stay away', nd); ok(/^\d+ new$/.test(nd.unread), dev + ': the chat counts what you haven\'t seen', nd.unread); ok(!nd.orange, dev + ': orange only on players you were outbid on', nd.orange); ok(nd.side === !phone, dev + ': the rosters beside it on a laptop', nd.side);
     await page.click('[data-set="tab=chat"]'); await page.waitForTimeout(700); ok(await page.evaluate(() => document.querySelector('.rm-tabs [data-unread]').textContent) === '', dev + ': read is read'); await page.click('[data-set="tab=need"]'); await page.click('[data-looked]'); await page.waitForTimeout(100); ok(!await page.locator('.rm-since').count(), dev + ': "Got it" puts it away');
     // a sale with the hometown discount says both amounts, in what happened and at the commissioner's desk
-    const ht = await page.evaluate(() => { const X = DP.rooms.state(), c = DP.rooms.c, d = X.S.done.filter((d) => d.pay !== d.bid).pop(); return d ? { n: c.P(d.pid).n, bid: c.fm(d.bid), pay: c.fm(d.pay), feed: c.feed(9999, (x) => x.k === 'sold' && x.pid === d.pid).map((x) => x.html.replace(/<[^>]*>/g, '')).join() } : null; });
+    // (none so far, as with the data of 2026-12-27? Then a player his former team leads on goes to it)
+    const ht = await page.evaluate(() => { const X = DP.rooms.state(), c = DP.rooms.c, A = window.DPA, any = () => X.S.done.filter((d) => d.pay !== d.bid).pop(); if (!any()) { const l = X.S.lots.find((l) => A.htdTeam(X.S, l.pid) === l.by && A.payFor(X.S, l.by, l.pid, l.bid) < l.bid); if (l) { l.ends = c.now() - 1; A.tick(X.S, c.now()); } } const d = any(); return d ? { n: c.P(d.pid).n, bid: c.fm(d.bid), pay: c.fm(d.pay), feed: c.feed(9999, (x) => x.k === 'sold' && x.pid === d.pid).map((x) => x.html.replace(/<[^>]*>/g, '')).join() } : null; });
     ok(!ht || ht.feed.indexOf(ht.bid) >= 0 && ht.feed.indexOf('pays ' + ht.pay + ', hometown discount') > 0, dev + ': a hometown discount is named where the sale is', ht); if (ht) discounts++;
     await page.evaluate(() => { location.hash = '#/try-rooms?r=chat'; }); await page.waitForSelector('.rk-chat');
     // full screen: only the room, and the bars come back

@@ -68,8 +68,8 @@ const DCL = { waitUntil: 'domcontentloaded' };   // (while a World Juniors game 
   // ---- 3. and with it
   if (!ONLY.length) {
     S.log = []; const p = await device(); await p.goto(AT, DCL); await up(p); await p.waitForTimeout(400); ok(S.log.filter((f) => f === 'data/more.js').length === 1 && S.log.indexOf('data/more.js') > S.log.indexOf('assets/app.min.js'), 'it is asked for right after the first page');
-    const whole = await device(); await whole.goto('file://' + path.join(ROOT, 'index.html')); await up(whole); const diff = [], tx = (x) => x.evaluate(() => document.querySelector('#main').innerText.replace(/\s+/g, ' ').replace(/\b\d+[dhm] \d+[hms]\b/g, '~'));
-    // (the clocks of the rooms to try run on: ~)
+    const whole = await device(); await whole.goto('file://' + path.join(ROOT, 'index.html')); await up(whole); const diff = [], tx = (x) => x.evaluate(() => { const w = [...document.querySelectorAll('#main .needs li')].filter((e) => /World Juniors/.test(e.textContent)); w.forEach((e) => { e.style.display = 'none'; }); const t = document.querySelector('#main').innerText.replace(/\s+/g, ' ').replace(/\b\d+[dhm] \d+[hms]\b/g, '~'); w.forEach((e) => { e.style.display = ''; }); return t; });
+    // (the clocks of the rooms to try run on: ~. While the World Juniors are on, how our prospects did yesterday comes with the later part, on purpose: loadWjcLog)
     const both = async (r) => { await Promise.all([go(p, r), go(whole, r)]); let x, y; for (let k = 0; k < 12 && (k < 2 || x !== y); k++) { await p.waitForTimeout(450); [x, y] = await Promise.all([tx(p), tx(whole)]); } let i = 0;   // (photos and later columns: until both have them)
       while (i < x.length && x[i] === y[i]) i++; if (x !== y || x.length < 120) diff.push([r, x.length, y.length, x.slice(i - 30, i + 60), y.slice(i - 30, i + 60)]); };
     for (const r of ['home', 'values', 'trade', 'standings']) await both(r); ok(!diff.length, 'Home and three others are complete without it', diff); diff.length = 0;
