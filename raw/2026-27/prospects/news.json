@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-27T11:56+00:00",
+"fetched": "2026-12-27T17:00+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -918,6 +918,14 @@
 }
 ],
 "n8482515": [
+{
+"d": "2026-12-26",
+"k": [],
+"s": "Maple Leafs Hot Stove (TOR)",
+"t": "A strong Artur Akhtyamov performance can’t prevent fourth straight loss in Toronto Marlies’ home defeat to Laval",
+"u": "https://mapleleafshotstove.com/2026/12/26/a-strong-artur-akhtyamov-performance-cant-prevent-fourth-straight-loss-in-toronto-marlies-home-defeat-to-laval/",
+"w": 2
+},
 {
 "d": "2026-12-24",
 "k": [],
@@ -4629,6 +4637,14 @@
 "w": 2
 },
 {
+"d": "2026-12-27",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "2027 World Junior Championship recap: Day 1",
+"u": "https://flamesnation.ca/news/calgary-flames-prospects-2027-world-juniors-day-1-wyttenbach-four-points",
+"w": 1
+},
+{
 "d": "2026-12-23",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -4708,14 +4724,6 @@
 "s": "The Hockey News",
 "t": "Hockey Canada Announces Leadership Group For 2027 World Junior Championship",
 "u": "https://thehockeynews.com/news/latest-news/hockey-canada-announces-leadership-group-for-2027-world-junior-championship",
-"w": 1
-},
-{
-"d": "2026-12-17",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "Calgary Flames prospect named captain of Canada's World Juniors team",
-"u": "https://dailyhive.com/offside/flames-prospect-named-captain-canada-world-juniors",
 "w": 1
 }
 ],
@@ -5792,6 +5800,14 @@
 "w": 2
 },
 {
+"d": "2026-12-27",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "2027 World Junior Championship recap: Day 1",
+"u": "https://flamesnation.ca/news/calgary-flames-prospects-2027-world-juniors-day-1-wyttenbach-four-points",
+"w": 1
+},
+{
 "d": "2026-12-23",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -5840,6 +5856,18 @@
 "t": "Recently drafted Calgary Flames prospect is lighting it up",
 "u": "https://dailyhive.com/offside/recently-drafted-flames-propsect-lighting-it-up",
 "w": 1
+}
+],
+"n8486030": [
+{
+"d": "2026-12-27",
+"k": [
+"trade"
+],
+"s": "Daily Faceoff",
+"t": "Alexander Command on trade to Jets: ‘I was shocked’",
+"u": "https://www.dailyfaceoff.com/news/alexander-command-interview-connor-hellebuyck-trade-winnipeg-jets-new-jersey-devils",
+"w": 2
 }
 ],
 "n8486031": [
@@ -7086,7 +7114,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -7100,7 +7128,7 @@
 {
 "n": 20,
 "name": "USCHO (college)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.uscho.com/feed/"
 },
@@ -7184,7 +7212,7 @@
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -7205,7 +7233,7 @@
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
@@ -7254,7 +7282,7 @@
 {
 "n": 10,
 "name": "Draft Prospects Hockey",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.draftprospectshockey.com/feed/"
 },
