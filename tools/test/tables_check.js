@@ -41,8 +41,9 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
             const vals = T.slice(1).map((r) => r[i]); out.c += vals.length;
             const j = vals.find((v) => v === 'zz' || /\[object|undefined|NaN|<\/?[a-z]|&amp;|&#/.test(v)); if (j !== undefined) say(name + ' "' + c.l + '": "' + String(j).slice(0, 60) + '" in the CSV');
             const g = vals.find((v) => codes.indexOf(v) >= 0); if (g !== undefined) say(name + ' "' + c.l + '": the Fantrax account "' + g + '" in the CSV, the page says ' + names[g]);
-            // a column with words on the page isn't empty in the CSV
-            if (c.f && c.l && !c.csv && vals.every((v) => v === '') && o.rows.some((r) => { const z = c.f(r); return !/<button|\bbtn\b/.test(z) && /\w/.test(text(z)); })) say(name + ' "' + c.l + '": empty in the CSV');
+            // a column with words on the page isn't empty in the CSV (for the rows that are in it: the only World Juniors line of the first night was
+            // of a player nobody owns, and that table opens on the owned ones)
+            if (c.f && c.l && !c.csv && vals.every((v) => v === '') && o.rows.some((r) => { const k = cols[0], w = k.v ? k.v(r) : r[k.k]; if (typeof w === 'string' && !T.some((y) => y[0] === w)) return false; const z = c.f(r); return !/<button|\bbtn\b/.test(z) && /\w/.test(text(z)); })) say(name + ' "' + c.l + '": empty in the CSV');
             // every number of the CSV is on the page (words may be shorter there, a date is written for a spreadsheet): rounded, as a share, in millions,
             // minutes as 23:58. A contract's "31 RFA" came out as 4, a record as 0.533, a seed as -6.5
             if (c.f && !c.csv) {
@@ -71,7 +72,8 @@ const only = process.argv[2] ? process.argv[2].split(',') : null, TEAM = 'ROO', 
         }
       });
       // what reads "0.0" is no change: green or red on it looks like one (a plain 0 is a count)
-      document.querySelectorAll('#main .good, #main .bad').forEach((e) => { const x = e.textContent.trim(); if (/^[+−-]?0\.0+[%M]?$/.test(x)) say('"' + x + '" in ' + (e.classList.contains('good') ? 'green' : 'red') + ': ' + (e.closest('tr, li, .stat, p') || e).textContent.trim().slice(0, 50)); });
+      const level = (e) => { const d = e.closest('td'), t = d && d.closest('table'), h = t && t.querySelectorAll('thead tr:last-child th')[d.cellIndex]; return !!h && /^Worth to you/.test(h.textContent.trim()); };   // (what he's worth, not a change: red says it's far less than his price)
+      document.querySelectorAll('#main .good, #main .bad').forEach((e) => { const x = e.textContent.trim(); if (/^[+−-]?0\.0+[%M]?$/.test(x) && !level(e)) say('"' + x + '" in ' + (e.classList.contains('good') ? 'green' : 'red') + ': ' + (e.closest('tr, li, .stat, p') || e).textContent.trim().slice(0, 50)); });
       return out;
     });
     nT += R.t; nC += R.c; nS += R.s;
