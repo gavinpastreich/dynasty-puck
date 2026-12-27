@@ -17,9 +17,10 @@ let n = 0, bad = 0; const ok = (c, m, more) => { n++; if (!c) bad++; console.log
 for (const x of ['assets', 'data', 'config', 'index.html']) fs.cpSync(path.join(ROOT, x), path.join(D, x), { recursive: true, dereference: true });
 process.on('exit', () => fs.rmSync(D, { recursive: true, force: true }));
 const b = cp.spawnSync('python3', [path.join(__dirname, '..', 'bundle_site.py'), D, '--plain'], { encoding: 'utf8' }); console.log((b.stdout + b.stderr).trim());
-const S = { next: false, rest: true, down: false, page: 0 }, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+const S = { next: false, rest: true, down: false, page: 0, log: [] }, TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const server = http.createServer((q, r) => {
   const f = decodeURIComponent(new URL(q.url, AT).pathname).slice(1) || 'index.html', p = path.join(D, f); if (f === 'index.html') S.page++;
+  if (/rest\.min/.test(f)) S.log.push([Date.now(), q.method, q.url.split('?')[1], S.rest ? 'sent' : 'refused']);
   if (S.down || f === 'assets/rest.min.js' && !S.rest) return q.socket.destroy();
   if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); }
   let t = fs.readFileSync(p); if (S.next && f === 'index.html') t = String(t).replace(/(data\/start\.js\?v=)\w+/, '$1ffffffffff');
@@ -119,10 +120,12 @@ const server = http.createServer((q, r) => {
     }
     await p.evaluate(() => { DP.renderSoon(); location.hash = '#/schedule'; }); await p.waitForTimeout(1600); ok(await p.evaluate(() => document.querySelector('#main').style.minHeight === '' && /schedule/.test(location.hash)), 'late: a page opened right after that has its own height'); await p.context().close();
     // the Dashboard without the code that comes later, and Back to it once it is there
-    S.rest = false; p = await device({ dp_visitAt: String(Date.now() - 9 * 864e5) }); await p.goto(AT); await up(p); await p.waitForFunction(() => window.dpParts && DP.E && !DP.partDue('rest'), null, { timeout: 9000 }).catch(() => 0);
+    S.rest = false; S.log = []; p = await device({ dp_visitAt: String(Date.now() - 9 * 864e5) }); await p.goto(AT); await up(p); await p.waitForFunction(() => window.dpParts && DP.E && !DP.partDue('rest'), null, { timeout: 9000 }).catch(() => 0);
     const mark = () => p.evaluate(() => { const m = document.querySelector('#main'); const was = !!m.__first; m.__first = 1; return was; }); await mark();
-    await p.evaluate(() => { location.hash = '#/standings'; }); await p.waitForSelector('#part-again', { timeout: 25000 }).catch(() => 0); const no = await p.evaluate(() => !!document.querySelector('#part-again')); S.rest = true; await p.click('#part-again').catch(() => 0); await p.waitForFunction(() => /Standings/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 25000 }).catch(() => 0); await p.waitForTimeout(500);
-    const draws = await p.evaluate(() => document.querySelectorAll('#main .foot').length); await p.goBack(); await up(p); await p.waitForTimeout(600); ok(no && draws === 1 && !(await mark()) && await p.evaluate(() => !!document.querySelector('#main .page-head, #main h1')), 'late: the Dashboard drawn without its later code isn\'t put back as it was once the code is there', [no, draws]); await p.context().close();
+    await p.evaluate(() => { location.hash = '#/standings'; }); await p.waitForSelector('#part-again', { timeout: 25000 }).catch(() => 0); const no = await p.evaluate(() => !!document.querySelector('#part-again')); S.rest = true; const at0 = Date.now(), tap = await p.click('#part-again').then(() => 'pressed', (e) => e.message.slice(0, 160)); await p.waitForFunction(() => /Standings/.test((document.querySelector('#main h1') || {}).textContent || ''), null, { timeout: 25000 }).catch(() => 0); await p.waitForTimeout(500);
+    // (what was asked for and what is on the page, for the day it goes wrong: in Safari's engine on GitHub it did, twice in one run on December 27)
+    const draws = await p.evaluate(() => document.querySelectorAll('#main .foot').length), seen = draws === 1 ? 0 : await p.evaluate(() => [location.hash, document.querySelector('#main').innerText.slice(0, 160), JSON.stringify(window.dpParts.rest).slice(0, 200), document.readyState]).catch((e) => e.message); if (seen) console.log('    ' + JSON.stringify([tap, seen, S.log.map((x) => [x[0] - at0].concat(x.slice(1)).join(' ')), Date.now() - at0]).slice(0, 1500));
+    await p.goBack(); await up(p); await p.waitForTimeout(600); ok(no && draws === 1 && !(await mark()) && await p.evaluate(() => !!document.querySelector('#main .page-head, #main h1')), 'late: the Dashboard drawn without its later code isn\'t put back as it was once the code is there', [no, draws]); await p.context().close();
   }
 
   if (run('small')) {
