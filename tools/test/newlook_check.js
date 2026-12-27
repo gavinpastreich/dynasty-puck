@@ -15,8 +15,9 @@ const DAY = 864e5;
   // a phone with these things kept on it, open at `at`
   const visit = async (store, at) => {
     const S = await K.open({ browser, phone: true, team: store.team || null, first: 'rules' }); browser = S.browser;
+    // (let into both rooms from the start, as page_kit.js does: it did so again at a reload where Chromium had dropped the page's sessionStorage, and their updates were news)
     for (let i = 0; ; i++) {   // (on a busy machine Chromium sometimes forgets what a file:// page kept when it reloads: that would be a stranger's visit, so once more)
-      await S.page.evaluate((o) => { localStorage.clear(); localStorage.setItem('kept', '1'); Object.keys(o).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(o[k]))); }, store);
+      await S.page.evaluate((o) => { localStorage.clear(); localStorage.setItem('kept', '1'); ['aur', 'dr'].forEach((r) => localStorage.setItem('dp_' + r + '_link', '1')); Object.keys(o).forEach((k) => localStorage.setItem('dp_' + k, JSON.stringify(o[k]))); }, store);
       await S.page.evaluate((h) => { history.replaceState(null, '', '#/' + h); }, at || '');
       await S.page.reload(); await S.page.waitForFunction(() => window.DP && DP.E && document.querySelector('#main .foot'), null, { timeout: 20000 }); await K.settle(S.page);
       if (i > 2 || await S.page.evaluate(() => localStorage.getItem('kept') === '1')) return S;
@@ -43,10 +44,16 @@ const DAY = 864e5;
   // ---- 2
   S = await visit({ team: 'ROO' }); p = S.page; ok((await kept(p, 'newlook')).fresh === 1 && !(await boxes(p)).includes('#newlook'), 'somebody new isn\'t told what changed');
   const first = () => p.evaluate(() => { const n = document.querySelector('#tour-nudge'), w = document.querySelector('#main .needs'); return [!!n && !!w && !!(n.compareDocumentPosition(w) & 4), n ? Math.round(n.getBoundingClientRect().bottom) : -1]; });
-  let f1 = await first(); ok(f1[0] && f1[1] < 420 && (await boxes(p)).join() === '#tour-nudge' && (await kept(p, 'newsTop')) === await p.evaluate(() => DP.NEWS[0][1]), 'the way in comes first, and nothing is "new" to them', [f1, await boxes(p)]);
+  let f1 = await first(); ok(f1[0] && f1[1] < 420 && (await boxes(p)).join() === '#tour-nudge' && (await kept(p, 'newsTop')) === await p.evaluate(() => DP.news()[0][1]), 'the way in comes first, and nothing is "new" to them', [f1, await boxes(p)]);
   await p.reload(); await K.settle(p); ok(!(await boxes(p)).includes('#newlook') && await p.evaluate(() => /Where did it go/.test(document.querySelector('#nav').textContent)), 'nor on the next visit; "Where did it go?" stands in the menu for everybody, for good'); await S.ctx.close();
   S = await visit(Object.assign({}, OLD, { newlook: { at: Date.now() - 4 * DAY } })); p = S.page;
   ok(!(await boxes(p)).some((x) => x !== '#tour-nudge') && (await kept(p, 'newlook')).ok === 1, 'after three days it goes by itself', await boxes(p));
+
+  // the update put away is one of the auction or the draft room (on the preview, where everybody sees those), and this device isn't let in there: only what came after it is new
+  const again = await p.evaluate(() => { const K = ['dp_aur_link', 'dp_dr_link', 'dp_newsTop'], was = K.map((k) => localStorage.getItem(k)), bad = []; K.slice(0, 2).forEach((k) => localStorage.removeItem(k));
+    const N = DP.news(), hidden = DP.NEWS.filter((x) => !N.includes(x)); hidden.forEach((x) => { localStorage.setItem('dp_newsTop', JSON.stringify(x[1])); const want = DP.NEWS.slice(0, DP.NEWS.indexOf(x)).filter((y) => N.includes(y)).length, got = (DP.newsCard().match(/<li>/g) || []).length; if (got !== Math.min(3, want)) bad.push([x[1], got, want]); });
+    K.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]))); return [hidden.length, bad]; });
+  ok(!again[1].length, 'put away on the preview, "New on the site" doesn\'t come back here (' + again[0] + ' updates of the two rooms)', again[1]);
 
   // ---- 3 (the same phone: it knew the old menu)
   await p.tap('#menubtn'); await p.waitForTimeout(250); await p.tap('#nav a[href="#/tour?at=went-list"]'); await K.settle(p); await p.waitForTimeout(400);

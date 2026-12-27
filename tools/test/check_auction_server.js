@@ -195,6 +195,14 @@ function setupDoc() {
     ok(n2.view && n2.view.my.maxes.p90 === 300 && n3.same === 1, 'a private max bid is news to that team\'s other devices and to nobody else'); await act(tok[by2], { type: 'max', pid: 'p90', amt: 0 });
     await act(tok[other], { type: 'chat', text: 'anything new?' }); const n4 = await since(by2, n2.view.tag, n2.view.seq);
     ok(n4.view && n4.log.length === 1 && n4.log[0].k === 'chat' && !n4.more && n4.view.tag !== n2.view.tag, 'something new: the auction as it stands and only the history lines after the last one seen');
+    // the commissioner enters a max for the team that leads: that team alone hears of it, on its page and its stream; not even the commissioner's own page moves
+    { const st = async (k) => (await call('GET', '/api/state', k)).view, Lx = (await st(CM)).lots.find((l) => l.by !== 'ROO' && l.by !== by2 && l.pid !== 'p1' && l.pid !== 'p2'), led = Lx.by, a0 = { type: 'cm.max', team: led, lot: Lx.id, pid: Lx.pid, amt: 733 }, o2 = TEAMS.find((t) => t !== led && t !== 'ROO'), T5 = stream(tok[led]), T6 = stream(tok[o2]), T7 = stream(CM);
+      for (let i = 0; i < 40 && !(T5.views && T6.views && T7.views); i++) await sleep(100); const all = async () => JSON.stringify([await st(tok[o2]), await st(CM), (await call('GET', '/api/log?after=0', CM)).log, (await call('GET', '/api/backups', CM)).backups, (await call('GET', '/api/status')).v]).replace(/"now":\d+/g, ''), w0 = await all(), n5 = T5.views, n6 = T6.bytes, n7 = T7.bytes;
+      const x1 = await act(tok[o2], a0), x2 = await act(tok[led], a0), x3 = await call('POST', '/api/act', null, { a: a0 }), x4 = await act(CM, a0), rf = (await call('GET', '/api/refused', CM)).refused; await sleep(400); const w1 = await all(), my = (await st(tok[led])).my;
+      ok([x1, x2].every((x) => !x.ok && /Only the commissioner/.test(x.err)) && x3.status === 401 && x4.ok, 'a max for a team is entered by the commissioner only: ' + JSON.stringify([x1.err, x2.err, x3.status, x4.err]));
+      // (733 as a number of its own: the answer has 61 times in it, and every few runs one of them has 733 among its digits, 2026-12-26)
+      ok(my.maxes[Lx.pid] === 733 && my.mc.includes(Lx.pid) && T5.views === n5 + 1 && T5.last.my.maxes[Lx.pid] === 733, 'the team has it on its page at once, marked as the commissioner\'s'); ok(w1 === w0 && T6.bytes === n6 && T7.bytes === n7 && !/(^|\D)733(\D|$)/.test(JSON.stringify(x4)) && !rf.some((x) => /max/.test(x.type)), 'nobody else hears of it: no message, version, history line or count, the commissioner\'s own page included');
+      const y = await act(tok[o2], { type: 'bid', lot: Lx.id, amt: 300 }), e = (await call('GET', '/api/log?after=0', tok[o2])).log.pop(); ok(y.ok && e.k === 'auto' && e.t === led && e.cm === 1 && e.a === 310, 'when it bids, the history says a max bid, entered by the commissioner ' + JSON.stringify(e)); await act(CM, { type: 'cm.undo', lot: Lx.id }); await act(CM, Object.assign({}, a0, { amt: 0 })); ok(!(Lx.pid in (await st(tok[led])).my.maxes), 'and it comes off again'); [T5, T6, T7].forEach((x) => x.ctl.abort()); }
     ok((await since(by2, 'junk', 1e9)).view && (await since(by2, null, -5)).log.length > 0 && (await call('POST', '/api/since', null, {})).status === 401, 'odd questions answered, none without a sign-in');
     const dv = (await call('GET', '/api/devices', CM)).devices, n0 = (await call('GET', '/api/status')); const lone = (await call('POST', '/api/login', null, { team: by2, password: su.passwords[by2] })).token;
     await call('POST', '/api/since', lone, {}); const dv2 = (await call('GET', '/api/devices', CM)).devices, n9 = await call('GET', '/api/status');
@@ -398,11 +406,20 @@ function setupDoc() {
   const [rich, next] = (await call('GET', '/api/state', CM)).view.teams.slice().sort((x, y) => y.money - x.money).map((x) => x.t);
   const two = async () => { const v = (await call('GET', '/api/state', CM)).view; return JSON.stringify([(v.trades || []).filter((x) => !x.u).map((x) => x.id), [rich, next].map((t) => v.teams.find((x) => x.t === t).money)]); }, swap = (n) => act(CM, { type: 'cm.trade', sides: [{ t: rich, cap: [n] }, { t: next }] });
   const tr0 = await two(), trd = await swap(100), tr1 = await two();
+  // (a message in the backup, taken off after it: it's nowhere in what anybody can fetch, and doesn't come back with the backup)
+  const RUDE = 'words nobody should read'; await act(tok.SPG, { type: 'chat', text: RUDE }); const logOf = async (k) => (await call('GET', '/api/log?after=0', k)).log, rude = (await logOf(CM)).find((e) => e.x === RUDE), offA = { type: 'cm.msg', s: rude.s, at: rude.at, off: 1 };
   const bn = await call('POST', '/api/backup-now', CM);
   ok(bn.ok && /\.json$/.test(bn.file), 'a backup on demand');
   const bl = await call('GET', '/api/backups', CM);
   ok(bl.ok && bl.backups.length >= 2, 'backups listed (' + bl.backups.length + ')');
   await new Promise((r) => setTimeout(r, 5)); await act(tok.ROO, { type: 'chat', text: 'after the backup' }); for (let i = 0; i < 4; i++) await act(tok.Wags8210, { type: 'chat', text: 'more ' + i });
+  { const no1 = await act(tok.SPG, offA), no2 = await act(tok.Wags8210, offA), no3 = await call('POST', '/api/act', null, { a: offA }), st = stream(tok.ROO); for (let i = 0; i < 30 && !st.views; i++) await sleep(100);
+    const from = (await call('GET', '/api/state', CM)).view.seq, had = st.log.length, r = await act(CM, offA),   // (had: what the open page was sent while the message was still in the chat, its text too)
+      heard = () => st.log.filter((e) => e.k === 'msg').pop(); for (let i = 0; i < 80 && !heard(); i++) await sleep(100); await sleep(200); st.ctl.abort();
+    ok(/Only the commissioner/.test(no1.err) && /Only the commissioner/.test(no2.err) && no3.status === 401 && r.ok, 'a message is taken off by the commissioner only, not by its writer or anybody else ' + JSON.stringify([no1.err, no2.err, no3.status, r.err]));
+    const got = heard(), news = (await call('GET', '/api/log?after=' + from, tok.ROO)).log.filter((e) => e.k === 'msg'), ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((x) => x.text()), all = JSON.stringify([await logOf(CM), await logOf(tok.SPG), news, st.log.slice(had), st.last]) + ex;
+    ok(!all.includes(RUDE) && !all.includes('"_o"'), 'its text is in no log, stream or download, the commissioner\'s included');
+    ok(got && got.now.s === rude.s && got.now.rm && news.length === 1 && news[0].now.x === got.now.x, 'an open page hears which one it was ' + JSON.stringify([got, news])); }
   const m0 = await call('POST', '/api/act', tok.ROO, sentA); ok(m0.ok, 'a max bid after the backup' + (m0.ok ? '' : ': ' + m0.err));
   const und = await act(CM, { type: 'cm.undo', trade: 'T1' }), tr2 = await two(), vNow = (await call('GET', '/api/state', CM)).view.v;
   const rs = await call('POST', '/api/restore', CM, { file: bn.file });
@@ -412,6 +429,7 @@ function setupDoc() {
   ok(!!rv.paused && /Restored/.test(rv.paused.why), 'a restored auction starts paused');
   const rlog = (await call('GET', '/api/log?after=0', CM)).log;
   ok(!rlog.some((e) => e.x === 'after the backup'), 'the restore took the auction back');
+  ok(rlog.some((e) => e.s === rude.s && e.rm) && !JSON.stringify(rlog).includes(RUDE) && (await act(CM, Object.assign({}, offA, { off: 0 }))).ok && (await logOf(tok.ROO)).some((e) => e.s === rude.s && e.x === RUDE && e.t === 'SPG') && (await act(CM, offA)).ok, 'the message taken off since stays off after the restore, and can be put back');
   // the same two moves sent again (their answers were lost): only the one the backup has still counts
   const resent = await call('POST', '/api/act', tok.ROO, sentA), asked = await call('POST', '/api/moved', tok.ROO, { mid: sentA.mid }), mine = (await call('GET', '/api/state', tok.ROO)).view.my;
   ok(!((mine || {}).maxes || {})[sentA.a.pid], 'the max bid from after the backup is gone'); ok(!resent.ok && resent.status === 409 && /put the auction back/.test(resent.err), 'and sent again, the answer says so (' + JSON.stringify([resent.ok, resent.err]) + ')');
@@ -429,6 +447,15 @@ function setupDoc() {
   }
   const ex = await fetch(URL0 + '/api/export', { headers: { Authorization: 'Bearer ' + CM } }).then((r) => r.json());
   ok(ex.teams && Object.values(ex.maxes).every((m) => Object.keys(m).length === 0), 'the commissioner\'s download leaves the max bids out (running or over: they stay private)');
+  // that file is the only thing left (the machine and its backups are gone): a new server takes it, paused, with everything in it, and says what isn't
+  {
+    const D4 = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-auction4-')), fp = path.join(D4, 'auction-export.json'), was = (await call('GET', '/api/state', CM)).view; fs.writeFileSync(fp, JSON.stringify(ex, null, 1));
+    const rr = cp.spawnSync(process.execPath, [SERVER, '--dir', D4, '--restore', fp], { encoding: 'utf8' }), X = JSON.parse(fs.readFileSync(path.join(D4, 'state.json'), 'utf8')), v4 = A.view(X, null), up = (v) => JSON.stringify([v.lots.map((l) => [l.pid, l.by, l.bid, l.n]), v.done.map((d) => [d.pid, d.by, d.bid, d.pay, d.ret]), v.teams.map((x) => [x.t, x.budget, x.spots, x.won, x.leads])]);
+    ok(rr.status === 0 && up(v4) === up(was) && (was.status !== 'live' || !!v4.paused) && !A.audit(X).length, 'the download put on a new server: the same players up, sales and money, paused' + (rr.status ? ': ' + rr.stderr.slice(0, 300) : ''));
+    const said = X.log.filter((e) => /has no max bids and no nomination queues in it/.test(e.x || '')); ok(said.length === 1 && !X.note, '... and every team is told to set its max bids again: ' + JSON.stringify(X.log.slice(-3)));
+    const Y = JSON.parse(JSON.stringify(X)); let at = Date.now() + 1000; if (Y.paused) A.apply(Y, { at, by: { c: 1 }, a: { type: 'cm.resume' } }); const L4 = Y.lots[0], who = L4 && Y.teams.find((x) => x.t !== L4.by && A.capFor(Y, x.t, L4.pid) > L4.bid + 100), mv = !L4 || (who && A.apply(Y, { at: at + 1000, by: { t: who.t }, a: { type: 'max', pid: L4.pid, amt: L4.bid + 100 } }).ok && A.apply(Y, { at: at + 2000, by: { t: null, c: 1 }, a: { type: 'cm.undo', lot: L4.id } }).ok);
+    ok(!!L4 && !!mv && !A.audit(Y).length, '... and it goes on: a max bid, and that one undone (' + [L4 && L4.id, who && who.t] + ')'); fs.rmSync(D4, { recursive: true, force: true });
+  }
 
   // the clocks changed by the commissioner reach every room at once; a manager can't change them
   ok((await act(tok.SPG, { type: 'cm.settings', patch: { openSecs: 60 } })).status === 409, 'a manager can\'t change the clocks');
@@ -550,7 +577,10 @@ function setupDoc() {
     const all = h.stdout.split('All of them')[1] || '', src = fs.readFileSync(SERVER, 'utf8'), uses = Array.from(new Set((src.match(/\b(?:arg|flag)\('--[a-z-]+'/g) || []).concat((/const args = \[[\s\S]*?spawn\(/.exec(fs.readFileSync(path.join(path.dirname(SERVER), 'test-night.js'), 'utf8')) || [''])[0].match(/'--[a-z-]+'/g) || []).map((x) => /--[a-z-]+/.exec(x)[0]))).filter((x) => x !== '--help');
     ok(uses.length > 20 && uses.every((x) => new RegExp('(^|[ ,])' + x + '(?=[ ,]|\\s*$)').test(all)), '--help names every option there is (' + uses.length + '; missing: ' + uses.filter((x) => !new RegExp('(^|[ ,])' + x + '(?=[ ,]|\\s*$)').test(all)) + ')');
     [[['--data', DIR], /no option --data/], [['--dir'], /--dir needs a value/], [['--dir', '--verify'], /--dir needs a value/], [['--port=8810'], /write --port 8810/], [['--dir', DIR, 'verify'], /no option verify/]].forEach((x) => { const r = run(...x[0]); ok(r.status === 2 && x[1].test(r.stderr), 'started with ' + x[0].join(' ') + ': refused (' + r.status + ' ' + r.stderr.trim() + ')'); });
-    ok(!fs.readdirSync(at).length, 'and none of them made a folder'); fs.rmSync(at, { recursive: true, force: true }); }
+    ok(!fs.readdirSync(at).length, 'and none of them made a folder');
+    // started twice (a double click): a sentence that says so, not the program's own error
+    const n = require('net').createServer(); await new Promise((r) => n.listen(0, '127.0.0.1', r)); const two = run('--port', String(n.address().port), '--host', '127.0.0.1', '--dir', path.join(at, 'x')); n.close();   // (the same address for both, as with two of them: a Mac lets one program have a port on 0.0.0.0 and another on 127.0.0.1)
+    ok(two.status === 1 && /is in use already/.test(two.stderr) && /another window/.test(two.stderr) && !/\n\s+at /.test(two.stderr), 'on a port that is taken: said in a sentence (' + two.stderr.trim() + ')'); fs.rmSync(at, { recursive: true, force: true }); }
   fs.rmSync(DIR, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction server: ' + pass + ' checks passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

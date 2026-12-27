@@ -1251,6 +1251,13 @@
   // their value one, two and three seasons later where the curve said 0.99 / 0.95 / 0.89; at 35-36, 0.70 / 0.34 / 0.20
   // against 0.85 / 0.70 / 0.54. (Moving the start of the decline to 28-30 did no better held out.)
   E.G_DECLINE = 2;
+  // ... and a goalie's later seasons start closer to the middle than this one does (tools/research/goalie_keep.js, 2026-12-25): 21 NHL
+  // seasons, the value the site would have given him against what he gave 1 to 6 seasons later. Goalies worth 4 wins or more a season
+  // gave 5.1 / 4.4 / 3.7 / 3.0 one to four seasons later where the age curve alone said 6.7 / 6.3 / 5.8 / 5.0, a 22-25-year-old after his
+  // first big season like the rest; those just under a replacement gave 1.0 where it said nothing. So of what sets him apart from a goalie
+  // worth `to`, `share` is left: 20% less squared error (15 to 24%), and as much less on seasons it wasn't fitted on. (goalie_aging.js
+  // let a factor of its own take up the level, so it saw the shape of the curve only.) Skaters come out level without it (age_war.py).
+  E.G_KEEP = { to: 3, share: 0.45 };
   // the model's value ratio from one age to another (the curve, with the goalie decline doubled)
   E.ageRatio = function (slot, from, to) {
     var r = Math.min(1.8, E.ageMult(slot, to) / Math.max(0.2, E.ageMult(slot, from)));
@@ -1258,17 +1265,45 @@
   };
   E.ageWar = function (p, war, age, m0, part) {
     var ratio = Math.min(1.8, E.ageMult(p.slot, age) / Math.max(0.2, m0));
+    if (p.G) war = E.G_KEEP.to + E.G_KEEP.share * (war - E.G_KEEP.to);
     if (p.G && ratio < 1) ratio = Math.max(0, 1 + E.G_DECLINE * (ratio - 1));
     var rep = E.repl && E.repl[p.slot], th = E.AGE_PROD[p.G ? 'G' : 'S'] * (rep && rep.val > 0 ? rep.val : 0) * (part === undefined ? 1 : part);
     return (war + th) * ratio - th;
   };
+  // Under 20 games this season: no later seasons but a prospect's, unless he was a regular last season (`was` games). Until 2026-12-25 any
+  // veteran hurt since October got 0.0 a season for good. What such players gave in the six seasons after goes by age (January 1;
+  // tools/research/audit_later.py short, 235 skaters and 104 goalies with 1 to 19 games): up to `full` the normal path or more, then ever
+  // less, and from `none` on next to nothing. Error 0.76 (skaters, 0.58 to 0.99) and 0.75 (goalies, 0.63 to 0.92) of counting nothing, most
+  // of it from three players. The first version (full 28, none 34) came from a test that also counted players without a single game (p.r is
+  // null for them: nothing, with or without this rule) and gave skaters of 28 to 33 almost three times what they gave. Old seasons don't
+  // say who was hurt and who wasn't wanted, so it is one rule for both. E.SHORT = null: nothing for anybody, as before.
+  // From `join` games on it grows into the path of everybody with 20: one more game used to move a value by up to 13.7. No worse for skaters
+  // (error 1.00 of the hard edge, 236 regulars, and 0.99, 727 others), better for goalies without a full season before (0.96, 542 of them).
+  // Skaters of 34 and up with 20 to 41 games keep the whole path: 40 of them, six with anything to lose, and Evgeni Malkin's 2022-23 alone
+  // outweighs the other five (short_season.py --few; a fade for them did no better on seasons it wasn't fitted on: 0.99 to 1.02).
+  E.SHORT = { gp: 20, join: 10, was: { S: 41, G: 25 }, full: 26, none: 31 };
+  // (last season's games from s25: the season lines, p.h, come after the first page: tools/bundle_site.py)
+  E.wasRegular = function (p) { var S = E.SHORT; return !!S && !!p.r && !!p.war && ((p.s25 || [])[0] || 0) >= S.was[p.G ? 'G' : 'S']; };
+  // his NHL path: now = this season's WAR, later = the later seasons' before aging, part = his own share of the games (E.laterGames),
+  // keep = the share of that path that counts from next season on; null: none (a prospect, or nobody)
+  E.nhlPath = function (p) {
+    var S = E.SHORT, g = p.projGP || 0, full = p.r && g >= 20, clip = function (x) { return Math.max(0, Math.min(1, x)); };
+    var t = full ? 1 : S && p.r && p.war ? clip((g - S.join) / (S.gp - S.join)) : 0;   // how far he is on the way to 20 games
+    var few = !full && E.wasRegular(p) ? clip((S.none - (E.prosAge(p) || 30)) / (S.none - S.full)) : 0, keep = few + (1 - few) * t;
+    if (!keep) return null;
+    var lg = E.laterGames(p), later = E.futureWar(p);
+    if (p.G && t < 1) later = t * later + (1 - t) * E.futureWar(p, 0);   // (a goalie: his normal season, which is what the shares above were measured on)
+    return { now: t ? t * E.seasonWar(p) : 0, later: later, part: lg ? lg.part : 1, keep: keep };
+  };
+  // the prospect model still has a say: under 25, and on an entry-level or minors deal, new to the NHL, or without a full NHL path of his own (N)
+  function stillProspect(p, N) { return (p.age || 30) < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || (p.cgp || 0) < 150 || !(p.r && p.projGP >= 20 || N && N.keep === 1)); }
   E.projectYears = function (p) {
     var years = [], m0 = E.ageMult(p.slot, p.age || 25);
-    var nhlNow = p.r && p.projGP >= 20, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0, lg = nhlNow ? E.laterGames(p) : null, part = lg ? lg.part : 1;
-    var pros = (p.age || 30) < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || (p.cgp || 0) < 150) ? E.prospect(p) : null;
+    var nhlNow = p.r && p.projGP >= 20, N = E.nhlPath(p);
+    var pros = stillProspect(p, N) ? E.prospect(p) : null;
     for (var y = 0; y < 7; y++) {
       var age = (p.age || 25) + y, war = 0;
-      if (nhlNow) war = y ? E.ageWar(p, wF, age, m0, part) : w0;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
+      if (N) war = y ? N.keep * E.ageWar(p, N.later, age, m0, N.part) : N.now;   // this season is this season: no aging (the floor of 0.2 under m0 cut it 25% past 40)
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.arr ? pros.peak * pros.arr[y] : pros.peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -1394,7 +1429,7 @@
   function value26(p) {
     var w = p.yWar || [];
     if (!w.length) return 0;
-    var w0 = p.r && p.war && p.projGP >= 20 ? E.futureWar(p, 0) : w[0];
+    var w0 = p.r && p.war && (p.projGP >= 20 || E.wasRegular(p)) ? E.futureWar(p, 0) : w[0];
     return Math.max(0, w0 || 0) + E.DISCOUNT * Math.max(0, w[1] || 0) + E.DISCOUNT * E.DISCOUNT * Math.max(0, w[2] || 0);
   }
   function calibrateAuction() {
@@ -1668,8 +1703,8 @@
   };
   function invPhi(q) { var lo = -8, hi = 8; for (var i = 0; i < 60; i++) { var m = (lo + hi) / 2; if (E.Phi(m) < q) lo = m; else hi = m; } return (lo + hi) / 2; }
   function scenarioWar(p, z) {
-    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, wF = nhlNow ? E.futureWar(p) : 0, w0 = nhlNow ? E.seasonWar(p) : 0, lg = nhlNow ? E.laterGames(p) : null, part = lg ? lg.part : 1;
-    var pros = age0 < 25 && (p.ct === 'MNR' || p.ct === 'ELC1' || !nhlNow || cgp < 150) ? E.prospect(p) : null, peak = 0;
+    var years = [], age0 = p.age || 25, m0 = E.ageMult(p.slot, age0), nhlNow = p.r && p.projGP >= 20, cgp = p.cgp || 0, N = E.nhlPath(p);
+    var pros = stillProspect(p, N) ? E.prospect(p) : null, peak = 0;
     if (pros) {
       var q = E.Phi(z), bust = 1 - pros.p;
       if (q > bust && pros.p > 0) {
@@ -1680,7 +1715,7 @@
     }
     for (var y = 0; y < 7; y++) {
       var age = age0 + y, war = 0;
-      if (nhlNow) { if (y) { var mid = E.ageWar(p, wF, age, m0, part); war = mid + z * E.rangeSd(mid, y, cgp); } else war = w0; }
+      if (N) { if (y) { var mid = N.keep * E.ageWar(p, N.later, age, m0, N.part); war = mid + z * E.rangeSd(mid, y, cgp) * Math.sqrt(N.keep); } else war = N.now; }
       if (pros) {
         var ramp = y < pros.eta ? 0 : Math.min(1, 0.55 + 0.25 * (y - pros.eta));
         var pw = pros.arr ? peak * pros.arr[y] : peak * ramp * E.ageMult(p.slot, age) / Math.max(E.ageMult(p.slot, 26), 0.5);
@@ -1693,7 +1728,7 @@
   E.dvRange = function (p) {
     if (p._rng && p._rng.v === E.version) return p._rng;
     var rem = E.remFrac(), out = { v: E.version, path: {} };
-    [['lo', Z_LO], ['hi', Z_HI]].forEach(function (x) { var w = scenarioWar(p, x[1]), cp = E.costPath(p, w); out.path[x[0]] = { yWar: w, yCost: cp.cost, yStatus: cp.status }; out[x[0]] = valueYears(p, w, cp, rem).dv; });
+    [['lo', Z_LO], ['hi', Z_HI]].forEach(function (x) { var w = scenarioWar(p, x[1]), cp = E.costPath(p, w), v = valueYears(p, w, cp, rem); out.path[x[0]] = { yWar: w, yCost: cp.cost, yStatus: cp.status, yVal: v.yVal }; out[x[0]] = v.dv; });
     out.lo = Math.min(out.lo, p.DV); out.hi = Math.max(out.hi, p.DV);   // the expected value sits inside its own range
     out.pNhl = p._pros ? p._pros.p : null;
     return (p._rng = out);
@@ -1727,7 +1762,7 @@
 
   // ---------------------------------------------------------------- Prospect Radar pool
   // Bump when the prospect model changes, then rebuild the rank history: node tools/prospect_radar.js --backfill
-  E.PROSPECT_MODEL = 13;   // 13 (2026-12-18): Sweden's renamed junior leagues (U20 Nationell, U18 Region) count
+  E.PROSPECT_MODEL = 14;   // 14 (2026-12-25): goalies already playing in the NHL come back to the pack (E.G_KEEP); 13: Sweden's renamed junior leagues
   // Every prospect on one scale, whoever holds him: his dynasty value as an MNR asset with a full 2026-27 counted
   // ("stock"). Rostered MNR players, unowned players aged 22 or under in the Fantrax pool, and 2026 NHL draft picks
   // Fantrax hasn't added yet (valued as if a team held them on an MNR deal). Counting the full season keeps the
@@ -1892,12 +1927,12 @@
       var b = E.baseline && E.baseline[team] && E.baseline[team][w]; if (!b) continue; nW++;
       b.lu.F.concat(b.lu.D, b.lu.G).forEach(function (x) { use[x.p.id] = (use[x.p.id] || 0) + 1; });
     }
-    var rank = function (x) { return x.how === 'IR' ? 0 : x.how === 'minors' ? 1 : 2; };
+    var rank = function (x) { return x.how === 'IR' ? 0 : x.how === 'minors' ? 1 : 2; }, keys = {}, key = function (x) { return keys[x.p.id] || (keys[x.p.id] = E.dropKey(x.p, x.use)); };   // (worked out once a player, not at every comparison: it is part of the Dashboard's first look)
     return ros.filter(function (p) { return (p.fs === 'A' || p.fs === 'R') && !(keep && keep[p.id]); }).map(function (p) {
       var off = wayOff(p, wi), how = off || 'drop', dc = E.deadCap(p), sal = typeof p.cy[0] === 'number' ? p.cy[0] : p.sal26 || 0;
       return { p: p, how: how, dead: how === 'drop' ? E.sum(dc) : 0, dead0: how === 'drop' ? dc[0] || 0 : 0, free: how === 'drop' ? sal - (dc[0] || 0) : sal,
         use: use[p.id] || 0, of: nW, no: !off, cost: how === 'drop' ? E.dropCost(p) : 0 };
-    }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(E.dropKey(a.p, a.use), E.dropKey(b.p, b.use)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
+    }).filter(function (x) { return !x.no; }).sort(function (a, b) { return rank(a) - rank(b) || (a.how === 'drop' ? E.cmpKeys(key(a), key(b)) : a.use - b.use || (a.p.DV || 0) - (b.p.DV || 0)); });
   };
   // Active + Bench with these players starting (ids): up = the ones the team has in a Minors or IR slot, add = the ones from
   // outside, now = how many it holds, n = with them, over = how many past the limit that is (with nobody coming in too: a
@@ -2341,9 +2376,16 @@
     for (var y = 0; y < dc.length && y < 7; y++) lost += Math.pow(E.DISCOUNT, y) * E.LAMBDA * dc[y] / E.dpwY(y) * (y === 0 ? rem : 1);
     return (p.DV || 0) + lost;
   };
-  // the order to drop in: drop cost in steps of 0.5 (the dynasty value floors a bad contract at its dead cap, so many
-  // drops cost about nothing), then less dead cap, then the fewest starts in the weeks left, then dynasty value
-  E.dropKey = function (p, use) { return [Math.floor(E.dropCost(p) / 0.5), Math.round(E.sum(E.deadCap(p)) * 100), use || 0, p.DV || 0]; };
+  // What the drop gives away beyond that when he may still turn out well. A bad contract can always be dropped later, so its value stops at
+  // its dead cap and the line above says "costs nothing" for a 22-year-old with a slow start as for a 37-year-old: Denton Mateychuk
+  // ($5.7M of dead cap) was named before Tye Kartye (none). His value averaged over the bad, the expected and the good path (0.3, 0.4, 0.3, the
+  // usual weights for a 10th, 50th and 90th percentile: E.dvRange) less the expected path alone; from season y on, like the Make Room page
+  E.dropUp = function (p, y) {
+    var r = E.dvRange(p).path, at = function (v) { var s = 0; for (var k = y || 0; k < 7; k++) s += Math.pow(E.DISCOUNT, k) * ((v || [])[k] || 0); return s; };
+    return Math.max(0, 0.3 * (at(r.hi.yVal) + at(r.lo.yVal) - 2 * at(p.yVal)));
+  };
+  // the order to drop in: drop cost and that upside in steps of 0.5, then less dead cap, then the fewest starts in the weeks left, then dynasty value
+  E.dropKey = function (p, use) { return [Math.floor((E.dropCost(p) + E.dropUp(p)) / 0.5), Math.round(E.sum(E.deadCap(p)) * 100), use || 0, p.DV || 0]; };
   E.cmpKeys = function (a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
   E.extPrices = function (sal, scale) {
     var s = scale || E.initFormula();
@@ -3002,7 +3044,7 @@
       else if (r[0] >= d0 && r[0] <= end) { N++; Ni++; add(r[0], 1); }
     });
     if (k) { if (N > 0) OPP_KEYS.forEach(function (q) { k[q] = (k[q] || N) / N; }); else k = null; }
-    // tonight's game for a goalie with a confirmed starter listed (sq 1: him, 0: a teammate); wt = its weight in N
+    // tonight's game for a goalie whose club has a starter listed (sq = his chance to start it: 1 or 0 once one is confirmed); wt = its weight in N
     var sq = sgStart(p, today), wt = 0;
     if (sq !== undefined) (DP.nhl.sched[p.nt26] || []).forEach(function (r) { if (r[0] === today.d) { var lf = today.left[p.nt26]; wt = lf === undefined ? 1 : lf; } });
     if (!wt) sq = undefined;
@@ -3010,7 +3052,7 @@
       var bs = [], ws = [], bw = [], lam = injLam(p, set);
       (DP.nhl.sched[p.nt26] || []).forEach(function (r) {
         var b = p._ib[r[0]] || 0; b += lam * (1 - b);
-        if (today && r[0] === today.d) { if (sq === 0) b = 0; var lf = today.left[p.nt26]; if (lf === undefined) { bs.push(b); ws.push(1); bw.push(b); } else if (lf > 0) { bs.push(b); ws.push(lf); } }
+        if (today && r[0] === today.d) { if (sq !== undefined) b = Math.min(1, b * sgOther(p, today)); var lf = today.left[p.nt26]; if (lf === undefined) { bs.push(b); ws.push(1); bw.push(b); } else if (lf > 0) { bs.push(b); ws.push(lf); } }
         else if (r[0] >= d0 && r[0] <= end) { bs.push(b); ws.push(1); bw.push(b); }
       });
       var x = injGames(bs, ws, p._al, false), xp = p.G ? injGames(bw, null, p._al, true) : null;
@@ -3019,19 +3061,35 @@
     var a = p._ib ? p._al : p.avail;   // (listed as tonight's starter while on the injury list: he is back)
     if (sq === undefined) return { m: N * a, v: N * a * (1 - a), N: N, Ni: Ni, k: k };
     var pmf;
-    if (wt === 1) { pmf = binomPmf(Ni - 1, a); if (sq) pmf.unshift(0); }   // a game not started yet is a whole start
+    if (wt === 1) { pmf = binomPmf(Ni - 1, a); if (sq) { pmf.push(0); pmf = pmf.map(function (x, i) { return x * (1 - sq) + (i ? pmf[i - 1] * sq : 0); }); } }   // a game not started yet is a whole start
     else pmf = binomPmf(Ni, a);                                             // one in progress isn't in Ni
-    return { m: (N - wt) * a + wt * sq, v: (N - wt) * a * (1 - a), N: N, Ni: Ni, k: k, pmf: pmf, sg: sq };
+    return { m: (N - wt) * a + wt * sq, v: (N - wt) * a * (1 - a) + wt * wt * sq * (1 - sq), N: N, Ni: Ni, k: k, pmf: pmf, sg: sq };
   };
   // Tonight's starting goalies as listed by Daily Faceoff (sc.live.sg from the live job: {NHL team: [[first seen,
-  // goalie, 'C' confirmed / 'L' likely / '' not yet, NHL id], ...]}, the last entry current). Only a confirmed listing
-  // changes the odds: 1 = this goalie starts, 0 = his team's listed starter is someone else. A "Likely" or unconfirmed
-  // listing leaves the model's share of starts (p.avail) until the filed snapshots show how often those hold
-  // (tools/research/starting_goalies.py --check; docs/BUILD_NOTES.md "Starting goalies").
+  // goalie, 'C' confirmed / 'L' likely / '' not yet, NHL id], ...]}, the last entry current). sgStart = the chance that he
+  // starts tonight: 1 or 0 once one is confirmed. A "Likely" listing held for 47 of 48 clubs on the first nine nights, one without a
+  // label for 101 of 141 (tools/research/starting_goalies.py --check; docs/BUILD_NOTES.md "Starting goalies"), and neither depends on
+  // how often he starts otherwise. What is left is shared among the club's others by their usual starts (sgOther).
+  // E.SG_HOLD = null: only a confirmed listing counts, as until December 26, 2026 (docs/MODEL_CHANGES.md, 11)
+  E.SG_HOLD = { L: 0.95, '': 0.7 };
+  function sgNow(p, today) { var h = today && today.sg && p.G && p.nt26 ? today.sg[p.nt26] : null, e = h && h.length ? h[h.length - 1] : null; return e && (e[2] === 'C' || E.SG_HOLD) ? e : null; }
+  function sgHim(p, e) { return e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl); }
+  // by how much the listing of a teammate moves a goalie's usual share: to nothing once that one is confirmed, else to his part of what is
+  // left, among the club's goalies who aren't listed (their usual shares don't add up to one start by themselves)
+  var sgClubs = null, sgClubsP = null;
+  function sgOther(p, today) {
+    var e = sgNow(p, today); if (!e || sgHim(p, e)) return 1;
+    if (e[2] === 'C') return 0;
+    if (sgClubsP !== E.P) { sgClubsP = E.P; sgClubs = {}; E.P.forEach(function (x) { if (x.G && x.nt26) (sgClubs[x.nt26] = sgClubs[x.nt26] || []).push(x); }); }
+    var rest = sgClubs[p.nt26].reduce(function (n, x) { return sgHim(x, e) ? n : n + (x._ib ? (x._ib[today.d] || 0) * x._al : x.avail || 0); }, 0);
+    return rest > 0 ? sgLeft(e) / rest : 1;
+  }
+  function sgLeft(e) { return 1 - E.SG_HOLD[e[2] === 'L' ? 'L' : '']; }
   function sgStart(p, today) {
-    var h = today && today.sg && p.G && p.nt26 ? today.sg[p.nt26] : null, e = h && h.length ? h[h.length - 1] : null;
-    if (!e || e[2] !== 'C') return undefined;
-    return e[3] !== null && e[3] !== undefined && String(e[3]) === String(p.nhl) ? 1 : 0;
+    var e = sgNow(p, today); if (!e) return undefined;
+    if (e[2] === 'C') return sgHim(p, e) ? 1 : 0;
+    if (sgHim(p, e)) return p._ib ? undefined : 1 - sgLeft(e);   // (on the injury list and not confirmed: the chance that he is back decides)
+    return p.avail * sgOther(p, today);
   }
   E.sgStart = sgStart;
   // the rest of the week for the players active in Fantrax this period (weekly lock: the lineup can't change)
@@ -3194,6 +3252,11 @@
     v.ggp = tot.GGP || 0;
     return v;
   };
+  // A matchup's result from team t's seat: categories it won, categories the other team won, and level. The league counts categories only, so whoever won
+  // more of them has the week. In the standings (g.sa, g.sb) a category both lost (both teams under the goalie minimum) is a loss for each: 5-6-4 against
+  // 4-7-4 there, "won 5-4-4" here
+  E.seat = function (g, t) { var a = g.a === t, m = a ? g.sa : g.sb, o = a ? g.sb : g.sa; return { W: m.W, L: o.W, T: m.T }; };
+  E.lostByBoth = function (g) { return Math.max(0, E.NC - g.sa.W - g.sb.W - g.sa.T); };
   // the categories the goalie minimum decides, in words ("GAA and SV%", or "all four goalie categories")
   E.gMinLabel = function () {
     var l = E.CATS.filter(function (c, i) { return E.GMIN && E.GMIN[i]; }).map(function (c) { return c.l; });

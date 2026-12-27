@@ -326,7 +326,7 @@
     // a player, the number, the way to his deals, and two short lines under him (on a phone four in all: they were seven)
     var row = function (p, num, title, mode, a, b) {
       return '<li>' + ui.pcell(p, { pos: 1 }) + '<span class="u-right num" title="' + title + '">' + num + '</span><a class="btn sm" href="' + U.hash('finder', null, { mode: mode, p: p.id }) + '" aria-label="Deals for ' + esc(p.n) + '">Deals</a><span class="smore small muted"><span>' + a + '</span>' + (b ? '<span>' + b + '</span>' : '') + '</span></li>';
-    }, pay = function (p) { return U.m(p.sal26) + ' ' + esc(p.ct); }, val = function (p) { return 'value ' + U.fmt(p.DV, 1); }, only = function (t) { return '<span class="no-ph">' + t + '</span>'; };
+    }, pay = function (p) { return U.sal(p.sal26) + ' ' + esc(p.ct); }, val = function (p) { return 'value ' + U.fmt(p.DV, 1); }, only = function (t) { return '<span class="no-ph">' + t + '</span>'; };
     var li = function (x, side) {
       var p = x.p, who = side === 'buy' ? p.gm : x.to, at = esc(U.teamName(who)) + only(' ' + DP.tierBadge(who, 1));
       var end = side === 'sell' && !ky && DP.pendingUFA(p), when = typeof x.now === 'number' && !end ? (ky ? '' : U.sgn(x.now, 1) + ' this season, ') + U.sgn(x.gap - x.now, 1) + ' later' + drive(x, side) : '';   // (a contract that ends: all of it is this season's)
@@ -486,7 +486,7 @@
         { k: 'ct', l: 'Contract', v: ui.ct, f: function (p) { return ui.pill(ui.ct(p)); } },
         // phones: on a team's own roster the contract columns come up next to the name (the owner column, the same team on
         // every row, is left out); elsewhere the dynasty value does. HQ usability test 10
-        { k: 'sal', ph: o.team ? 1 : 0, l: 'Salary', cls: 'num', v: function (p) { return p.gm ? p.sal26 : null; }, f: function (p) { return p.gm ? U.m(p.sal26) : '–'; } },
+        { k: 'sal', ph: o.team ? 1 : 0, l: 'Salary', cls: 'num', v: function (p) { return p.gm ? p.sal26 : null; }, f: function (p) { return p.gm ? U.sal(p.sal26) : '–'; } },
         { k: 'thru', ph: o.team ? 1 : 0, l: 'Thru', cls: 'num', title: 'Last season under the current contract', v: function (p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return p.gm ? i : null; }, f: function (p) { var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); if (!p.gm || i < 0) return '–'; var nx = p.cy[i + 1]; return E.YEARS[i].slice(5) + (nx === 'RFA' && p.ct === 'ELC1' ? ' <span class="small warn" title="The ELC ends: re-sign from the league\'s ELC menu, one more ELC year, or let him go">ELC up</span>' : nx === 'RFA' ? ' <span class="small warn">RFA</span>' : nx === 'UFA' ? ' <span class="small muted">UFA</span>' : ''); } },
         { k: 'gp', l: 'GP', cls: 'num', title: 'Projected ' + DP.sy(0) + ' GP', v: function (p) { return p.projGP; }, f: function (p) { return U.fmt(p.projGP, 1); } },
         { k: 'WAR', l: 'WAR', cls: 'num', title: 'Projected ' + DP.sy(0) + ' category wins above replacement', v: function (p) { return p.r ? p.WAR : null; }, f: function (p) { return p.r ? ui.warCell(p.WAR, p) : '–'; } },

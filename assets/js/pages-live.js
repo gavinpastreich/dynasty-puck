@@ -174,7 +174,7 @@
   function stamp() {
     var el = document.getElementById('live-stamp'), sc = DP.league.score; if (!el || !sc) return;
     if (!el._at) el._at = sc.asOf;   // (the numbers on the page: newer ones can be waiting until a card is closed)
-    el.textContent = 'Numbers as of ' + ago(el._at) + (feed.state === 'ok' && feed.at ? ' · checked ' + feed.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : feed.state === 'err' ? ' · live feed not reachable' + (feed.at ? ' just now' : ', showing the last build') : '');
+    el.textContent = 'Numbers as of ' + ago(el._at) + (feed.state === 'ok' && feed.at ? ' · checked ' + U.tie(feed.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : feed.state === 'err' ? ' · live feed not reachable' + (feed.at ? ' just now' : ', showing the last build') : '');
   }
   function weekLabel(w) { return U.wk(w); }
   function dateRange(a, b) { return U.date(new Date(a + 'T12:00:00Z')) + ' – ' + U.date(new Date(b + 'T12:00:00Z')); }
@@ -298,7 +298,7 @@
   // ------------------------------------------------------------ the week in progress
   function ticker(sc) {
     var L = sc.live; if (!L || !L.games || !L.games.length) return '';
-    var t = function (g) { return g.start ? new Date(g.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : ''; };   // your time, with its zone (locks are in ET: third HQ usability test)
+    var t = function (g) { return g.start ? U.tie(new Date(g.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })) : ''; };   // your time, with its zone (locks are in ET: third HQ usability test)
     return '<div class="ticker" aria-label="NHL games on ' + esc(L.date) + '">' + L.games.map(function (g) {
       var live = g.st === 'live';
       return '<span class="tk ' + g.st + '"><b>' + esc(g.a) + '</b> ' + (g.st === 'pre' ? '' : (g.as === null || g.as === undefined ? 0 : g.as)) + ' <span class="faint">@</span> <b>' + esc(g.h) + '</b> ' + (g.st === 'pre' ? '' : (g.hs === null || g.hs === undefined ? 0 : g.hs)) +
@@ -383,7 +383,7 @@
       if (his.length) rows.push('<span class="muted">' + esc(U.teamName(t)) + '</span>: ' + his.join(', '));
     });
     if (!rows.length) return '';
-    return '<p class="u-mts u-mb0 small lv-net"><b>' + ui.icon('net') + ' In net tonight</b>: ' + rows.join(' · ') + ' <span class="faint">(starters as listed by Daily Faceoff; a confirmed one counts as a sure start in these odds)</span></p>';
+    return '<p class="u-mts u-mb0 small lv-net"><b>' + ui.icon('net') + ' In net tonight</b>: ' + rows.join(' · ') + ' <span class="faint">(starters as listed by Daily Faceoff; a confirmed one counts as a sure start in these odds' + (E.SG_HOLD ? ', a likely one as ' + Math.round(E.SG_HOLD.L * 100) + '%, one without a label as ' + Math.round(E.SG_HOLD[''] * 100) + '%' : '') + ')</span></p>';
   }
   function playing(t, sc) {
     var on = {}, T = sc.teams[t]; if (!sc.live || !T) return 0;

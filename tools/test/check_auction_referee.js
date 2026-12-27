@@ -21,7 +21,7 @@ const J = JSON.stringify, lines = (f) => fs.readFileSync(f, 'utf8').split('\n').
 const COUNT = num('--count', +process.env.REFEREE_COUNT || 24), SEED = num('--seed', +process.env.RANDOM_FROM || 1), T = path.join(DIR, 'traces');
 
 // the auctions: random ones, and mocks by next summer's setup (the defaults, turns, a live night, tiers, every kind of correction)
-node('check_auction_random.js', '--dump', T, '--trades', '--count', COUNT, '--from', SEED);
+node('check_auction_random.js', '--dump', T, '--trades', '--more', '--count', COUNT, '--from', SEED);
 // ... the ones the two didn't agree on at first, each settled since (the room's fault or the referee's: docs/AUCTION_ROOM.md, "The fine print")
 [541, 553, 603, 646, 1001, 1128, 1202, 650067, 650076, 1300041, 210].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s, '--plain'));
 [670049, 700029, 1610009, 1640002, 1620000, 1620051, 1620058, 5419].forEach((s) => node('check_auction_random.js', '--dump', T, '--count', 1, '--from', s));   // (with the moves people seldom make)
@@ -57,6 +57,13 @@ const hand = (name, setup, steps) => {
 const lead = (by, bid) => ({ p1: { by, bid } });
 hand('equal-maxes', league(), [[0, { type: 'cm.start' }], ['A', { type: 'max', pid: 'p1', amt: 500 }], ['B', { type: 'max', pid: 'p1', amt: 500 }], ['C', { type: 'nominate', pid: 'p1', amt: 100 }, lead('A', 500)], ['A', { type: 'max', pid: 'p1', amt: 0 }, lead('A', 500)],
   ['C', { type: 'bid', lot: 'L1', amt: 510 }, lead('C', 510)], [0, { type: 'cm.undo', lot: 'L1' }, lead('A', 500)], [700, { p1: { by: 'A', now: 'A', pay: 500 } }]]);
+// after the end, a sale goes back up in one move: the auction is open again, he's at his winning bid, and sold once more a minute later it stays open
+hand('back-up-after-the-end', league(), [[0, { type: 'cm.start' }], [0, { type: 'cm.nominate', pid: 'p1', team: 'A', amt: 300 }], [0, { type: 'cm.last' }], [700, { p1: { by: 'A', pay: 300 } }], ['B', { type: 'max', pid: 'p2', amt: 300 }], [0, { type: 'cm.unsell', lot: 'L1', how: 'reopen' }, /^Reopen the auction first/],
+  [0, { type: 'cm.unsell', lot: 'L1', how: 'reopen', open: 1 }, lead('A', 300)], ['B', { type: 'bid', lot: 'L1', amt: 350 }, lead('B', 350)], [100, { p1: { by: 'B', pay: 350 }, A: { money: 1400 } }], [0, { type: 'cm.nominate', pid: 'p2', team: 'C', amt: 100 }, { p2: { by: 'B', bid: 110 } }]]);
+// a max the commissioner enters for a team: by that team's money and the same tie rule, over its own one, off with 0, and undone with the bid it made
+hand('a-max-for-a-team', league(), [[0, { type: 'cm.start' }], ['A', { type: 'nominate', pid: 'p1', amt: 100 }], [0, { type: 'cm.max', lot: 'L1', team: 'B', amt: 100 }, /at least/], [0, { type: 'cm.max', lot: 'L1', team: 'A', amt: 90 }, /^Team A leads/], [0, { type: 'cm.max', lot: 'L1', team: 'A', amt: 500 }, lead('A', 100)],
+  ['B', { type: 'max', pid: 'p1', amt: 500 }, lead('A', 500)], ['C', { type: 'cm.max', lot: 'L1', team: 'C', amt: 600 }, /Only the commissioner/], [0, { type: 'cm.max', lot: 'L1', pid: 'p1', team: 'C', amt: 5000 }, lead('C', 510)], ['D', { type: 'max', pid: 'p1', amt: 900 }, lead('C', 910)], [0, { type: 'cm.undo', lot: 'L1' }, lead('C', 510)],
+  [0, { type: 'cm.max', lot: 'L1', team: 'C', amt: 0 }, lead('C', 510)], ['D', { type: 'bid', lot: 'L1', amt: 520 }, lead('D', 520)], [700, { p1: { by: 'D', pay: 520 } }], [0, { type: 'cm.max', lot: 'L1', team: 'A', amt: 700 }, /isn't up/]]);
 // the server's clock put back 20 seconds between two equal bids: the first one made leads all the same (max and max, max and a typed bid, a max set before he's up)
 const on = (pid, by, bid) => ({ [pid]: { by, bid } });
 hand('clock-put-back', league(), [[0, { type: 'cm.start' }], [60], ['C', { type: 'nominate', pid: 'p1', amt: 100 }], ['C', { type: 'nominate', pid: 'p2', amt: 100 }], ['B', { type: 'max', pid: 'p1', amt: 500 }, on('p1', 'B', 110)], ['B', { type: 'max', pid: 'p2', amt: 500 }], ['B', { type: 'max', pid: 'p3', amt: 200 }], [-20],
@@ -118,8 +125,8 @@ r = referee(...some.map((f) => download(f))); ok(r.ok, 'the download:\n' + r.out
 r = referee(...some.map((f) => { const S = lines(f).pop().end, to = path.join(DIR, 'record-' + path.basename(f, '.jsonl') + '.json'); fs.writeFileSync(to, J(record(view(S, null), S.pool, S.log))); return to; })); ok(r.ok, 'the record "Keep this auction" makes:\n' + r.out.split('\n').filter((l) => !l.startsWith('✅')).join('\n').slice(0, 4000));
 
 // planted faults: a room that gets one thing wrong, once
-const mock = files.find((f) => /mock-1-/.test(f)), planted = (what, change) => {
-  const X = lines(mock), mid = X.filter((x) => x.s && x.s.lots.length > 2 && x.s.done.length > 3), at = mid[Math.floor(mid.length / 2)]; change(at.s, X[X.length - 1]);
+const mock = files.find((f) => /mock-1-/.test(f)), planted = (what, change, of) => {
+  const X = lines(of || mock), mid = X.filter((x) => x.s && x.s.lots.length > 2 && x.s.done.length > 3), at = mid[Math.floor(mid.length / 2)]; change(at.s, X[X.length - 1]);
   const y = referee(put(path.join(DIR, 'planted.jsonl'), X)); ok(!y.ok && !/Traceback/.test(y.out), 'planted, not noticed: ' + what + '\n' + y.out.slice(0, 500));
 };
 planted('a price one step up', (s) => { s.lots[0].bid += 10; });
@@ -128,7 +135,8 @@ planted('a clock a minute long', (s) => { s.lots[0].ends += 60000; });
 planted('a team can bid $0.1M more', (s) => { s.teams[3].most += 10; });
 planted('a nomination too many', (s) => { s.tok[s.teams[2].t]++; });
 planted('a contract a year longer', (s) => { s.done[1].term++; });
-planted('the discount left out of the results export', (s, end) => { end.results = end.results.replace(/,yes,[\d.]+,/, ',,9.99,'); });
+const HTD = /,yes,[\d.]+,/, withOne = files.find((f) => { const X = lines(f); return HTD.test(X[X.length - 1].results || '') && X.filter((x) => x.s && x.s.lots.length > 2 && x.s.done.length > 3).length; });   // (an auction where somebody took a discount: at some hours of the day the first one has none)
+ok(!!withOne, 'no auction with a hometown discount to plant in'); planted('the discount left out of the results export', (s, end) => { end.results = end.results.replace(HTD, ',,9.99,'); }, withOne);
 const missed = (y, what) => ok(!y.ok && !/Traceback/.test(y.out), 'planted, not noticed: ' + what + '\n' + y.out.slice(0, 500));
 // (lines picked by what they are, not by their number. sale: one the clock made, of a player whose bids the commissioner never touched)
 const autos = (S, passing) => { const L = S.log.filter((e) => /^(open|bid|cm|auto|undo|reopen)$/.test(e.k)), on = (e) => L.some((x) => x.s > e.s && x.l === e.l && x.at === e.at), A = L.filter((e) => e.k === 'auto' && on(e) === passing); return A[A.length >> 1]; };

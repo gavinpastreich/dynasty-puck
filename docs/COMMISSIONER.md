@@ -67,9 +67,10 @@ The site shows the change about 10 minutes later. Money is in $ millions. Keep t
 | `hometownDiscount` | The share off the winning bid, and the trade deadline that decides who gets it (change it every season). `freeAgency` stays empty: free agency then starts the day after the fantasy season's last day. |
 | `playoffs` | Teams, weeks, and whether division winners take seeds 1-2. |
 | `leagueDraft` | Rounds, and the years whose picks can be traded. |
-| `teams` | Each team's `color` (`#rrggbb`, dark enough for white letters) and `abbr` (1-3 letters on its badge). Leave the `code` alone: it's the team's name inside Fantrax. To let the league choose, for a later day: the page **Team colors** (`#/team-colors`, or the search box; it is in no menu). It has a message for the group chat, every manager picks a color and copies the answer, and at the bottom of the page the pasted answers become the lines for this file. |
+| `teams` | Each team's `color` (`#rrggbb`, dark enough for white letters) and `abbr` (1-3 letters on its badge). Leave the `code` alone: it's the team's name inside Fantrax. To let the league choose, for a later day: the page **Team colors** (`#/team-colors`, or the search box; it is in no menu). It has a message for the group chat, every manager picks a color, designs a badge if they like, and copies the answer, and at the bottom of the page the pasted answers become the lines for this file. A badge is one more word there, `badge`, for example `"badge": "shield-stripe-1450a3-f2b632-crown"` (shape, pattern, two colors, letters or a drawing). Without it the team has the square with its letters. One that can't be read is named on Commissioner Checks and left out. When you change a team's `color` by hand, change it in its `badge` too. |
 | `auctionRoom` | Who sees the auction room on the live site. `"link"`: only somebody who opens a link to it, for example the [practice auction](https://gavinpastreich.github.io/dynasty-puck/#/auction-setup?practice=1); from then on it stands in that device's menu. `"menu"`: everybody, in the menu, the search and What's new. |
 | `auctionLayout` | The arrangement everybody's auction room opens in: the code (or link) of a layout from "Build your room". Empty: the draft room. Whoever has picked a layout keeps it, and a phone keeps the phone's room ([more](AUCTION_ROOM.md#the-rooms-layouts)). |
+| `draftRoom` | Who sees the draft room, where the prospect draft can be held live, on the live site. `"link"`: only somebody who opens a link to it (`#/draft-room`), and that device has it in the menu from then on. `"menu"`: everybody, under Prospects, in the search and on Draft day. What it is and what is still open: [docs/wip/DRAFT_ROOM.md](wip/DRAFT_ROOM.md). |
 | `alerts` | Phone-topic prefix, the league email address, how many hours before a lock the reminder goes out, day and hour (ET) of the weekly email. `auctionInvite`: the one message to the weekly email's list when the auction is set up, off until you turn it on ([how](AUCTION_ROOM.md#the-weekly-emails-list)). |
 | `live` | How often the scoreboard is counted during games. Leave it alone. |
 
@@ -228,7 +229,7 @@ The easiest way: give Claude this list and the files. By hand:
 1. **The new league id**, as soon as Fantrax has renewed the league (this one can change before the auction). Rules & Methods → Data & updates shows it once
    it exists; it's also in the league's address (`fantrax.com/fantasy/league/<ID>/home`). Put it into `fantraxLeagueId`. The site then reads
    rosters, trades and picks from the new league and keeps last season's calendar and standings until step 4.
-2. **From the auction room, before its server is switched off** (Results):
+2. **From the auction room** (Results; its server stays on until step 7):
    - **Keep this auction**: its record goes into `raw/auctions/`.
    - **Make the 2027-28 sheet**: the new contract sheet, ready to use (`Contract Sheet 2027-28.xlsx`). Read its check first: teams over
      the cap or their spots, players it can't find, calls still open. Trades and drops after the download aren't in it: make it
@@ -243,8 +244,9 @@ The easiest way: give Claude this list and the files. By hand:
    - Fantrax's exports of skaters and goalies: last season's official stats and the new projections (the old file names, or
      numbered for their season: `...Skaters_Official2627.csv`, `...Skaters_Projected2728.csv`);
    - the schedule, copied from Fantrax as text: `h2h_schedule_fantrax.txt`;
-   - the summer's rookie draft, in a folder `league/` inside it: the file from Draft Center, **Draft day**, **Results** → **CSV**, as it downloads
-     (`league/dynasty-puck-draft-2027.csv`), or `league/draft_2027_rookie.xlsx`, laid out like 2026's (tab `2027 Rookie Draft`).
+   - the summer's rookie draft, under the name it downloads with, in the folder itself or in `league/` inside it: Draft Center, **Draft day**, **Results** → **CSV**
+     (`dynasty-puck-draft-2027.csv`), or the draft room's **Results** (`draft-2027.csv`: "File with position, club and trades"). `league/draft_2027_rookie.xlsx`, laid out
+     like 2026's, works too and comes first. A line that can't be read is left out, and Commissioner Checks says which one and why.
 
    Nothing is copied from last season's folder, and nothing in it is moved or deleted: older trades and drafts are read from there. Make the folder
    on your computer, open `raw/` on GitHub, **Add file** → **Upload files**, and drag the whole folder in. Nothing changes on the site until step 4.
@@ -254,6 +256,7 @@ The easiest way: give Claude this list and the files. By hand:
    season that ended.
 5. **Draft and World Juniors**: `tools/research/board_2030.json` (laid out like `board_2029.json`) and a new `tools/research/wjc.json`. Ask Claude.
 6. Watch **Actions** → **Nightly data refresh** go green (red: open the run, it says what's missing), then look at Contracts & Cap: every team's cap and spots.
+7. **The contracts against Fantrax**: the auction room, Results, "Enter on Fantrax" now marks every player whose team, salary or contract differs there. After that its server can go.
 
 **Once a year, while you're there:** look at the warnings GitHub shows on a run (Actions tab, open a run). When one says that a step's version is
 too old, the `uses: actions/...@v4` lines in `.github/workflows/` need the newer number: ask Claude. "Node.js 20 is deprecated" is only a notice; those
@@ -297,6 +300,7 @@ too). Run one again after a change to what it shows, and look at it before you s
 | --- | --- | --- |
 | [`Dynasty-Puck-HQ-Guide.pdf`](../assets/Dynasty-Puck-HQ-Guide.pdf), the site by what you want to do | every manager | `python3 tools/guide/build_guide.py` |
 | [`AUCTION_FOR_THE_COMMISSIONER.pdf`](AUCTION_FOR_THE_COMMISSIONER.pdf), the auction room to try alone, and the rules to decide | the league's commissioner | `python3 tools/guide/build_auction_commissioner.py` |
+| [`DRAFT_FOR_THE_COMMISSIONER.pdf`](DRAFT_FOR_THE_COMMISSIONER.pdf), the draft room to try alone and with others, and the questions for the league | the league's commissioner | `python3 tools/guide/build_draft_commissioner.py` |
 | [`AUCTION_QUICK_GUIDE.pdf`](AUCTION_QUICK_GUIDE.pdf), how to bid | every manager, before the auction | `python3 tools/guide/build_auction_guide.py` |
 | [`NEW_SITE_FOR_THE_CHAT.png`](NEW_SITE_FOR_THE_CHAT.png) and [`TEST_NIGHT_FOR_THE_CHAT.png`](TEST_NIGHT_FOR_THE_CHAT.png) | the group chat | `python3 tools/guide/build_news_card.py site` or `auction` |
 | `assets/link-card.jpg` | anybody a link to the site is sent to: the chat shows it under the link | `node tools/guide/build_link_card.js` |

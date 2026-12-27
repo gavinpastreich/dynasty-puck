@@ -1,6 +1,7 @@
 /* Dynasty Puck HQ - deals you're working on: trades kept on this device (dp_deals), listed on the Trade Machine with what each
    is worth to you now and when you kept it, and what has happened to it since: gone through, a player on another team,
    dropped or hurt. "Keep this deal" stands under a deal's short answer.
+   The deal last put together and not kept (dp_tradeLast, one of the same entries) is offered again on the empty Trade Machine.
    An entry: { a: the assets as the page's address writes them, t: its teams, o: who had each one, d: the day it was kept,
    m: your team then, v: what it was worth to you }. Nothing is sent anywhere. Test: tools/test/deals_check.js. */
 (function () {
@@ -28,7 +29,7 @@
   // the button under the short answer
   D.button = function (moves) { var on = find(D.encode(moves)); return '<button class="btn sm" id="tr-keep" aria-pressed="' + !!on + '">' + ui.icon(on ? 'check' : 'star') + (on ? 'Kept' : 'Keep this deal') + '</button>'; };
   D.wire = function (box, teams, moves) {
-    var b = U.qs('#tr-keep', box); if (!b) return; b._mv = moves;
+    var b = U.qs('#tr-keep', box); if (!b) return; b._mv = moves; remember(teams, moves);
     b.addEventListener('click', function () {
       var a = D.encode(moves), on = find(a), me = DP.state.team, L = D.list();
       if (on) { drop(on); return; }
@@ -45,6 +46,17 @@
     if (moves) { var n = document.createElement('div'); n.innerHTML = D.button(moves); n = n.firstChild; k.innerHTML = n.innerHTML; k.setAttribute('aria-pressed', n.getAttribute('aria-pressed')); }
     if (box) D.fill(box, !!moves);
   }
+  // somebody looks up a player in the middle of a deal and comes back by the tab "Trade": the page is empty, the deal one tap away.
+  // Not one that is kept (it stands in the list below), nor one that can't be made any more. Clear, or its last piece taken out, forgets it
+  function remember(teams, moves) {
+    var x = { a: D.encode(moves), t: teams.join(','), o: moves.map(function (m) { return m.from; }).join(','), d: U.today() }, was = U.store.get('tradeLast', '');
+    if (!was || was.a !== x.a || was.t !== x.t) U.store.set('tradeLast', x);
+  }
+  D.forget = function () { if (U.store.get('tradeLast', '')) U.store.set('tradeLast', ''); };
+  D.again = function () {
+    var x = D.clean(U.store.get('tradeLast', '')), N = x && !find(x.a) && D.now(x); if (!N || !N.moves.length || N.done.length || N.lost.length || N.moved.length || N.used.length) return '';
+    return '<div class="callout" id="tr-again"><b>Your last deal here</b>' + say(N).map(function (s) { return '<div>' + s + '</div>'; }).join('') + '<p class="controls u-mts u-mb0"><a class="btn sm" href="' + href(x) + '">Open it again</a></p></div>';
+  };
   function drop(x) {
     var was = D.list(); if (!save(was.filter(function (y) { return same(y.a) !== same(x.a); }))) return;
     U.undo('Deal removed', function () { save(D.cleanList(was)); draw(); }); draw();
@@ -67,10 +79,13 @@
   };
   var what = function (a) { return a.kind === 'player' ? ui.plink(a.p) + ui.injBadge(a.p) : a.kind === 'pick' ? esc(DP.E.pickLabel(a.pk)) : U.m(a.amt, 1) + ' of cap space'; };
   var names = function (l) { return l.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
+  var inIt = function (N) { return U.uniq(N.moves.map(function (m) { return m.to; }).concat(N.moves.map(function (m) { return m.from; }))); };
+  function say(N) {   // who gets what, a line each
+    var me = DP.state.team, T = inIt(N), them = T.filter(function (t) { return t !== me; })[0], get = function (t) { return N.moves.filter(function (m) { return m.to === t; }).map(function (m) { return what(m.asset); }).join(', '); };
+    return me && T.indexOf(me) >= 0 && T.length === 2 ? ['<b>You get</b> ' + (get(me) || 'nothing'), '<b>You give</b> ' + (get(them) || 'nothing')] : T.filter(get).map(function (t) { return '<b>' + (t === me ? 'You get' : esc(U.teamName(t)) + ' gets') + '</b> ' + get(t); });
+  }
   function row(x, i) {
-    var me = DP.state.team, N = D.now(x), T = U.uniq(N.moves.map(function (m) { return m.to; }).concat(N.moves.map(function (m) { return m.from; }))), mine = me && T.indexOf(me) >= 0;
-    var other = x.t.split(',').filter(function (t) { return t !== me && DP.E.teams.indexOf(t) >= 0; }), them = T.filter(function (t) { return t !== me; })[0], get = function (t) { return N.moves.filter(function (m) { return m.to === t; }).map(function (m) { return what(m.asset); }).join(', '); };
-    var say = mine && T.length === 2 ? ['<b>You get</b> ' + (get(me) || 'nothing'), '<b>You give</b> ' + (get(them) || 'nothing')] : T.filter(get).map(function (t) { return '<b>' + (t === me ? 'You get' : esc(U.teamName(t)) + ' gets') + '</b> ' + get(t); });
+    var me = DP.state.team, N = D.now(x), mine = me && inIt(N).indexOf(me) >= 0, other = x.t.split(',').filter(function (t) { return t !== me && DP.E.teams.indexOf(t) >= 0; });
     // (its name for a screen reader: two deals with the same team sounded the same)
     var first = N.moves.filter(function (m) { return m.asset.kind !== 'cap'; })[0], called = 'with ' + other.map(U.teamName).join(' and ') + (first ? ', ' + (first.asset.p ? first.asset.p.n : DP.E.pickLabel(first.asset.pk)) + (N.moves.length > 1 ? ' and ' + (N.moves.length - 1) + ' more' : '') : ', kept ' + U.date(new Date(x.d + 'T00:00:00Z')));
     var st = [];
@@ -80,7 +95,7 @@
     if (N.moved.length) st.push(N.moved.map(function (m) { return '<b>' + esc(m.asset.p ? m.asset.p.n : DP.E.pickLabel(m.asset.pk)) + '</b> is with ' + esc(U.teamName(m.from)) + ' now'; }).join(', ') + '.');
     var whole = !st.length;
     return '<li data-deal="' + i + '"><div class="dl-h">' + other.map(function (t) { return U.teamChip(t, { b: 1 }); }).join(' ') + '<span class="u-right nw"><a class="btn sm" href="' + href(x) + '" aria-label="Open the deal ' + esc(called) + '">Open</a> <button class="btn sm ghost" data-ddrop="' + i + '" aria-label="Remove the deal ' + esc(called) + '">✕</button></span></div>' +
-      say.map(function (s) { return '<div>' + s + '</div>'; }).join('') + (st.length ? '<div class="small warn">' + st.join(' ') + '</div>' : '') +
+      say(N).map(function (s) { return '<div>' + s + '</div>'; }).join('') + (st.length ? '<div class="small warn">' + st.join(' ') + '</div>' : '') +
       '<div class="small muted">' + (whole && mine ? '<span data-dworth="' + i + '">Working out what it\'s worth now…</span> ' : '') + '<span class="faint nw">(kept ' + esc(U.date(new Date(x.d + 'T00:00:00Z'))) + ')</span></div></li>';
   }
   var line = function (v, was, them) {
@@ -110,7 +125,7 @@
     return D.list().filter(function (x) { return x.t.split(',').indexOf(me) >= 0; }).map(function (x) {
       var N = D.now(x), who = x.t.split(',').filter(function (t) { return t !== me; }).map(U.teamName).join(' and ');
       if (N.done.length || !(N.lost.length || N.moved.length || N.used.length)) return null;
-      return { href: href(x), html: 'A deal you kept, with ' + esc(who) + ', can\'t be made any more: ' + (N.moved.length ? esc(N.moved[0].asset.p ? N.moved[0].asset.p.n : DP.E.pickLabel(N.moved[0].asset.pk)) + ' is with ' + esc(U.teamName(N.moved[0].from)) + ' now.' : N.lost.length ? esc(N.lost[0]) + ' isn\'t on a team any more.' : esc(N.used[0]) + ' has been used.') };
+      return { href: href(x), html: 'A deal you kept, with ' + esc(who) + ', can\'t be made any more: ' + (N.moved.length ? (N.moved[0].asset.p ? ui.plink(N.moved[0].asset.p) : esc(DP.E.pickLabel(N.moved[0].asset.pk))) + ' is with ' + esc(U.teamName(N.moved[0].from)) + ' now.' : N.lost.length ? esc(N.lost[0]) + ' isn\'t on a team any more.' : esc(N.used[0]) + ' has been used.') };
     }).filter(Boolean);
   };
 })();

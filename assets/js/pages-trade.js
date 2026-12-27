@@ -191,7 +191,7 @@
       var n = x.ir.back.length, b0 = x.ir.back[0], alone = x.ir.back.filter(function (b) { return x.ir.space - b.sal < -0.0005; })[0], one = n > 1 ? alone : b0, you = x.t === DP.state.team;
       var less = x.was.low < x.ir.low - 0.0005;   // (over then without the deal too, and by more: it helps)
       return '<li>' + ui.icon('money') + ' <span>' + (less ? '<b>Helps the cap once injured players return, but not all the way</b>: ' : '<b class="warn">Legal today, but not once injured players return</b>: ') + (you ? 'you' : esc(U.teamName(x.t))) + ' would be ' + U.m(-x.ir.low) + ' over the cap once ' +
-        (n > 1 ? n + ' IR players are back' + (one ? ' (' + esc(one.p.n) + ' alone is enough, ' + esc(DP.irBackWhen(one)) + ')' : '') : esc(b0.p.n) + ' is (' + U.m(b0.sal) + ', ' + esc(DP.irBackWhen(b0)) + ')') +
+        (n > 1 ? n + ' IR players are back' + (one ? ' (' + esc(one.p.n) + ' alone is enough, ' + esc(DP.irBackWhen(one)) + ')' : '') : esc(b0.p.n) + ' is (' + U.sal(b0.sal) + ', ' + esc(DP.irBackWhen(b0)) + ')') +
         (x.was.low < -0.0005 ? '. Without the deal ' + (you ? 'you are ' : 'it is ') + U.m(-x.was.low) + ' over then' : '') + '.</span></li>';
     });
     // a pending free agent traded before the deadline takes his hometown discount to the new team (ninth HQ usability
@@ -317,7 +317,7 @@
     var E = DP.E, v = E.assetValue(a, L);
     if (a.kind === 'player') {
       var p = a.p;
-      return ui.pos(p) + '<span>' + ui.plink(p) + ui.injBadge(p) + ' <span class="faint small">' + esc(p.t) + ' · ' + Math.floor(U.ageNow(p) || 0) + 'y</span><br><span class="small muted">' + ui.pill(p.ct) + ' ' + U.m(p.sal26) + ' · WAR ' + (p.WAR < 0 ? ui.warCell(p.WAR, p) : U.fmt(p.WAR, 1)) + ' <span data-vt="' + esc(p.id) + '"></span></span></span><span class="u-right num">' + WORTH + '<b>' + U.fmt(v, 1) + '</b></span>';
+      return ui.pos(p) + '<span>' + ui.plink(p) + ui.injBadge(p) + ' <span class="faint small">' + esc(p.t) + ' · ' + Math.floor(U.ageNow(p) || 0) + 'y</span><br><span class="small muted">' + ui.pill(p.ct) + ' ' + U.sal(p.sal26) + ' · WAR ' + (p.WAR < 0 ? ui.warCell(p.WAR, p) : U.fmt(p.WAR, 1)) + ' <span data-vt="' + esc(p.id) + '"></span></span></span><span class="u-right num">' + WORTH + '<b>' + U.fmt(v, 1) + '</b></span>';
     }
     if (a.kind === 'pick') return '<span class="pos">PK</span><span>' + esc(E.pickLabel(a.pk)) + '<br><span class="small muted">~#' + E.pickOverall(a.pk) + ' overall</span></span><span class="u-right num">' + WORTH + '<b>' + U.fmt(v, 1) + '</b></span>';
     return '<span class="pos">$</span><span>Cap space <span class="nw">$<input type="number" class="capamt" data-cap="' + esc(a.from || '') + '" value="' + a.amt + '" min="0.1" max="60" step="0.1" inputmode="decimal" aria-label="Cap space sent, $ millions">M</span><br><span class="small muted">' + DP.sy(0) + ' cap room · no salary moves</span></span><span class="u-right num">' + WORTH + '<b>' + U.fmt(v, 1) + '</b></span>';
@@ -381,7 +381,7 @@
       var LS = DP.lenses(q, true), lensKey = q.lens || 'model', L = LS[lensKey] || LS.model;
       var state = function (o) { return Object.assign({ t: teams.join(','), a: encode(moves), lens: lensKey }, lensKey === 'custom' ? { lam: L.lam, disc: L.disc, pick: L.pick, now: L.now || +q.now || 1 } : {}, o || {}); };   // (once trades are closed L.now is 0: the link keeps the weight that was chosen)
       // say: what was just done, for a screen reader; the page is drawn again, and what the deal comes to is said with it
-      var go = function (o, say) { myMove(say); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
+      var go = function (o, say) { myMove(say); if (!moves.length && DP.deals) DP.deals.forget(); if (teams.length === 2 && teams[0] === me) U.store.set('tradeWith', teams[1]); DP.go('trade', null, state(o)); };
       // "Trade for" a player: the address spells the deal out from here on. Shared as it was (#/trade?p=…) it opened as another deal: the
       // reader's own team trading for him
       if (q.p && moves.length) { try { U.setQuery(state({ p: '' })); } catch (e) { /* the page still works */ } }
@@ -417,7 +417,7 @@
           return '<div class="pl' + (dest ? ' to' : '') + '">' + assetHtml(m.asset, L) + dest + '<button class="btn sm ghost" data-rm="' + esc(key(m)) + '" aria-label="Remove ' + esc(named(m.asset)) + '">✕</button></div>';
         }).join('') || '<p class="small muted">Nothing yet.</p>';
         h += '<select data-add="' + esc(t) + '" style="width:100%;margin-top:8px" aria-label="Add a player' + (E.nextOnly() ? ' or pick' : ', pick or cap space') + ' from ' + esc(U.teamName(t)) + '"><option value="">＋ Add player' + (E.nextOnly() ? ' or pick' : ', pick, cap') + '…</option><optgroup label="Players (by value)">' +
-          roster.map(function (p) { return '<option value="p:' + esc(p.id) + '">' + esc(p.n + ' · ' + p.slot + ' · ' + p.ct + ' ' + U.m(p.sal26) + ' · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') +
+          roster.map(function (p) { return '<option value="p:' + esc(p.id) + '">' + esc(p.n + ' · ' + p.slot + ' · ' + p.ct + ' ' + U.sal(p.sal26) + ' · value ' + U.fmt(E.dvWith(p, L), 1)) + '</option>'; }).join('') +
           '</optgroup><optgroup label="Draft picks">' + picks.map(function (pk) { return '<option value="k:' + esc(E.pickKey(pk)) + '">' + esc(E.pickLabel(pk) + ' · ~#' + E.pickOverall(pk) + ' · value ' + U.fmt(E.pickValue(pk, L), 1)) + '</option>'; }).join('') + '</optgroup>' +
           (E.nextOnly() || out.some(function (m) { return m.asset.kind === 'cap'; }) ? '' : '<optgroup label="Cap space (' + DP.sy(0) + ')"><option value="c:1:' + esc(t) + '">Cap space: starts at $1.0M, then set the amount (' + U.m(Math.max(0, E.teamCap(t)[0].space)) + ' free now)</option></optgroup>') + '</select></div>';
       });
@@ -476,7 +476,7 @@
 
   function results(box, teams, moves, L, LS) {
     var E = DP.E;
-    if (!moves.length) { box.innerHTML = '<div class="callout">Add players, picks or cap space from each team above. Tip: open any player and click <b>Trade</b>, or use the <a href="#/finder">Trade Finder</a> for ideas.</div>'; return ''; }
+    if (!moves.length) { box.innerHTML = (DP.deals && DP.deals.again()) || '<div class="callout">Add players, picks or cap space from each team above. Tip: open any player and click <b>Trade</b>, or use the <a href="#/finder">Trade Finder</a> for ideas.</div>'; return ''; }
     var val = E.tradeValue(moves.map(function (m) { return { asset: m.asset, from: m.from, to: m.to }; }), L);
     var valM = E.tradeValue(moves, LS.model), valL = E.tradeValue(moves, LS.league);
     var rosters = E.applyMoves(moves.filter(function (m) { return m.asset.kind === 'player'; }).map(function (m) { return { id: m.asset.p.id, to: m.to }; }));
@@ -575,7 +575,7 @@
         rows.push({ kind: 'head', text: U.teamName(t) + ' gets' });
         got.forEach(function (m) {
           var a = m.asset;
-          rows.push(a.kind === 'player' ? { kind: 'team', t: m.from, text: a.p.n + (ui.injWord(a.p) ? ' (' + ui.injWord(a.p) + ')' : '') + ' · ' + (a.p.fd ? 'F/D' : a.p.pos) + ' · ' + (a.p.t || ''), right: a.p.ct + ' ' + U.m(a.p.sal26) }
+          rows.push(a.kind === 'player' ? { kind: 'team', t: m.from, text: a.p.n + (ui.injWord(a.p) ? ' (' + ui.injWord(a.p) + ')' : '') + ' · ' + (a.p.fd ? 'F/D' : a.p.pos) + ' · ' + (a.p.t || ''), right: a.p.ct + ' ' + U.sal(a.p.sal26) }
             : a.kind === 'pick' ? { kind: 'team', t: m.from, text: a.pk.year + ' R' + a.pk.round + ' pick (' + U.poss(U.teamName(a.pk.orig)) + ')', right: '~#' + E.pickOverall(a.pk) }
             : { kind: 'team', t: m.from, text: 'Cap space, ' + DP.sy(0), right: U.m(a.amt, 1) });
         });
@@ -864,7 +864,7 @@
         { k: 't', ph: 1, l: 'From', v: function (c) { return c.t; }, f: function (c) { return C.phone() ? U.teamLabel(c.t) + '<br>' + DP.tierBadge(c.t, 1).replace('class="badge ', 'style="white-space:normal;min-width:0" class="badge ') : '<span class="nw">' + U.teamLabel(c.t) + ' ' + DP.tierBadge(c.t, 1) + '</span>'; } },   // (stacked on a phone, and in two lines, so Open is on the screen)
         { k: 'v', l: 'Trade value', cls: 'num', v: function (c) { return c.v; }, f: function (c) { return U.fmt(c.v, 1); } },
         { k: 'war', l: 'WAR', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.WAR : null; }, f: function (c) { return c.kind !== 'player' ? '' : c.p.WAR < 0 ? ui.warCell(c.p.WAR, c.p) : U.fmt(c.p.WAR, 1); } },
-        { k: 'sal', l: 'Salary', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.sal26 : 0; }, f: function (c) { return c.kind === 'player' ? ui.pill(c.p.ct) + ' ' + U.m(c.p.sal26) : ''; } },
+        { k: 'sal', l: 'Salary', cls: 'num', v: function (c) { return c.kind === 'player' ? c.p.sal26 : 0; }, f: function (c) { return c.kind === 'player' ? ui.pill(c.p.ct) + ' ' + U.sal(c.p.sal26) : ''; } },
         { k: 'mine', l: 'For you', cls: 'num', title: 'Your use value: roster fit x your win-now weight, all seasons', v: function (c) { return c.mine; }, f: function (c) { return ui.delta(c.mine, 1); } },
         { k: 'theirs', l: 'For them', cls: 'num', title: 'Their use value: roster fit x their win-now weight, all seasons', v: function (c) { return c.theirs; }, f: function (c) { return ui.delta(c.theirs, 1); } },
         { k: 'score', ph: 1, l: C.phone() ? 'Fit' : 'Good for both', cls: 'num', title: 'What the deal gives both teams in their own situation: the higher, the likelier both say yes', v: function (c) { return c.score - 100 * last(c); }, f: function (c) { return '<b>' + U.fmt(c.score, 1) + '</b>'; } },   // (hard to get: after the others)
@@ -1070,7 +1070,7 @@
       var h = '<div class="page-head"><h1>' + ui.icon('picks') + 'Draft Picks</h1><p class="sub">Who picks where, who owns every pick through ' + years[years.length - 1] + ', and what they are worth. ' + (DP.league.rounds || 3) + ' rounds, worst team first, the champion last. Owners come from Fantrax every night.</p></div>';
       if (me && DP.picksSummary) h += '<div class="u-mb callout"><b>' + esc(U.teamName(me)) + '</b>' + DP.picksSummary(me, true) + '</div>';
       if (DP.pickRaceHtml && DP.early(0)) h += '<div class="u-mb card" id="p-race"><h2>Who gets the top picks in ' + DP.yr(1) + '?</h2>' + DP.earlyHtml(0, me) + '<p class="small muted">Until then every pick counts as one in the middle of its round.</p></div>';
-      else if (DP.pickRaceHtml) h += '<div class="u-mb card" id="p-race"><h2>Who gets the top picks in ' + DP.yr(1) + '?</h2><div class="hint">Every team\'s chance at each first-round pick, from the season simulation. ' + (E.poSeeds() ? 'The teams that missed the playoffs pick first, worst record on top; then the playoff teams, in the order they go out. The champion picks last.' : 'Every loss moves a team up.') + '</div><div class="p-race" style="min-height:' + (E.teams.length * 38 + 60) + 'px"><p class="muted small">Simulating the season…</p></div></div>';
+      else if (DP.pickRaceHtml) h += '<div class="u-mb card" id="p-race"><h2>Who gets the top picks in ' + DP.yr(1) + '?</h2><div class="hint">Every team\'s chance at each first-round pick, from the season simulation. ' + (E.poSeeds() ? 'The teams that missed the playoffs pick first, worst record on top; then the playoff teams, in the order they go out. The champion picks last.' : 'Every loss moves a team up.') + '</div><div class="p-race" style="min-height:' + (E.teams.length * 38 + 60) + 'px">' + DP.simWait() + '</div></div>';
       h += '<div class="grid g2"><div class="card span2" id="p-own" data-fold="All ' + E.teams.length + ' teams, every round; traded picks marked"><h2>Who owns each team\'s pick</h2><div class="hint">Rows = original team. A highlighted cell = traded; it shows the current owner. Hover or tap a cell for its value.</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Original team</th>' + years.map(function (y) { return rds.map(function (r) { return '<th class="num">' + y + ' R' + r + '</th>'; }).join(''); }).join('') + '</tr></thead><tbody>';
       E.teams.forEach(function (t) {
         h += '<tr class="' + (t === me ? 'mine' : '') + '"><td>' + U.teamChip(t, { b: 1 }) + '</td>';

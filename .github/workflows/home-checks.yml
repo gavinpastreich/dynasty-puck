@@ -1,0 +1,65 @@
+name: At-home checks
+# The programs for somebody's own computer (docs/AUCTION_AT_HOME.md, docs/DRAFT_AT_HOME.md) on a real Windows, which GitHub lends to public
+# projects: the first start, stops, a computer that goes off, the copies, another computer going on. The program that makes the address (Tailscale) is
+# a stand-in there. A failure is a red mark on the commit, not a failed run: no email. Every step has its own time limit, because a job that runs into
+# its limit is a cancelled one. The same on a Mac: mac-checks.yml, by hand (GitHub had no Mac to give once and called the run failed, 2026-12-26).
+on:
+  push:
+    branches: [claude/happy-lamport-cxojhx]
+    paths:
+      - 'tools/auction-server/**'
+      - 'assets/js/auction-core.js'
+      - 'assets/js/draft-core.js'
+      - 'tools/test/check_home_pc.js'
+      - 'tools/test/check_draft_home.js'
+      - 'tools/test/check_auction_testnight.js'
+      - 'tools/test/check_auction_crash.js'
+      - 'tools/test/windows.js'
+      - '.github/workflows/home-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+concurrency:
+  group: home-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  home:
+    name: Windows
+    runs-on: windows-latest
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'   # (what the button on nodejs.org gives)
+      # (by itself and in the open: when a system does something unexpected, the log shows how far it came)
+      - name: The program as its host uses it
+        timeout-minutes: 8
+        continue-on-error: true
+        run: node tools/test/check_home_pc.js 2>&1 | tee pc.txt
+      - name: The servers and the test night
+        if: always()
+        timeout-minutes: 17
+        continue-on-error: true
+        run: |
+          node tools/test/all.js check_auction_testnight check_draft_home check_auction_server check_draft_server check_auction_crash --jobs=1 --retry --minutes=14 --status=result.txt | tee out.txt || true
+          mkdir -p "$RUNNER_TEMP/all" && cp -r "$(node -p 'require("os").tmpdir()')"/dp-checks-* pc.txt "$RUNNER_TEMP/all/" || true
+          if ! tail -1 pc.txt | grep -q '^✅'; then echo failure > result.txt; { grep '✗' pc.txt | head -5 || true; echo "❌ $(tail -1 pc.txt | tr -d '✅❌') / $(tail -1 out.txt | sed 's/ (output.*//')"; } >> out.txt; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: output-Windows
+          path: ${{ runner.temp }}/all
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Say how it went
+        if: always()
+        uses: ./.github/actions/say
+        with:
+          name: "At home: Windows"

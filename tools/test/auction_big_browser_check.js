@@ -65,6 +65,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   // ---- small words: 40 px of tap on a phone
   const small = (await tall(b, '.aur-foot .linkbtn')).concat(await tall(b, '.aur-me a:not(.btn)')); ok(small.length > 2 && small.every((x) => x[1] >= 40), '"5 bids" and the money line\'s links can be tapped over 40 px: ' + JSON.stringify(small));
 
+  // ---- a laptop's choice of who stands on the big card is not a phone's Big buttons: the same browser made narrow opened with those
+  await b.evaluate(() => { DP.bigOne.set('new'); DP.AU.redraw(); }); await b.waitForTimeout(400); const wasBig = await b.evaluate(() => { const n = document.querySelectorAll('.aur-big').length; DP.U.store.set('aur_big', { m: 'new', p: '' }); DP.AU.redraw(); return n; }); await b.waitForTimeout(400);
+  ok(wasBig === 0 && await b.locator('.aur-big').count() === 0 && await b.evaluate(() => DP.bigOne.get().m) === 'new', 'the choice made on a laptop, also one kept under the old name, doesn\'t switch Big buttons on'); await b.evaluate(() => DP.U.store.set('aur_big', false));
+
   // ---- the big-button view: one tap in
   await b.tap('.aur-bigin'); await b.waitForSelector('.aur-big');
   const big = () => b.evaluate(() => ({ l: document.querySelector('.aur-big1').dataset.l, t: document.querySelector('.aur-big1').innerText, n: document.querySelectorAll('.aur-lot').length, amt: +(document.querySelector('.aur-bigb').dataset.amt || 0), h: document.querySelector('.aur-bigb').getBoundingClientRect().height, bot: document.querySelector('.aur-bigs').getBoundingClientRect().bottom, wide: document.documentElement.scrollWidth, primary: [...document.querySelectorAll('#main .btn.primary')].filter((x) => x.offsetParent).length }));
@@ -107,7 +111,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   await cm.click('[data-bidfor="' + ids[2] + '"]'); await cm.waitForSelector('#aur-bfa'); const v1 = await cm.inputValue('#aur-bfa');
   await act(a, { type: 'max', pid: ps[2], amt: 100 }).catch(() => {}); await act(b, { type: 'bid', lot: ids[2], amt: 130 });
   ok(await until(cm, () => /1\.3M/.test(document.querySelector('#aur-bfn').textContent) && document.querySelector('#aur-bfa').value === '1.4'), '"Bid for a team" follows the price while it\'s open: ' + v1 + ' to ' + await cm.inputValue('#aur-bfa'));
+  // whoever leads can't be picked, and a team that has just been outbid can (the list stood as it was when it opened, without the team that led then, December 26, 2026)
+  const canPick = () => cm.evaluate((T) => T.map((t) => { const o = document.querySelector('#aur-bft option[value="' + t + '"]'); return !!o && !o.disabled; }), [A, B]); await cm.waitForTimeout(150); const can1 = await canPick();
   await cm.fill('#aur-bfa', '2'); await act(a, { type: 'bid', lot: ids[2], amt: 150 }); await until(cm, () => /1\.5M/.test(document.querySelector('#aur-bfn').textContent)); ok(await cm.inputValue('#aur-bfa') === '2', 'an amount already typed is left alone');
+  await cm.waitForTimeout(150); const can2 = await canPick(); ok(can1.join() === 'true,false' && can2.join() === 'false,true', 'the team that leads can\'t be picked, the one just outbid can: ' + can1 + ' / ' + can2);
   // no team is filled in for them, and a bid that a private max tops at once says so
   await act(a, { type: 'max', pid: ps[2], amt: 400 }); await cm.fill('#aur-bfa', '1.6'); await cm.click('#aur-bfok'); const t0 = await toast(cm); await cm.waitForTimeout(300);
   ok(/Pick the team first/.test(t0) && (await lot(cm, ps[2])).bid === 150, 'no bid goes in before a team is picked: ' + t0);

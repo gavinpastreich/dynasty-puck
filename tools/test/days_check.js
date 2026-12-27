@@ -51,9 +51,9 @@ const DAYS = {
     // (a round is called by its name: the player card said "in week 26", and in the week of the final the Team Hub offered "the best lineup for Week 1")
     none: /of your \d+ \w+ (?:are worth more )?in week \d|lineup for week \d/i })),
   after: [{ n: 'the day after the final', at: end + 12 * H, no: new RegExp(SET.source + '|weeks still to come'), yes: Object.assign({ standings: /Champions[^]*Missed/, fa: /The season is over, so they are ranked by next season/, playoffs: /How every team finished[^]*Champions/i, power: /season in review/, tape: /Final standing/ }, OVER), more: ['power', 'tape'] }],
-  draft: [{ n: 'NHL draft week', at: noon(Y1 + '-06-24'), no: SET, yes: OVER, more: ['draft', 'mock', 'picks', 'offseason?tab=try', 'cap'] }],
+  draft: [{ n: 'NHL draft week', at: noon(Y1 + '-06-24'), no: SET, yes: Object.assign({ 'draft-room': /in the order it would have today/ }, OVER), more: ['draft', 'mock', 'picks', 'offseason?tab=try', 'cap', 'draft-room'] }],
   summer: [{ n: 'summer, before the new contract sheet', at: noon(Y1 + '-07-20'), no: new RegExp(SET.source + '|is under way'), yes: Object.assign({}, OVER, { team: new RegExp(OVER.team.source + '[^]*' + SOON.source, 'i'), windows: EARLY, cap: new RegExp(': -?\\$[\\d.]+M left in ' + Y1 + '-\\d\\d') }), none: /title share \d|[<>]?\d%? title share/i, more: ['windows', 'offseason?tab=try', 'cap', 'offseason?tab=auction'] }],
-  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['windows', 'team?view=strat', 'fixtures', 'cats', 'cap', 'mock', 'picks', 'prospects', 'rules', 'power?at=pw-all'], yes: { 'power?at=pw-all': /Dynasty power[^]*Dynasty value[^]*Prospects/i, home: new RegExp('(?:season not started|preseason|Week 1 locks)[^]*M of \\$' + String(M.capByYear[1]).replace('.', '\\.') + 'M', 'i'), standings: EARLY, playoffs: EARLY, race: EARLY, windows: EARLY, picks: EARLY, team: /odds and projected standings come after the auction/, 'team?view=strat': SOON, matchup: /players signed so far/ }, none: ODDS, no: { home: /Final standing|season over|expected [\d.]+ of 15|Best pickup for|starting spots? (?:is|are) empty/i } }],
+  newseason: [{ n: 'after the switch to the next season', at: noon(Y1 + '-09-10'), next: true, more: ['windows', 'team?view=strat', 'fixtures', 'cats', 'cap', 'mock', 'picks', 'prospects', 'rules', 'power?at=pw-all', 'draft-room'], yes: { 'draft-room': /in no real order \(the site no longer has last season's finish/, 'power?at=pw-all': /Dynasty power[^]*Dynasty value[^]*Prospects/i, home: new RegExp('(?:season not started|preseason|Week 1 locks)[^]*M of \\$' + String(M.capByYear[1]).replace('.', '\\.') + 'M', 'i'), standings: EARLY, playoffs: EARLY, race: EARLY, windows: EARLY, picks: EARLY, team: /odds and projected standings come after the auction/, 'team?view=strat': SOON, matchup: /players signed so far/ }, none: ODDS, no: { home: /Final standing|season over|expected [\d.]+ of 15|Best pickup for|starting spots? (?:is|are) empty/i } }],
   clocks: [{ n: 'the night the clocks go forward, before 2 AM', at: Date.parse(sun2 + 'T06:30:00Z') }, { n: 'the same night, after 3 AM', at: Date.parse(sun2 + 'T07:30:00Z') }],
   zones: [{ n: 'an hour before the lock, in three time zones', at: L(next) - H }, { n: 'the evening before the deadline', at: dl - 25 * H }, { n: 'the night the clocks go forward', at: Date.parse(sun2 + 'T07:30:00Z') }].map((d) => Object.assign(d, { tz: ['America/Los_Angeles', 'America/New_York', 'Europe/Stockholm'], pages: ['home', 'team', 'weekly?w=next', 'pickup', 'deadline', 'calendar', 'mypage', 'alerts'] })),
 };
@@ -63,13 +63,13 @@ const say = (c, m) => { bad++; console.log('  ✗ ' + c + ': ' + m); };
 // every "locks Mon, Dec 28, 2:00 PM ET (in 5d 15h)" on the page against the calendar
 function countdowns(t, at, weeks, tz) {
   const out = []; let n = 0;
-  for (const m of t.matchAll(/locks (\w{3}, \w{3} \d+, \d+:\d\d [AP]M) ET(?:, ([^()\n]*?) your time)?(?: \(in (?:(\d+)d )?(?:(\d+)h)? ?(?:(\d+)m)?\))?/g)) {
-    const w = weeks.find((x) => new Date(x.lock).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) === m[1]); n++;
+  for (const m of t.matchAll(/locks (\w{3}, \w{3} \d+, \d+:\d\d\s[AP]M)\sET(?:, ([^()\n]*?)\syour\stime)?(?: \(in (?:(\d+)d )?(?:(\d+)h)? ?(?:(\d+)m)?\))?/g)) {
+    const w = weeks.find((x) => new Date(x.lock).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) === m[1].replace(/\s/g, ' ')); n++;
     if (!w) { out.push('no lock is at ' + m[1]); continue; }
     const real = L(w) - at, said = (+m[3] || 0) * DAY + (+m[4] || 0) * H + (+m[5] || 0) * 6e4;
     // on another clock than Eastern the same moment is there on the reader's own
     const mine = (z) => new Date(L(w)).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: z }), et = mine('America/New_York'), own = mine(tz || 'America/New_York'), want = own === et ? undefined : own.split(' ')[0] === et.split(' ')[0] ? own.slice(own.indexOf(' ') + 1) : own;
-    if (m[2] !== want) out.push('"' + m[0] + '" should have ' + (want || 'no time of the reader\'s own'));
+    if ((m[2] && m[2].replace(/\s/g, ' ')) !== want) out.push('"' + m[0] + '" should have ' + (want || 'no time of the reader\'s own'));
     if (/\(in/.test(m[0]) && Math.abs(real - said) > (m[3] ? H : 6e4) * 1.5 + 6e4) out.push('"' + m[0] + '" is ' + Math.round((real - said) / 6e4) + ' minutes off');
   }
   return { out, n };
@@ -85,6 +85,7 @@ async function run(key, c, browser) {
     if (o.feedScore) await P.page.waitForTimeout(1500);
     const list = ALL ? (await P.page.evaluate(() => [].concat(...DP.NAV.map((g) => g[1].map((x) => x[0]))).filter((r, i, a) => !/^auction-/.test(r) && a.indexOf(r) === i))).concat([SK, GO]) : (c.pages || BASE).concat(c.more || []);
     for (const r of list) {
+      if (r === 'draft-room') await P.page.evaluate(() => DP.U.store.set('dr_link', 1));   // (or the site opens anew: DP.draftQuiet)
       const stuck = await go(P.page, r, 15000), t = await P.page.evaluate(() => { const m = document.getElementById('main'); return m.innerText + [...m.querySelectorAll('select')].map((x) => '\n' + ((x.selectedOptions[0] || {}).text || '')).concat([...m.querySelectorAll('[data-fold]')].map((x) => '\n' + x.dataset.fold)).join(''); }), where = c.n + ' · ' + r + (c.tz ? ' (' + tz + ')' : ''); done++;
       if (SAVE) { const f = path.join(SAVE, (c.n + (c.tz ? ' ' + tz : '')).replace(/[^\w]+/g, '_')); fs.mkdirSync(f, { recursive: true }); fs.writeFileSync(path.join(f, r.replace(/[^\w]+/g, '_') + '.txt'), t); }
       if (stuck) say(where, 'still says "' + stuck + '"');

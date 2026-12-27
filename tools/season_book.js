@@ -52,7 +52,7 @@ function book() {
   Object.keys(R.card).forEach((k) => { const c = pack(R.card[k](y)); if (c) cards[k] = c; });
   E.teams.forEach((t) => { team[t] = pack(R.team(y, t)); });
   const last = E.NW - 1, fin = y.champ && E.poPairs(last)[0], sc = fin && E.poScore(fin[0], fin[1], last), up = fin && fin[0] !== y.champ, RD = DP.recordData();
-  const teams = {}; E.teams.forEach((t) => { teams[t] = { n: U.teamName(t), c: U.teamColor(t), a: U.teamAbbr(t) }; });
+  const teams = {}; E.teams.forEach((t) => { teams[t] = { n: U.teamName(t), c: U.teamColor(t), a: U.teamAbbr(t), b: U.badgeCode(t) || undefined }; });
   return {
     season: DP.sy(0), built: DP.meta.built, weeks: y.n, done: y.champ ? 2 : y.seeds ? 1 : 0, teams,   // done: 1 = regular season over, 2 = champion known
     champion: y.champ || null, runnerUp: fin ? (up ? fin[0] : fin[1]) : null, final: sc ? (up ? [sc[1], sc[0]] : sc) : null, seeds: y.seeds ? y.seeds.slice(0, (DP.meta.playoffs || {}).teams || 8) : null,
@@ -71,7 +71,7 @@ function tidy(b, file) {
   const code = {}, old = (JSON.parse(fs.readFileSync(at('config/league.json'), 'utf8')).oldTeamNames) || {}, teams = Object.assign({}, b.teams), low = (s) => String(s).trim().toLowerCase();
   E.teams.forEach((t) => { code[low(t)] = t; code[low(U.teamName(t))] = t; }); Object.keys(old).forEach((n) => { if (typeof old[n] === 'string' && !code[low(n)]) code[low(n)] = old[n]; });
   Object.keys(teams).forEach((t) => { code[low(t)] = t; });
-  const of = (x) => { if (!x) return null; const t = code[low(x)] || String(x).trim(); if (!teams[t]) teams[t] = E.teams.includes(t) ? { n: low(x) === low(t) ? U.teamName(t) : String(x).trim(), c: U.teamColor(t), a: U.teamAbbr(t) } : { n: String(x).trim() }; return t; };
+  const of = (x) => { if (!x) return null; const t = code[low(x)] || String(x).trim(); if (!teams[t]) teams[t] = E.teams.includes(t) ? { n: low(x) === low(t) ? U.teamName(t) : String(x).trim(), c: U.teamColor(t), a: U.teamAbbr(t), b: U.badgeCode(t) || undefined } : { n: String(x).trim() }; return t; };
   if (!/^\d{4}-\d\d$/.test(b.season || '') || file !== b.season + '.json') throw new Error('"season" has to be the file\'s name, like 2025-26');
   const o = Object.assign({ weeks: 0, done: b.champion ? 2 : 1, records: [], seeds: null, final: null }, b);
   o.champion = of(b.champion); o.runnerUp = of(b.runnerUp); o.table = (b.table || []).map((r) => [of(r[0])].concat(r.slice(1, 4).map(Number)));

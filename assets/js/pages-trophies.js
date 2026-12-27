@@ -15,7 +15,7 @@
     // matchups: perfect weeks and blowouts
     W.forEach(function (w) {
       w.games.forEach(function (g) {
-        [[g.a, g.sa, g.b], [g.b, g.sb, g.a]].forEach(function (x) {
+        [[g.a, E.seat(g, g.a), g.b], [g.b, E.seat(g, g.b), g.a]].forEach(function (x) {   // (the score as The Weekly has it)
           var s = x[1];
           if (s.L === 0 && s.W >= 13) add(x[0], { k: 'perfect', ic: '💯', name: s.W === E.NC ? 'Perfect week' : 'Clean sweep', why: 'Week ' + w.n + ': ' + rec(s) + ' over ' + U.teamName(x[2]) + ' without losing a category.', n: w.n });
           else if (s.W - s.L >= 10) add(x[0], { k: 'blowout', ic: '💥', name: 'Blowout', why: 'Week ' + w.n + ': ' + rec(s) + ' over ' + U.teamName(x[2]) + '.', n: w.n });

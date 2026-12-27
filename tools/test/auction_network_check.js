@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* The auction room on bad networks, in real browsers (Playwright), about a minute. Every phone reaches the auction server
+/* The auction room on bad networks, in real browsers (Playwright), about two minutes. Every phone reaches the auction server
    (tools/auction-server/server.js) through a network of its own (net() below) that can be cut, go silent, lose an answer after
    the server got the move, answer with an error page, hold live streams back, let them through late, or crawl:
    - a bid whose answer is lost counts once, and the phone says the right thing; one that never got there says so;
@@ -7,6 +7,8 @@
    - a phone asleep 20 minutes, one with a wrong clock or another time zone, one that keeps no sign-in, a slow network;
    - two tabs and two devices of one team; an older page than the server; the site's offline copy;
    - the server stopped, taken back to a backup, and its folder put back, with rooms open;
+   - two moves on the same thing, the first lost or stuck on the way: the newer one stands; an answer, a page of the history or a list of players
+     from before a backup was put back that comes after it; a password and an announcement whose answer is lost or slow;
    - fourteen rooms asking every few seconds from one address: what that costs the server;
    - the parts of the auction that are left out because the phone has them (A.leave): a line that loses, doubles or garbles
      a message, a server that knows nothing of it. And every auction any phone here ever took over is held against the whole
@@ -49,6 +51,7 @@ function net(port) {
       if (q.url === '/api/since') n.asks++; if (q.url === '/api/ticket') n.tickets++;
       if (n.silent) return;                                   // nothing ever comes back, and nobody is told
       if (api && n.page && how !== 'page') return gate(r);    // an error page (or a sign-in page) in the server's place
+      if (n.drop && q.url.split('?')[0] === n.drop) { n.drop = ''; n.page = 502; gate(r); n.page = 0; return; }   // (one errand of the page answered with an error page)
       if (n.noSince && q.url === '/api/since') { r.writeHead(404, { 'Content-Type': 'application/json' }); return r.end('{"ok":false,"err":"No such call"}'); }
       if (n.noHave) { q.url = q.url.replace(/&have=[^&]*/, ''); if (/"have":/.test(body)) { const y = JSON.parse(body); delete y.have; body = Buffer.from(JSON.stringify(y)); q.headers['content-length'] = String(body.length); } }   // (a server from before: it doesn't look at it)
       if (n.delay) await sleep(n.delay);
@@ -111,15 +114,15 @@ function net(port) {
   const wholes = TEAMS.map((t) => VK.follow({ url: URL0, tok: tok[t], on: (g, x) => { LG.whole(t + ' ' + g, x); if (t === 'T8') LG.whole(t + ' ' + g, x.replace(/"net":\d+/, '"net":99')); } }));   // (T8's phone is told it is an older page than the server, below)
   let selling = true, held = false, sales = 0; const sale = async (i) => { const r = await act('cm', { type: 'cm.assign', pid: 'p' + (300 - i), team: TEAMS[i % 14], amt: 100 }); if (r.ok) sales++; if (r.ok && i % 4 === 3) await act('cm', { type: 'cm.unsell', lot: r.view.done[r.view.done.length - 1].id, how: 'pool' }); return r; };
   const seller = (async () => { for (let i = 0; selling && i < 140;) { if (!held) await sale(i++).catch(() => {}); await sleep(1100); } })(); let byHand = 150, nudge = 0;
-  // a phone signed in as a team, on a network of its own. o.ctx: another tab of that phone
+  // a phone signed in as a team, on a network of its own. o.ctx: another tab of that phone; alone: what it shows isn't held against the server's (it changes teams)
   async function phone(team, o) {
     o = o || {}; const n = o.net || await net(++nport); if (!o.net) nets.push(n); if (o.streams) n.streams = o.streams;
     const c = o.ctx || await B.newContext(Object.assign({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: o.sw ? 'allow' : 'block' }, o.opt)), g = await c.newPage();
     g.setDefaultTimeout(45000); g.net = n; g.ctx = c;
     g.on('pageerror', (e) => errs.push(team + ': ' + e.message)); onAsk(g, (d) => d.accept());
-    await VK.watch(g, (tag, h) => LG.seen(team + ' on ' + n.port, team + ' ' + tag, h), !!process.env.STALE); g.parts = () => g.evaluate(() => window.__parts); g.sales = (k, ms) => until(() => g.evaluate((x) => DP.AU.v.done.length === x, k), ms);
+    if (!o.alone) await VK.watch(g, (tag, h) => LG.seen(team + ' on ' + n.port, team + ' ' + tag, h), !!process.env.STALE); g.parts = () => g.evaluate(() => window.__parts); g.sales = (k, ms) => until(() => g.evaluate((x) => DP.AU.v.done.length === x, k), ms);
     if (o.before) await o.before(g);
-    if (!o.ctx && !o.noConn) await c.addInitScript((x) => { try { ['dp_', 'dps_'].forEach((k) => { if (!localStorage.getItem(k + 'aur_conn')) localStorage.setItem(k + 'aur_conn', JSON.stringify(x)); }); } catch (e) { /* storage blocked */ } }, { mode: 'server', url: n.url, token: o.token || (await call('POST', '/api/login', null, { team, password: su.passwords[team] })).token, me: { t: team, c: false } });
+    if (!o.ctx && !o.noConn) await c.addInitScript((x) => { try { ['dp_', 'dps_'].forEach((k) => { if (!localStorage.getItem(k + 'aur_conn')) localStorage.setItem(k + 'aur_conn', JSON.stringify(x)); }); } catch (e) { /* storage blocked */ } }, { mode: 'server', url: n.url, token: o.token || (await call('POST', '/api/login', null, { team, password: su.passwords[team] })).token, me: { t: team, c: !!o.cm } });
     await g.goto(n.url + '/#/' + (o.at || 'auction-room'), { waitUntil: 'commit' });
     if (!o.noWait) await g.waitForFunction(() => window.DP && DP.AU && DP.AU.v && document.querySelector('.aur-conn'), null, { timeout: 30000 });
     g.is = (f, ms) => until(() => g.evaluate(f), ms); g.txt = (s) => g.evaluate((x) => { const e = document.querySelector(x); return e && !e.hidden ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }, s);
@@ -232,7 +235,13 @@ function net(port) {
     const a = await phone('T5'), b = await phone('T5', { ctx: a.ctx, net: a.net }), c = await phone('T5'); const L = await lot(); await Promise.all([a, b, c].map((g) => g.sees(L.id, 100)));
     await Promise.all([a, b, c].map((g) => quick(g, L))); await Promise.all([a, b, c].map((g) => g.sees(L.id, 110))); const t = await truth(L);
     ok(t.bids.length === 1 && t.bid === 110, 'the same bid tapped in two tabs and on a second phone at once: one bid (' + t.bids.length + ')'); await act('T6', { type: 'bid', lot: L.id, amt: 200 });
-    ok((await Promise.all([a, b, c].map((g) => g.sees(L.id, 200)))).every(Boolean), 'all three follow'); await a.ctx.close(); await c.ctx.close();
+    ok((await Promise.all([a, b, c].map((g) => g.sees(L.id, 200)))).every(Boolean), 'all three follow');
+    // the bid doesn't get out at first, and before it is sent again the other tab has signed in for another team: it isn't that team's bid
+    const d = await phone('T5', { alone: 1 }), e = await phone('T5', { ctx: d.ctx, net: d.net, alone: 1 }), n0 = d.net.acts; d.net.page = 502;
+    const sent = d.evaluate((x) => DP.AU.act({ type: 'bid', lot: x.id, pid: x.pid, amt: 300 }), L); await until(() => d.net.acts > n0); await e.evaluate((t) => DP.U.store.set('aur_conn', Object.assign({}, DP.AU.conn, { token: t, me: { t: 'T4', c: false } })), tok.T4);
+    d.net.page = 0; const r = await sent, now = await truth(L); ok(!r.ok && now.bid === 200 && now.by === 'T6' && await d.is(() => DP.AU.me().t === 'T4' && /got no answer\. Check whether it shows/.test(DP.AU.notes.join())), 'a bid on its way while the other tab signs in for another team never becomes that team\'s: ' + now.by + ' at ' + now.bid);
+    await d.ctx.close();
+    await a.ctx.close(); await c.ctx.close();
   });
   const pStore = part('storage', async () => {
     const g = await phone('T6', { noConn: true, noWait: true, at: 'auction-setup', before: (x) => x.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }); }) });
@@ -277,6 +286,24 @@ function net(port) {
 
   await Promise.all([pBid, pNet, pHold]); await pParts; await Promise.all([pLate, pSleep, pClock, pTabs, pStore, pOld, pSlow]);
 
+  // ================================================================ two moves on the same thing, the first lost or stuck on the way
+  await part('turn', async () => {
+    const g = await phone('T13'), mx = async (p) => ((await call('GET', '/api/state', tok.T13)).view.my.maxes || {})[p] || 0, two = (a, b) => g.evaluate(async ([x, y]) => { const p = DP.AU.act(x); await new Promise((r) => setTimeout(r, 150)); const q = DP.AU.act(y); return [(await p).ok, (await q).ok]; }, [a, b]);
+    g.net.drop = '/api/act'; let r = await two({ type: 'max', pid: 'p100', amt: 9000 }, { type: 'max', pid: 'p100', amt: 0 }); ok(r[0] && r[1] && !g.net.drop && await mx('p100') === 0, 'a max of $90M lost on the way, then "take it off": there is none (' + await mx('p100') + ')');
+    g.net.drop = '/api/act'; r = await two({ type: 'max', pid: 'p100', amt: 5000 }, { type: 'max', pid: 'p100', amt: 2000 }); ok(r[0] && r[1] && await mx('p100') === 2000, '...and a lower one after a higher one that was lost: the lower one stands (' + await mx('p100') + ')');
+    // the first one never gets an answer and turns up in the server only after the second
+    g.net.act = 'late'; const k = await g.evaluate(() => DP.AU.act({ type: 'max', pid: 'p101', amt: 9000 })); g.net.act = ''; ok(!k.ok, 'a max stuck on the way'); r = await g.evaluate(() => DP.AU.act({ type: 'max', pid: 'p101', amt: 1000 })); for (const s of g.net.held.splice(0)) await s();
+    ok(r.ok && await mx('p101') === 1000, '...turning up after the one set since, it doesn\'t count (' + await mx('p101') + ')');
+    // a ★ on and off again, the first one slower than the second
+    await call('POST', '/api/alerts', tok.T13, { want: { p102: false } }); await g.is(() => !DP.AU.want().p102, 5000);
+    const wait = []; let hold = 1; await g.route('**/api/alerts', async (q) => { if (q.request().method() !== 'POST' || !hold) return q.fallback(); hold = 0; await new Promise((y) => wait.push(y)); return q.fallback(); });
+    await g.evaluate(() => { DP.AU.wantToggle('p102'); }); await until(() => wait.length); await g.evaluate(() => { DP.AU.wantToggle('p102'); }); await sleep(500); wait[0](); await sleep(900);
+    const w = [(await call('GET', '/api/alerts', tok.T13)).want.includes('p102'), await g.evaluate(() => !!DP.AU.want().p102)]; ok(!w[0] && !w[1], 'a ★ on, then off: it is off, on the server and here ' + JSON.stringify(w)); await g.ctx.close();
+    // the commissioner's announcement: what is typed while the one before is on its way stays
+    const c = await phone(null, { token: cm, at: 'auction-admin', alone: 1, cm: 1 }); await c.waitForSelector('#aur-note input', { state: 'attached' }); c.net.delay = 900; await c.fill('#aur-note input', 'The first one'); await c.evaluate(() => document.querySelector('#aur-note button').click()); await sleep(200); await c.fill('#aur-note input', 'The second'); c.net.delay = 0;
+    ok(await c.is(() => DP.AU.log.some((e) => e.x === 'The first one'), 8000), 'an announcement is out'); await sleep(1300); ok(await c.inputValue('#aur-note input') === 'The second', '...and what was typed meanwhile is still there'); await c.ctx.close();
+  });
+
   // ================================================================ the server goes, comes back, goes back in time: all rooms open
   await part('server', async () => {
     const g = await phone('T1'), h = await phone('T2', { streams: 'hold' }), both = async (f) => (await Promise.all([g, h].map(f))).every(Boolean); let L = await lot(); await both((x) => x.sees(L.id, 100));
@@ -284,7 +311,7 @@ function net(port) {
     await act('T11', { type: 'bid', lot: L.id, amt: 210 }); ok(await both((x) => x.sees(L.id, 210, 15000)), 'the server killed and started: the next bid is in both rooms in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
     const r = await call('POST', '/api/restore', cm, { file: bk }); t = Date.now(); ok(r.ok && await both((x) => x.sees(L.id, 100, 9000)) && await both((x) => x.is(() => !!DP.AU.v.paused && DP.AU.log.length === DP.AU.v.seq && /put back to how it stood/.test(document.querySelector('#aur-bar').textContent))), 'taken back to a backup: both rooms follow, paused, history and all, in ' + ((Date.now() - t) / 1000).toFixed(1) + ' s');
     await call('POST', '/api/act', cm, { a: { type: 'cm.resume' } }); for (let i = 0; i < 5; i++) await act(i % 2 ? 'T12' : 'T11', { type: 'bid', lot: L.id, amt: 300 + 10 * i }); await both((x) => x.sees(L.id, 340));
-    await kill(); await start(old); ok(await both((x) => x.sees(L.id, 100, 15000)) && await both((x) => x.is(() => DP.AU.log.length === DP.AU.v.seq)), 'an older copy of the folder put back: both rooms show what the server has now');
+    await kill(); await h.evaluate(() => { DP.AU.v.now += 3e5; }); await start(old); ok(await both((x) => x.sees(L.id, 100, 15000)) && await both((x) => x.is(() => DP.AU.log.length === DP.AU.v.seq)), 'an older copy of the folder put back: both rooms show what the server has now, the one too for which its clock is five minutes behind (another computer)');
     await act('T11', { type: 'bid', lot: L.id, amt: 130 }); ok(await both((x) => x.sees(L.id, 130, 9000)), 'and go on from there'); await g.ctx.close(); await h.ctx.close();
   });
 
@@ -293,6 +320,38 @@ function net(port) {
   if (!ONLY.length) ok(!lg.wrong && lg.same > 100 && lg.alone < lg.same / 10 && sales > 20, 'every auction every phone took over is the one the server meant, letter for letter, with ' + sales + ' sales meanwhile: ' + JSON.stringify(Object.assign({ phones: Object.keys(lg.who).length }, lg, { who: undefined })));
   else ok(!lg.wrong, 'every auction every phone took over is the one the server meant: ' + JSON.stringify(lg));
   console.log('  ' + lg.same + ' auctions taken over by ' + Object.keys(lg.who).length + ' phones held against the whole ones: ' + lg.wrong + ' wrong, ' + lg.alone + ' with no whole one to compare; ' + sales + ' players sold meanwhile');
+
+  // ================================================================ one errand of the page not answered, in a quiet hour
+  await part('errand', async () => {   // (nothing else changes meanwhile) the list of players, or the history lines in between, asked for and not got: until the next change nothing asked again
+    const g = await phone('T13', {}); ok(await g.is(() => DP.AU.live === 'live', 8000), 'live'); g.net.drop = '/api/pool';
+    await act(null, { type: 'cm.pool', add: { id: 'late1', n: 'Late Comer', pos: 'C', nhl: 'BOS' } }); ok(await until(() => !g.net.drop) && await g.is(() => !!DP.AU.pool.late1, 9000), 'a player added while the list didn\'t come is there seconds later');
+    g.net.swallow = /in between/; g.net.drop = '/api/log'; await act('T1', { type: 'chat', text: 'in between' }); await act('T1', { type: 'chat', text: 'and after' });
+    ok(await until(() => !g.net.drop) && await g.is(() => ['in between', 'and after'].every((x) => DP.AU.log.some((e) => e.x === x)), 9000), '...and so are the history lines'); await g.ctx.close();
+  });
+
+  // ================================================================ what was asked for before a backup was put back, and comes after it
+  await part('stale', async () => {
+    const g = await phone('T12'), v = () => g.evaluate(() => { const y = DP.AU.v, l = y.lots.find((x) => x.id === window.__lot); return [l ? l.bid : 0, !!y.paused]; }), hist = () => g.evaluate(() => DP.AU.log.map((e) => e.s + e.k + (e.x || '')).join('\n')), real = async () => (await call('GET', '/api/log?after=0', cm)).log.map((e) => e.s + e.k + (e.x || '')).join('\n');
+    const on = async () => { const p = (await call('GET', '/api/state', cm)).view.paused; if (p) await act(null, { type: 'cm.resume' }); }, back = async (f) => { const r = await call('POST', '/api/restore', cm, { file: f }); if (!r.ok) throw new Error('restore: ' + r.err); }; await on(); const L = await lot('T14'); await g.evaluate((x) => { window.__lot = x; window.__was = []; setInterval(() => { const l = DP.AU.v && DP.AU.v.lots.find((y) => y.id === x), b = l ? l.bid : 0; if (__was[__was.length - 1] !== b) __was.push(b); }, 4); }, L.id);
+    const f = (await call('POST', '/api/backup-now', cm, {})).file, held = {}; await g.route(/\/api\/(act|log|state)(\?|$)/, async (q) => { const k = new URL(q.request().url()).pathname.split('/').pop(); if (held[k] === 'drop') { held[k] = 0; return q.abort('connectionreset'); } if (held[k] !== 1) return q.fallback(); const a = await q.fetch(); await new Promise((y) => { held[k] = y; }); held[k] = 0; return q.fulfill({ response: a }).catch(() => {}); });
+    await act('T11', { type: 'bid', lot: L.id, amt: 170 }); await g.sees(L.id, 170);
+    // the answer to an own move, and with it the one question the page asks after a restore gets lost
+    held.act = 1; g.evaluate(() => { DP.AU.act({ type: 'chat', text: 'on its way' }).then((r) => { window.__r = r; }); }); ok(await until(() => typeof held.act === 'function'), 'the answer to a message is held up'); await back(f); ok(await g.is(() => !!DP.AU.v.paused, 9000), 'a backup is put back, and the page has it'); await sleep(600); await g.evaluate(() => { __was.length = 0; });
+    held.state = 'drop'; held.act(); await sleep(1500); const now = await v(), was = await g.evaluate(() => __was); ok(now[0] === 100 && now[1] && !was.includes(170), 'the old answer comes in: the board from before the backup doesn\'t come back, not for a moment ' + JSON.stringify([now, was]));
+    ok(await g.is(() => window.__r && !window.__r.ok && /put back, or started over, while your message/.test(window.__r.err) && /Message: it didn't count/.test(DP.AU.notes.join()), 8000), '...and the page says what became of the message: ' + await g.evaluate(() => DP.AU.notes.join(' | '))); held.state = 0;
+    // a restore, and the page's question after it gets no answer: the names and the history aren't gone until somebody does something
+    held.state = 'drop'; await back(f); ok(await until(() => !held.state, 9000) && await g.is(() => DP.AU.log.length === DP.AU.v.seq && DP.AU.seq === DP.AU.v.seq && Object.keys(DP.AU.pool).length > 100, 12000), 'the question after a restore lost: the history and the names are there seconds later');
+    // a page of the history asked for before, and in after: its lines don't stand in the new one's places
+    await on(); g.net.streams = 'hold'; g.net.cut(); await g.is(() => DP.AU.live === 'polling', 20000); for (let i = 0; i < 3; i++) await act('T11', { type: 'chat', text: 'before ' + i }); await sleep(4200); held.log = 1; g.evaluate(() => { DP.AU.act({ type: 'chat', text: 'mine, before' }); }); ok(await until(() => typeof held.log === 'function', 15000), 'the history is asked for, and held up');
+    await back(f); await g.is(() => !!DP.AU.v.paused, 12000); await sleep(200); held.log(); await sleep(900); for (let i = 0; i < 6; i++) await act('T1', { type: 'chat', text: 'after ' + i }).then((r) => (r.ok ? 0 : act('T2', { type: 'chat', text: 'after ' + i }))); const h1 = await real(); ok(await until(async () => await hist() === h1, 15000), 'the history is the one after the backup, whole, with nothing of the old one in it' + (await hist() === h1 ? '' : ': ' + (await hist()).split('\n').filter((x) => !h1.includes(x)).slice(0, 4).join(' | '))); await on(); await g.ctx.close();
+    // a new password whose answer is lost
+    const p = await phone('T12', { at: 'auction-setup' }); await p.waitForSelector('#aur-pwf', { state: 'attached' }); await p.route('**/api/password', async (q) => { await q.fetch(); return q.abort('connectionreset'); }); await p.evaluate((w) => { document.querySelector('#aur-p0').value = w; document.querySelector('#aur-p1').value = 'another-one-5'; document.querySelector('#aur-pwf button').click(); }, su.passwords.T12);
+    ok(await p.is(() => /may be changed already/.test(document.body.textContent), 6000), 'a new password whose answer is lost: the page doesn\'t say that nothing happened'); su.passwords.T12 = 'another-one-5';
+    // signed out on every device, with no line: the others aren't, and the page doesn't say so. And who signs in next here doesn't read what became of this team's max
+    await p.route('**/api/logout', (q) => q.abort('connectionreset')); await p.evaluate(() => { DP.AU.note('Max bid of $9.0M on Player 1: it did get through, and counted.'); document.querySelector('[data-si=outall]').click(); }); ok(await p.is(() => /your other devices may still be signed in/.test(document.body.textContent), 6000) && await p.evaluate(() => !!DP.AU.conn && !!DP.AU.conn.token), 'sign out everywhere, and no line: it says that they may still be signed in');
+    await p.unroute('**/api/logout'); await p.evaluate(() => document.querySelector('[data-si=out]').click()); await p.waitForSelector('#aur-lt'); await p.selectOption('#aur-lt', 'T11'); await p.fill('#aur-lp', su.passwords.T11); await p.evaluate(() => document.querySelector('#aur-lf2 button').click()); ok(await p.is(() => DP.AU.v && DP.AU.me().t === 'T11', 9000) && !(await p.evaluate(() => DP.AU.notes.join())), 'another team signs in on that phone: it doesn\'t read about the last one\'s max'); await p.ctx.close();
+    tok.T12 = (await call('POST', '/api/login', null, { team: 'T12', password: su.passwords.T12 })).token;   // (the new password signed the other devices out: the parts after this one ask as T12 too)
+  });
 
   // ================================================================ fourteen rooms asking, all from one address
   await part('cost', async () => {

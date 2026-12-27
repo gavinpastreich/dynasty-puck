@@ -98,7 +98,7 @@
     var tz = F.set.sleep && F.set.sleep.tz || 'America/New_York', span = ran(B[0].at, B[B.length - 1].at), step = span < 3 * 36e5 ? 10 : 60, bin = {};
     B.forEach(function (e) { var t = Math.floor(e.at / 6e4) * 6e4, k = t - A.localMin(t, tz) % step * 6e4; bin[k] = (bin[k] || 0) + 1; });
     var k = +most(Object.keys(bin), function (x) { return bin[x]; }), days = B[B.length - 1].at - B[0].at > 864e5;
-    var f = function (t, o) { return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: tz, hour: 'numeric', minute: '2-digit' }, o)).format(new Date(t)); };
+    var f = function (t, o) { return U.tie(new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: tz, hour: 'numeric', minute: '2-digit' }, o)).format(new Date(t))); };
     return { n: bin[k], at: k, step: step, text: f(k, days ? { weekday: 'short', month: 'short', day: 'numeric' } : {}) + ' to ' + f(k + step * 6e4, { timeZoneName: 'short' }) };
   }
 
@@ -225,7 +225,7 @@
 
   // ------------------------------------------------------------------ on the page
   function rows(F, L, me) {
-    var o = '', ul = false, LI = { item: 1, team: 1 }, bdg = function (t, cls) { var x = A.team(F.S, t); return x ? '<span class="tbadge ' + cls + '" style="--tc:' + esc(x.color) + '" aria-hidden="true">' + esc(x.abbr) + '</span>' : ''; };
+    var o = '', ul = false, LI = { item: 1, team: 1 }, bdg = function (t, cls) { var x = A.team(F.S, t); return U.roomBadge(x, cls) || (x ? '<span class="tbadge ' + cls + '" style="--tc:' + esc(x.color) + '" aria-hidden="true">' + esc(x.abbr) + '</span>' : ''); };
     L.forEach(function (r) {
       var mine = me && r.t === me ? ' class="mine-li"' : '';
       if (!LI[r.kind] && ul) { o += '</ul>'; ul = false; } else if (LI[r.kind] && !ul) { o += '<ul class="list-plain yr-list">'; ul = true; }
@@ -363,7 +363,7 @@
   // The first two come from the auction. The rest comes from HQ: who is on which roster now (Fantrax), and each deal's years
   // (last season's sheet). Deals that ended, and players let go and not won back, aren't on it.
   function deal(x) { return typeof x === 'number'; }
-  function nk(n) { return String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim(); }
+  function nk(n) { return A.plain(n); }   // (Kjær typed in as Kjaer is one player, not two rows)
   // {stop: why it can't be made} or {season, head, rows, calls: rows of the second tab, notes: [[level, text]], teams}
   // level: 'warn' (look at this first) or 'ok'
   AU.nextSheet = function (S) {
@@ -582,6 +582,8 @@
     var b = e.target.closest && e.target.closest('[data-nsheet]'); if (!b) return;
     if (b.dataset.nsheet === 'check') { checkModal(); return; }
     var S = AU.state(), pre = pretend(); if (!S || !NS || NS.stop) return;
+    // (a sale corrected or put back up since the window opened, on another device say: the file still had the old one, without a word)
+    if (JSON.stringify(AU.nextSheet(S)) !== JSON.stringify(NS)) { checkModal(); U.toast('Something has changed since you opened this. Here is the check as it is now', 7000); return; }
     U.download('Contract Sheet ' + NS.season + (pre ? ' (' + pre + ')' : '') + '.xlsx', AU.nextSheetFile(S, NS), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
 })();

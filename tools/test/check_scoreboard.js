@@ -172,7 +172,18 @@ if (sc && sc.teams && sc.week) {
     const older = E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T15:00Z', 'Someone Else', 'C', 1], ['2026-12-12T17:00Z', g.n, 'C', g.nhl]] }));
     ok(near(him.m, base.m + (1 - a), 1e-9) && him.pmf && him.pmf[0] === 0, `starting goalies: confirmed starter = a sure start tonight (${base.m.toFixed(3)} -> ${him.m.toFixed(3)})`);
     ok(near(mate.m, base.m - a, 1e-9) && mate.pmf.length === base.Ni, 'starting goalies: a teammate confirmed = no start tonight');
-    ok(near(likely.m, base.m, 1e-9) && likely.pmf === undefined, 'starting goalies: a "Likely" listing leaves the model share');
+    // a listing that isn't confirmed: E.SG_HOLD of a start, the rest for the others; without E.SG_HOLD it leaves the model share
+    const as = (code, id) => E.gamesFrom(g, gw, d + 1, day({ [T]: [['2026-12-12T16:00Z', 'x', code, id]] })), H = E.SG_HOLD, sum = (q) => near(q.pmf.reduce((x, y) => x + y, 0), 1, 1e-9) && near(q.pmf.reduce((x, y, k) => x + k * y, 0), q.m, 1e-9);
+    ok(near(likely.m, base.m - a + H.L, 1e-9) && sum(likely) && near(likely.v, (base.N - 1) * a * (1 - a) + H.L * (1 - H.L), 1e-9), `starting goalies: a "Likely" listing is ${H.L} of a start tonight (${base.m.toFixed(3)} -> ${likely.m.toFixed(3)})`);
+    const none = as('', g.nhl), other = as('L', 1), bare = as('', 1), part = a / E.P.filter((x) => x.G && x.nt26 === T).reduce((n, x) => n + (x._ib ? (x._ib[d] || 0) * x._al : x.avail || 0), 0); ok(near(none.m, base.m - a + H[''], 1e-9) && sum(none), 'starting goalies: a listing without a label, ' + H[''] + ' of one');
+    ok(near(other.m, base.m - a + part * (1 - H.L), 1e-9) && near(bare.m, base.m - a + part * (1 - H['']), 1e-9) && sum(other) && sum(bare), 'starting goalies: somebody else likely, or listed without a label: a share of what that leaves');
+    { // the goalies of one club: tonight's chances add up to one start
+      const clubs = {}; E.P.filter((x) => x.G && x.nt26).forEach((x) => { (clubs[x.nt26] = clubs[x.nt26] || []).push(x); });
+      const off = []; Object.keys(clubs).forEach((t) => clubs[t].filter((x) => x.nhl && !x._ib && x.avail > 0 && clubs[t].some((y) => y !== x && !y._ib && y.avail > 0)).forEach((x) => ['C', 'L', ''].forEach((code) => {
+        const td = { d, sg: { [t]: [['z', x.n, code, x.nhl]] } }, q = clubs[t].reduce((n, y) => n + (y._ib && y !== x ? (y._ib[d] || 0) * y._al * (code === 'C' ? 0 : (1 - H[code === 'L' ? 'L' : '']) / clubs[t].reduce((m, z) => m + (z === x ? 0 : z._ib ? (z._ib[d] || 0) * z._al : z.avail || 0), 0)) : E.sgStart(y, td)), 0);
+        if (!near(q, 1, 1e-9)) off.push([t, x.n, code, +q.toFixed(3)]); })));
+      ok(!off.length && Object.keys(clubs).length === 32, 'starting goalies: a club has one start a night to share, whoever is listed ' + JSON.stringify(off.slice(0, 4))); }
+    E.SG_HOLD = null; const old = as('L', g.nhl), old2 = as('', 1), oldC = as('C', g.nhl); E.SG_HOLD = H; ok(near(old.m, base.m, 1e-9) && old.pmf === undefined && near(old2.m, base.m, 1e-9) && near(oldC.m, him.m, 1e-9), 'starting goalies: without E.SG_HOLD only a confirmed one counts');
     ok(near(older.m, him.m, 1e-9), 'starting goalies: the latest listing counts');
     ok([him, mate].every((x) => near(x.v, (base.N - 1) * a * (1 - a), 1e-9)), 'starting goalies: only the other games are left to chance');
     ok(near(him.pmf.reduce((x, y) => x + y, 0), 1, 1e-9) && near(him.pmf.reduce((x, y, k) => x + k * y, 0), base.Ni - 1 ? (base.Ni - 1) * a + 1 : 1, 1e-9), 'starting goalies: the start distribution adds up');
@@ -262,7 +273,7 @@ if (sc && sc.teams && sc.week) {
   ok(E.goalieOn(G({ nhl: 4 }), T({ gl: { 5: ['NYR', 'BOS', 2, 1, 0, 0, 9, 0, 30] } }), true).p === 0.6, 'the other team\'s goalie says nothing about ours');
   // the puck has dropped and no goalie has a line yet: the confirmed starter, else his share of the starts
   const none = (o2) => T(Object.assign({ gl: {} }, o2)), sg = (id, c) => ({ sg: { BOS: [['t', 'x', c, id]] } });
-  ok(E.goalieOn(G(), none(), true).p === 0.6 && E.goalieOn(G(), none(sg(1, 'C')), true).p === 1 && E.goalieOn(G(), none(sg(2, 'C')), true) === null && E.goalieOn(G(), none(sg(2, 'L')), true).p === 0.6 && !E.goalieOn(G(), none(), true).cur, 'no goalie line yet: his share of starts, 1 when he is confirmed, nothing when a teammate is');
+  ok(E.goalieOn(G(), none(), true).p === 0.6 && E.goalieOn(G(), none(sg(1, 'C')), true).p === 1 && E.goalieOn(G(), none(sg(2, 'C')), true) === null && E.goalieOn(G(), none(sg(1, 'L')), true).p === 0.95 && E.goalieOn(G(), none(sg(2, 'L')), true).p < 0.1 && !E.goalieOn(G(), none(), true).cur, 'no goalie line yet: his share of starts, 1 when he is confirmed, nothing when a teammate is, 0.95 when he is likely');
   // on the injury list: 50% back tonight by the curve, he starts 80% when healthy. Day-to-day in a locked lineup: another
   // 40% of the other half, (0.5 + 0.4 x 0.5) x 0.8 = 0.56; before the lock he counts as healthy: 0.8. Out for the season: 0.4
   const hurt = (x) => G({ _ib: { [D]: 0.5 }, _al: 0.8, inj: ['DTD', '', x] });

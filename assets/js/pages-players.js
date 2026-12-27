@@ -190,7 +190,7 @@
         }).join('') + '</tr>';
       };
       h += '<div class="card"><div class="tbl-wrap"><table class="t"><thead><tr><th><span class="sr-only">Stat</span></th>' + ps.map(function (p) { return '<th class="num cmp-h">' + DP.headshot(p, 46) + '<br>' + ui.plink(p) + '<br><span class="faint small">' + esc(p.slot + ' · ' + (p.gm ? U.teamName(p.gm) : 'FA')) + '</span> <button class="btn sm ghost" data-rmc="' + esc(p.id) + '" aria-label="Remove ' + esc(p.n) + '">✕</button></th>'; }).join('') + '</tr></thead><tbody>';
-      h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return ui.ct(p) + (p.gm ? ' ' + U.m(p.sal26) : ''); }) +
+      h += row('Age', function (p) { return p.age ? +U.ageNow(p).toFixed(1) : null; }) + row('Contract', function (p) { return ui.ct(p) + (p.gm ? ' ' + U.sal(p.sal26) : ''); }) +
         row('WAR (' + DP.sy(0) + ')', function (p) { return p.r ? +p.WAR.toFixed(1) : null; }, 'max') + row('Market value $M', function (p) { return +p.mkt.toFixed(2); }, 'max') +
         row('Surplus $M', function (p) { return +p.surplus.toFixed(2); }, 'max') + row('Dynasty value', function (p) { return +p.DV.toFixed(1); }, 'max') + (OP ? row('Dynasty value by our trades', function (p) { return +(E.dvWith(p, OP.L) * OP.k).toFixed(1); }, 'max') : '') +
         row('Career NHL GP', function (p) { return p.cgp || (p.cgps ? null : 0); }) + row('Proj GP', function (p) { return p.projGP; }, 'max') +
@@ -219,7 +219,7 @@
         h += row('W' + tag, gl(1), 'max') + row('GAA' + tag, gl(2), 'min') + row('SV%' + tag, gl(3), 'max') + row('SHO' + tag, gl(4), 'max');
       }
       h += '</tbody></table></div><p class="small muted">' + U.hue('Green') + ' = best in the row.</p></div>';
-      h += '<div class="u-mt card"><h2>Dynasty curves</h2><div class="hint">Projected WAR per season.' + DP.war0Note(ps) + '</div>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), ps.map(function (p, i) { return { name: p.n, values: p.yWar.map(function (x) { return +x.toFixed(2); }), color: C.SERIES[i] }; }), { height: 240, width: C.full(), title: 'Projected WAR by season' }) + '</div>';
+      h += '<div class="u-mt card"><h2>Dynasty curves</h2><div class="hint">Projected WAR per season.' + DP.war0Note(ps) + (ps.map(DP.packNote).filter(Boolean)[0] || '') + '</div>' + C.lines(E.YEARS.map(function (y) { return y.slice(2); }), ps.map(function (p, i) { return { name: p.n, values: p.yWar.map(function (x) { return +x.toFixed(2); }), color: C.SERIES[i] }; }), { height: 240, width: C.full(), title: 'Projected WAR by season' }) + '</div>';
       h += '<div class="u-mt card"><h2>Dynasty value through the season</h2><div class="hint">Each player\'s dynasty value on every night on file (every night for the last three weeks, Mondays before that), scored with today\'s model.</div><div id="cmp-vt"><p class="small muted">Loading the value history…</p></div></div>';
       el.innerHTML = h;
       if (DP.loadValues) DP.loadValues(function (V) {

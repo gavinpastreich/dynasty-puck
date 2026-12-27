@@ -26,7 +26,7 @@
       w.games.forEach(function (g) {
         var c = C.g.filter(function (x) { return (x[0] === g.a && x[1] === g.b) || (x[0] === g.b && x[1] === g.a); })[0]; if (!c) return;
         var flip = c[0] !== g.a, pW = c[2], pT = c[3], pL = Math.max(0, 1 - pW - pT), ex = c[4], exO = DP.callExB(c);
-        var a = { t: g.a, s: g.sa }, b = { t: g.b, s: g.sb };
+        var a = { t: g.a, s: E.seat(g, g.a) }, b = { t: g.b, s: E.seat(g, g.b) };
         var pa = flip ? pL : pW, pb = flip ? pW : pL, exA = flip ? exO : ex, exB = flip ? ex : exO;   // from g.a's side
         var fav = pa >= pb ? a : b, dog = fav === a ? b : a, pf = fav === a ? pa : pb, pd = fav === a ? pb : pa, exF = fav === a ? exA : exB;
         var res = fav.s.W > fav.s.L ? 1 : fav.s.W < fav.s.L ? 0 : 0.5;

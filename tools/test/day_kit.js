@@ -143,7 +143,7 @@ async function open(opts) {
   const ctx = await browser.newContext(Object.assign(opts.phone === false ? { viewport: { width: 1360, height: 900 } } : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { timezoneId: opts.tz || 'America/New_York' }));
   if (opts.at) await ctx.clock.setSystemTime(new Date(opts.at));
   // (link: a device that knows the auction room. Without it the pages are as the league has them until it is told, and the first auction page opens anew: app.js)
-  await ctx.addInitScript((o) => { try { if (!sessionStorage.getItem('kit')) { sessionStorage.setItem('kit', '1'); if (o.link) localStorage.setItem('dp_aur_link', '1'); if (o.team) localStorage.setItem('dp_team', JSON.stringify(o.team)); } } catch (e) { /* no storage */ } }, { team: opts.team === undefined ? 'ROO' : opts.team, link: !!opts.link });
+  await ctx.addInitScript((o) => { try { if (!sessionStorage.getItem('kit')) { sessionStorage.setItem('kit', '1'); if (o.link) ['aur', 'dr'].forEach((r) => localStorage.setItem('dp_' + r + '_link', '1')); if (o.team) localStorage.setItem('dp_team', JSON.stringify(o.team)); } } catch (e) { /* no storage */ } }, { team: opts.team === undefined ? 'ROO' : opts.team, link: !!opts.link });
   const feeds = opts.feeds || {};
   await ctx.route((u) => !u.href.startsWith(opts.url), (r) => {   // nothing outside is asked for; the two live files can be given
     const f = /(score|fx)\.json/.exec(r.request().url()), b = f && feeds[f[0]];

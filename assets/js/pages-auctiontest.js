@@ -61,7 +61,7 @@
     var n = all.filter(function (x) { return d[x.k]; }).length, left = n < all.length;
     var row = function (x) { return '<li><label><input type="checkbox" data-try="' + x.k + '"' + (d[x.k] ? ' checked' : '') + '> <span' + (d[x.k] ? ' class="muted"' : '') + '><b>' + esc(x.t) + '.</b> <span class="small muted">' + esc(x.w) + '</span></span></label></li>'; };
     // (one line above the players, also on a tablet turned on its side since; open where it stands beside them)
-    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && U.vw() > 860 && !U.qs('.aur-main #aur-try, .adr-notes #aur-try')) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary><ul>' + L.me.map(row).join('') + '</ul>' +
+    return '<details class="card aur-try"' + (U.store.get('aur_tryopen', left && U.vw() > 860 && !U.qs('.aur-main #aur-try, .adr-notes #aur-try')) ? ' open' : '') + '><summary>' + ui.icon('flask') + ' <b>Things to try</b> <span class="muted small">' + (left ? n + ' of ' + all.length + ' done' : 'all done, thank you') + '</span></summary>' + (srv ? '' : '<p class="aur-first"><a class="btn sm" href="#/auction-room?show=1">' + ui.icon('pointer') + 'Show me around</a> <span class="small muted">goes through the room with you, and the clocks wait.</span></p>') + '<ul>' + L.me.map(row).join('') + '</ul>' +
       (L.cm.length ? '<p class="small muted">For the commissioner:</p><ul>' + L.cm.map(row).join('') + '</ul>' : '') +
       '<p class="small muted">Most tick themselves when it happens.' + (srv ? ' Anything odd or annoying: <button type="button" class="btn sm" data-report="1">Report a problem</button>' : '') + '</p></details>';
   };
@@ -89,7 +89,7 @@
   };
 
   // ---------------------------------------------------------------- report a problem
-  function reportModal() {
+  function reportModal(who) {   // who: the player it's about, when it was opened from his bids. His name is there already
     ui.modal('<h2>Report a problem</h2><p class="small muted">It goes to the commissioner, with the page you\'re on and the time. Say what you did, what you expected and what happened.</p>' +
       '<form id="aur-bugf" class="aur-form"><label>What went wrong? <textarea id="aur-bugt" rows="5" maxlength="2000" required></textarea></label><p class="controls"><button class="btn primary">Send</button><button type="button" class="btn ghost" onclick="DP.ui.closeModal()">Cancel</button></p></form><div id="aur-rmine"></div>');
     // what this team reported before, and whether the commissioner has ticked it off
@@ -99,9 +99,10 @@
       mine.innerHTML = '<h3 class="aur-h3">What you reported</h3><ul class="aur-adm aur-reps">' + j.reports.map(function (r) { return '<li><div class="small">' + (r.done ? '<b class="good">' + ui.icon('check') + ' Seen by the commissioner</b>' : '<b>Sent</b>') + ' <span class="faint">' + esc(h.when(r.at)) + '</span><div class="aur-rept">' + esc(r.text.length > 160 ? r.text.slice(0, 150) + '…' : r.text) + '</div></div></li>'; }).join('') + '</ul>';
     });
     var f = U.qs('#aur-bugf'), page = location.hash.slice(0, 80), was = { live: AU.live, err: AU.err };
-    U.qs('#aur-bugt').focus();
+    var ta = U.qs('#aur-bugt'), pre = who ? who + ': ' : ''; ta.value = pre; ta.focus(); ta.setSelectionRange(pre.length, pre.length);
     f.addEventListener('submit', function (e) {
-      e.preventDefault(); var b = U.qs('button', f), t = U.qs('#aur-bugt').value.trim(); if (!t) return;
+      e.preventDefault(); var b = U.qs('button', f), t = ta.value.trim(); if (!t) return;
+      if (t === pre.trim()) { U.toast('Say what went wrong with ' + who); ta.focus(); return; }
       b.disabled = true;
       AU.api('POST', '/api/report', { text: t, page: page, live: was.live, err: (was.err || '') + (AU.missed ? ' [parts missing: ' + AU.missed + ']' : ''), size: window.innerWidth + 'x' + window.innerHeight }).then(function (j) {
         b.disabled = false; if (!j.ok) { U.toast(j.err || 'It didn\'t send: try again', 6000); return; }
@@ -109,7 +110,7 @@
       });
     });
   }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-report]'); if (b) { e.preventDefault(); reportModal(); } });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-report]'); if (b) { e.preventDefault(); reportModal(b.dataset.rp); } });
 
   // ---------------------------------------------------------------- the commissioner's two cards
   AU.testCard = function (v) {
@@ -125,7 +126,7 @@
     else if (b.dataset.test === 'reset') DP.ui.ask('Start the test over? Every ' + (AU.v.calls ? 'contract call, ' : '') + 'bid and sale so far is put aside (a backup is kept).', 'Start over', { careful: true }).then(function (y) {
       if (!y) return;
       b.disabled = true;
-      AU.api('POST', '/api/test-reset', {}).then(function (j) { b.disabled = false; U.toast(j.ok ? 'Started over. Press Start when everyone is ready' : j.err || 'That didn\'t work', 6000); if (j.ok) { AU.start(); window.scrollTo(0, 0); } });   // (Start is at the top)
+      AU.api('POST', '/api/test-reset', {}).then(function (j) { b.disabled = false; U.toast(j.ok ? 'Started over. Press Start when everyone is ready' : j.http ? j.err || 'That didn\'t work' : 'No answer from the auction server, so it may have started over already. This page shows it if it has', 6000); if (j.ok) { AU.start(); window.scrollTo(0, 0); } });   // (Start is at the top)
     });
   });
   var REP = { n: -1, l: [], url: '' };

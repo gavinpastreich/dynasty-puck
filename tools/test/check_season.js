@@ -98,6 +98,10 @@ E.teams.forEach((t) => {
   // out week to week but listed day-to-day: to IR in the Pickup Planner and the lineup check, so not the first to drop on this card (December 20 to 22, 2026: Hampus Lindholm)
   ros.forEach((p) => { if (p.fs === 'IR') p.fs = 'M'; }); [L[0], L[4]].forEach((p) => { p.inj = null; }); X = DP.irCheck(t); const F = X.low[0].p, as = (inj) => { F.inj = inj; return [DP.irCheck(t).low.some((o) => o.p === F), DP.roomMoves(t, wi).find((x) => x.p === F).how].join(); };
   ok(wi === null || (as(['DTD', 'knee', 'Week-to-week', asOf, 0]) === 'false,IR' && as(['DTD', 'knee', '', asOf, 0]) === 'true,drop'), `the IR card doesn't drop somebody the Pickup Planner sends to IR (${F.n})`);
+  // ... and the card says so, as an "if": the site can't know whether Fantrax takes him. Not for somebody back in days, nor with the slots taken or spoken for (the line in "What needs me today": quick_check.js)
+  const may = (inj) => { F.inj = inj; const x = DP.irCheck(t); return [x.irMay.map((o) => o.p.n).join(), x.toIR.length, h().includes(`${F.n} (DTD, week-to-week) is on the active roster. If Fantrax lets him into an IR slot, that frees a spot and ${U.m(F.sal26)} of cap.`)].join('|'); }, wtw = ['DTD', 'knee', 'Week-to-week', asOf, 0];
+  ok(may(wtw) === F.n + '|0|true', 'day-to-day but out week to week: maybe to IR', may(wtw)); ok(may(['DTD', 'knee', 'Day-to-day', asOf, 0]) === '|0|false' && may(['OUT', 'knee', 'Week-to-week', asOf, 0]) === '|1|false', 'day-to-day: no word about IR; out: plainly to IR');
+  L.filter((p) => p !== F).slice(0, 3).forEach((p) => { p.fs = 'R'; p.inj = ['OUT', 'knee', '', asOf]; }); ok(may(wtw) === '|3|false', 'the slots go to the ones who are surely let in', may(wtw));
   was.forEach(([p, fs, inj]) => { p.fs = fs; p.inj = inj; });
 }
 const use = DP.lineupUsage(E.teams[0]), lw = E.lockWeek();
@@ -2104,6 +2108,12 @@ if (E.actual() && !E.actual().odd) {
   ok(mid === '>99%<0.1%' && end === '100%0%>99%', 'DP.poPct: all of the simulated seasons is certain only after the regular season (' + mid + ', ' + end + ')');
   const bad = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /^pages-(?!auction)|^needs|^chat|^share|^player|^quick|^card/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.pct\([^()]*\.(?:champ|po|r2|poLive|win|loss|tie|pw|pd|pNhl|gFail)\b[^()]*\)|U\.pct\((?:\w+\.)?(?:pr|pros|_pros)\.p\)/g); if (m) bad.push(f + ' ' + m.join(' ')); });
   ok(!bad.length, 'no page writes a playoff, title, win, tie or career chance with U.pct (use DP.poPct, U.odds, DP.catPct) ' + bad.join('; '));
+  // a salary somebody signed for goes through U.sal: beside "BID $10.85M" the planner's seasons said $10.8M, and Contracts & Cap $13.1M for $13.05M
+  const pay = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /\.js$/.test(f) && !/^(pages-)?auction|^fx-/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/U\.m\((?:sal\(\w+\)|(?:\w+\.)*(?:p\.sal26|(?:m|x|p)\.sal \/ 1e6|cy\[\w+\]|b0\.sal|irCap\.sal|cost\[0\] \|\| 0))(?:, 1)?\)/g); if (m) pay.push(f + ' ' + m.join(' ')); });
+  ok(!pay.length, 'no page writes one player\'s salary with U.m, which rounds from $10M on (use U.sal) ' + pay.join('; ')); const pl = fs.readFileSync(path.join(ROOT, 'assets/js/pages-planner.js'), 'utf8'); ok(/c-off' : ''\), U\.sal\(c\)/.test(pl), 'and the planner\'s cells of a deal that is signed');
+  // "Cake Eaters's roster": a team's name in the possessive goes through U.poss
+  const of = []; fs.readdirSync(path.join(ROOT, 'assets/js')).filter((f) => /\.js$/.test(f) && !/^fx-/.test(f)).forEach((f) => { const m = fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8').match(/teamName\([^()]*\)\)* ?\+ '(?:<\/\w+>)*\\'s\b.{0,20}/g); if (m) of.push(f + ' ' + m.join(' ')); });
+  ok(!of.length, 'no page puts \'s behind a team\'s name by itself (use U.poss: Cake Eaters\' roster) ' + of.join('; '));
   // counted in 300 mock drafts, "still there: 100%" stood for a pick months away
   ['pages-draft.js', 'pages-yourpicks.js'].forEach((f) => ok(!/U\.pct\((?:o\.s|p|\([^;]{0,30}\/ odds\.N)\)|U\.pct\(p\.r1\) \+ ' R1/.test(fs.readFileSync(path.join(ROOT, 'assets/js', f), 'utf8')), f + ': who is still there at a pick is a chance (U.odds)'));
 }
@@ -2387,7 +2397,7 @@ if (!DP.liveRound()) {
 // playoff teams has no bracket, and the run stopped with an error under "Running 1,500 seasons" (until 2026-12-23)
 {
   DP.state = DP.state || { team: null };
-  const el = {}, node = (s) => el[s] = el[s] || { open: true, innerHTML: '', textContent: '', addEventListener() {}, querySelector: node };
+  const el = {}, node = (s) => el[s] = el[s] || { open: true, innerHTML: '', textContent: '', dataset: {}, addEventListener() {}, querySelector: node };
   const keep = [E.simSeason, global.setTimeout, DP.getSim], runs = []; let tonight = 0;
   E.simSeason = (o) => { runs.push([o.n, o.playoffTeams, +(o.noise * 100).toFixed(1)].join()); }; global.setTimeout = (f) => { f(); return 0; }; DP.getSim = () => { tonight++; };
   const go = (q) => { runs.length = 0; tonight = 0; DP.simAgain({ querySelector: node }, q); return runs.join(' ') || (tonight ? 'tonight' : ''); };

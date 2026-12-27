@@ -9,14 +9,14 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..'), at = (p) => path.join(ROOT, p), read = (p) => fs.readFileSync(at(p), 'utf8');
 let n = 0, fails = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
-const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'AUCTION_REVIEW_BRIEF', 'AUCTION_ROOMS_TO_TRY', 'IDEAS'].concat(['1-for-the-league', '2-for-the-commissioner', '3-for-your-friend-with-claude', 'README'].map((x) => '2026-12-26-messages-for-saturday/' + x)).map((x) => 'docs/' + x + '.md');
-const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html'];
+const DOCS = ['README', 'COMMISSIONER', 'GO_LIVE', 'STAGING_REVIEW', 'wip/staging-pages', 'AUCTION_ROOM', 'AUCTION_AT_HOME', 'DRAFT_AT_HOME', 'AUCTION_SUMMER', 'AUCTION_TEST_NIGHT', 'AUCTION_DECISIONS', 'AUCTION_FOR_THE_COMMISSIONER', 'AUCTION_REVIEW_BRIEF', 'AUCTION_ROOMS_TO_TRY', 'IDEAS'].concat(['1-for-the-league', '2-for-the-commissioner', '3-for-your-friend-with-claude', 'README'].map((x) => '2026-12-26-messages-for-saturday/' + x)).map((x) => 'docs/' + x + '.md');
+const GUIDES = ['tools/guide/guide.html', 'tools/guide/auction_guide.html', 'tools/guide/auction_commissioner.html', 'tools/guide/draft_commissioner.html'];
 const cfg = JSON.parse(read('config/league.json'));
 
 // ---- what the screens say: the site's code without its comments, the auction server, the jobs on GitHub, the setup files
 const walk = (d, re) => fs.readdirSync(at(d), { withFileTypes: true }).reduce((l, e) => l.concat(e.isDirectory() ? walk(d + '/' + e.name, re) : re.test(e.name) ? [d + '/' + e.name] : []), []);
 const plain = (s) => s.replace(/\\'/g, "'").replace(/&amp;/g, '&').replace(/’/g, "'");
-const code = walk('assets/js', /\.js$/).filter((f) => !/\/(fx-|parked\/)/.test(f)).concat(['index.html', 'tools/auction-server/server.js', 'tools/auction-server/test-night.js']);
+const code = walk('assets/js', /\.js$/).filter((f) => !/\/(fx-|parked\/)/.test(f)).concat(['index.html', 'tools/auction-server/server.js', 'tools/auction-server/test-night.js', 'tools/auction-server/home.js']);
 const JOBS = walk('.github/workflows', /\.yml$/).map((f) => (/^name: (.+)$/m.exec(read(f)) || [])[1].trim());
 const SCREEN = plain(code.map((f) => read(f).split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n')).join('\n') + '\n' + walk('.github', /\.yml$/).map(read).join('\n'));
 // buttons and pages that aren't ours: GitHub's, Fantrax's, a phone's
@@ -106,6 +106,29 @@ GUIDES.forEach((f) => {
   fs.readdirSync(at('docs')).filter((f) => /\.\w+$/.test(f) && f !== 'README.md').forEach((f) => ok(idx.indexOf('(' + f + ')') > 0 || new RegExp('\\(' + f.replace(/\.\w+$/, '') + '\\.\\w+\\)').test(idx), 'docs/README.md doesn\'t name docs/' + f));
 }
 
+// ---- the summer's papers (rehearsed 2026-12-26): what the auction runs from is the live site and its branch, never the preview (its own sign-ins, a banner);
+// the way into the room for a manager who comes from the menu is on the list; and the server isn't switched off before the last thing that needs it
+{
+  const run = walk('tools/auction-server', /\.(js|sh|bat|yml|example)$|Caddyfile|Dockerfile/).concat(['docs/AUCTION_AT_HOME.md', 'docs/DRAFT_AT_HOME.md', 'docs/AUCTION_SUMMER.md']), prev = run.filter((f) => /happy-lamport|\/staging\//.test(read(f)));
+  ok(run.length > 8 && !prev.length, 'the auction runs from the live site and main, not from the preview: ' + prev.join(', '));
+  const sum = read('docs/AUCTION_SUMMER.md'), row = (re) => sum.split('\n').findIndex((l) => /^\|/.test(l) && re.test(l)), menu = row(/`auctionRoom` to `"menu"`/), calls = row(/Until the calls close/), check = row(/It now checks every player/), off = row(/Switch the server off/), home = read('docs/AUCTION_AT_HOME.md');
+  ok(menu > 0 && menu < calls, 'docs/AUCTION_SUMMER.md: the room is shown to everybody ("auctionRoom") before the calls'); ok(check > 0 && off > check && sum.toLowerCase().split('switch the server off').length === 2, 'docs/AUCTION_SUMMER.md: the server goes off after the last check of "Enter on Fantrax", and only there');
+  ok(home.indexOf('needed until September') > 0 && home.indexOf('needed until September') < home.indexOf('`tailscale funnel reset`'), 'docs/AUCTION_AT_HOME.md: the address goes after the last check too');
+}
+
+// ---- the steps of docs/AUCTION_AT_HOME.md that the program for a home PC sends its host to. For the draft (--draft) it names docs/DRAFT_AT_HOME.md with the
+// same numbers, and that paper sends its reader to steps of the auction's
+{
+  const step = (d, n) => (new RegExp('^' + n + '\\. \\*\\*(.*?)\\*\\*', 'm').exec(d) || [])[1] || '', src = read('tools/auction-server/home.js') + read('tools/auction-server/test-night.js') + read('tools/auction-server/start-at-home.bat') + read('tools/auction-server/start-draft-at-home.bat');
+  const said = [...src.matchAll(/([Ss]teps? [\d, and]+\d|[Ss]tep \d) (?:of docs\/AUCTION_AT_HOME|of ' \+ PAPER|there)/g)].map((m) => m[1].toLowerCase()), papers = ['AUCTION_AT_HOME', 'DRAFT_AT_HOME'].map((f) => read('docs/' + f + '.md'));
+  papers.forEach((d, i) => ok(/address/.test(step(d, 2)) && /copies/.test(step(d, 3)) && /Start the room/.test(step(d, 4)), 'docs/' + ['AUCTION', 'DRAFT'][i] + '_AT_HOME.md: step 2 is the address, 3 the copies, 4 the start: ' + [2, 3, 4].map((n) => step(d, n)).join(' / ')));
+  ok(said.length > 5 && said.every((x) => ['step 2', 'steps 3 and 4', 'step 4'].includes(x)), 'tools/auction-server/home.js names steps of docs/AUCTION_AT_HOME.md: ' + said.join(', '));
+  ok(/programs and the code/.test(step(papers[0], 1)) && /Keep the computer on/.test(step(papers[0], 5)) && /Keep the computer on/.test(step(papers[1], 5)), 'the steps 1 and 5 docs/DRAFT_AT_HOME.md points to are what it says');
+  // the draft's port and its public one are in the paper as the program has them, and switching it off never takes the auction's address along
+  const home = read('tools/auction-server/home.js'), port = (/DRAFT \? (\d+) : 8810/.exec(home) || [])[1], pub = (/au\.address \+ ':(\d+)'/.exec(home) || [])[1];
+  ok(port && pub && papers[1].includes('\n   tailscale funnel --bg --https=' + pub + ' ' + port + '\n') && papers[1].includes('`tailscale funnel --bg --https=' + pub + ' ' + port + ' off`') && papers[0].includes('tailscale funnel --bg 8810 off'), 'docs/DRAFT_AT_HOME.md: the line for the address has the ports of home.js (' + pub + ' to ' + port + '), and only that one goes off');
+}
+
 // ---- "How the numbers are made" (pages-about.js): what it calls by a name in quotes is on a page of the site (2026-12-25: a card of Draft Picks,
 // two columns of What moved and a scale of Trade Values had gone and were still explained), a "section N" is one of its chapters, and
 // nobody outside it is sent to a number: the chapters show names, not numbers
@@ -146,6 +169,22 @@ GUIDES.forEach((f) => {
   ok(fs.existsSync(at('docs/AUCTION_FOR_THE_COMMISSIONER.pdf')), 'docs/AUCTION_FOR_THE_COMMISSIONER.pdf is there');
   // while the league isn't told about the auction room, the guide in the menu has no way into it (built once before guide.html was cleaned, it did)
   if (cfg.auctionRoom !== 'menu') ok(!/URI \([^)]*(#\/(auction-(?!plan)|try-rooms)|Auction-Quick-Guide)/.test(fs.readFileSync(at('assets/Dynasty-Puck-HQ-Guide.pdf'), 'latin1')), 'assets/Dynasty-Puck-HQ-Guide.pdf: no link to the auction room (build it again: tools/guide/build_guide.py)');
+}
+
+// ---- the paper on the draft room for the commissioner: every name in it is in the room's own code (not only somewhere on the site), its questions are
+// the ones in docs/wip/DRAFT_ROOM.md in their order, its link opens the room, and it stays short, plain and without values of ours
+{
+  const f = 'tools/guide/draft_commissioner.html', s = read(f), room = plain(['pages-draftroom', 'pages-draftbell', 'draft-core'].map((x) => read('assets/js/' + x + '.js').split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n')).join('\n'));
+  // (a text of its own there, between quotes or tags: "Pick" and "Mine" are in many words)
+  const names = [...new Set([...s.matchAll(/<b class="k">([^<…]+)<\/b>/g)].map((m) => plain(m[1])))], own = (t) => new RegExp('[\'">]\\s*' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[\'"<]').test(room);
+  ok(names.length > 30, f + ' marks the names on the screen: ' + names.length); names.forEach((t) => ok(own(t), f + ': nothing in the draft room is called "' + t + '"'));
+  const d = read('docs/wip/DRAFT_ROOM.md'), a = d.indexOf('\n## Questions for the league'), qs = [...d.slice(a, d.indexOf('\n## ', a + 5)).matchAll(/^\d+\. (.*)$/gm)].map((m) => m[1].replace(/\*\*/g, '')), asked = [...s.matchAll(/data-q="(\d+)" data-doc="([^"]+)"><i>(\d+)<\/i>/g)];
+  ok(a > 0 && qs.length > 5 && asked.length === qs.length, f + ' asks ' + asked.length + ' questions, docs/wip/DRAFT_ROOM.md has ' + qs.length);
+  asked.forEach((m, i) => ok(+m[1] === i + 1 && m[1] === m[3] && (qs[i] || '').startsWith(m[2]), f + ', question ' + m[1] + ' ("' + m[2] + '"): number ' + (i + 1) + ' in docs/wip/DRAFT_ROOM.md is "' + (qs[i] || '').slice(0, 60) + '"'));
+  const L = /^LINK = "(.*)"$/m.exec(read('tools/guide/build_draft_commissioner.py')); ok(L && /#\/draft-room$/.test(L[1]) && routes.has('draft-room') && read('tools/guide/shoot_draft.js').includes("LINK = '#/draft-room'"), 'the link of ' + f + ' opens the draft room, and its steps start from it');
+  const words = s.slice(s.indexOf('<body>')).replace(/<!--[^]*?-->/g, '').replace(/<[^>]+>/g, ' '), n = (s.match(/<section class="page">/g) || []).length; ok(n > 0 && n < 5 && s.includes('>' + n + ' of ' + n + '<'), f + ' has four pages at most: ' + n);
+  ok(!/[!\u2013\u2014]/.test(words), f + ': no exclamation mark and no long dash'); ok(!/HQ expects|\blikely\b|\bworth\b|suggest/i.test(words), f + ': no values of ours and no advice on players');
+  ok(fs.existsSync(at('docs/DRAFT_FOR_THE_COMMISSIONER.pdf')), 'docs/DRAFT_FOR_THE_COMMISSIONER.pdf is there (tools/guide/build_draft_commissioner.py)');
 }
 
 // ---- the commissioner's table of settings: each one exists, and none is missing from it

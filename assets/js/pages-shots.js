@@ -77,7 +77,7 @@
 
   // when a file was fetched, for the player-page lines: they can be a game behind the rest of the page (the second data
   // audit, 2026-12-18: a fetch before the night's games ended is kept until the next one, 12-20 hours later)
-  var asOf = function (X) { var d = X && X.fetched ? new Date(X.fetched) : null; return d && !isNaN(d) ? ' <span class="faint small">(as of ' + U.esc(d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ')</span>' : ''; };
+  var asOf = function (X) { var d = X && X.fetched ? new Date(X.fetched) : null; return d && !isNaN(d) ? ' <span class="faint small">(as of ' + U.esc(U.tie(d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))) + ')</span>' : ''; };
   DP.mpAsOf = function () { return DP.mp ? asOf(DP.mp) : ''; };
   // the one-line summary on a player page / card
   DP.shotLine = function (p) {

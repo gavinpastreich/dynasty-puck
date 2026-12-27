@@ -16,14 +16,16 @@
   // the last season of the current deal, from the same cap hits as the player page
   function thru(p) { if (!p.gm || !p.cy || p.ct === 'MNR') return ''; var i = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true); return i > 0 ? ' through ' + DP.sy(i) : i === 0 ? ', last season of the deal' : ''; }
   function hurt(p) { var w = DP.ui.injWord(p); return w ? ' (' + w + ')' : ''; }
-  function deal(p) { return p.ct + (p.ct === 'MNR' ? '' : ' ' + U.m(p.sal26)) + thru(p); }
+  function deal(p) { return p.ct + (p.ct === 'MNR' ? '' : ' ' + U.sal(p.sal26)) + thru(p); }
 
   var K = DP.chat = { link: link, week: week, make: {} };
 
   K.player = function (p) {
-    var S = DP.seasonLine(p), r = DP.dvRankText(p), out = [p.n + ', ' + [pos(p), nhl(p), p.age ? 'age ' + Math.floor(U.ageNow(p)) : ''].filter(Boolean).join(', ') + hurt(p)];
+    var S = DP.seasonLine(p), r = DP.dvRankText(p) || DP.dvAfter(p), c = S ? null : DP.clubNow(p), out = [p.n + ', ' + [pos(p), nhl(p), p.age ? 'age ' + Math.floor(U.ageNow(p)) : ''].filter(Boolean).join(', ') + hurt(p)];
     out.push(p.gm ? U.teamName(p.gm) + ', ' + deal(p) : p.wv ? 'On waivers' : 'Free agent');
     if (S) out.push(DP.sy(0) + ': ' + S.map(function (x) { return x[1] + ' ' + x[0]; }).join(', '));
+    // no NHL games: his season where he plays, as on his card (it said nothing of it)
+    if (c) out.push(DP.sy(0) + ', ' + c[2] + ' (' + c[1] + '): ' + (p.G ? [[c[3], 'GP'], [c[4], 'W'], [c[5] ? c[5].toFixed(2) : '–', 'GAA'], [c[6] ? U.rate(c[6]) : '–', 'SV%'], [c[7], 'SO']] : [[c[3], 'GP'], [c[4], 'G'], [c[5], 'A'], [c[6], 'P'], [c[7], 'PIM']]).map(function (x) { return x.join(' '); }).join(', '));
     if (typeof p.DV === 'number') out.push('Dynasty value ' + U.fmt(p.DV, 1) + (r ? ' (' + r + ')' : ''));
     out.push(link('#/player/' + encodeURIComponent(p.id)));
     return out.join('\n');

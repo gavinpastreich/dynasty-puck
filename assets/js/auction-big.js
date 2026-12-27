@@ -8,9 +8,9 @@
    with the team's quiet hours and never two about one thing. In a practice room, and in the builder, nothing is sent, and the bell says so. */
 (function () {
   'use strict';
-  var DP = window.DP, U = DP.U, esc = U.esc, ui = DP.ui, A = window.DPA, B = DP.bigOne = {}, KEY = 'aur_big';
+  var DP = window.DP, U = DP.U, esc = U.esc, ui = DP.ui, A = window.DPA, B = DP.bigOne = {}, KEY = 'aur_one';   // (its own name: 'aur_big' is a phone's Big buttons, and a laptop's choice in it made a narrow window open with those)
   var MODES = [['next', 'Closes next', 'Whoever closes next'], ['new', 'Newest', 'The newest nomination'], ['one', 'One player…', 'One player you pick, also somebody nobody has put up yet']];
-  B.get = function () { var x = U.store.get(KEY, null) || {}; return { m: x.m === 'new' || x.m === 'one' ? x.m : 'next', p: String(x.p || '') }; };
+  B.get = function () { var x = U.store.get(KEY, null) || U.store.get('aur_big', null) || {}; return { m: x.m === 'new' || x.m === 'one' ? x.m : 'next', p: String(x.p || '') }; };
   B.set = function (m, p) { U.store.set(KEY, { m: m, p: p === undefined ? B.get().p : p }); };
   B.who = function (S, L) {
     var x = B.get(), l, d;
@@ -78,12 +78,14 @@
     }
     function send(x) {
       var o = {}; o[pid] = x; return AU.tellSend(o).then(function (j) {
+        // (no answer: he may have his bell all the same)
+        if (j && !j.http) { var al0 = AU.al; return AU.alertsLoad().then(function (n) { if (!n) AU.al = al0; if (here()) { draw(); say(n ? 'No answer came to that. This is how it stands now' : 'No answer from the auction server, so it isn\'t sure that was saved', n ? '' : 'bad'); } }); }
         if (!here()) return; draw(); if (!(j && j.ok)) say(((j && j.err) || 'Couldn\'t reach the auction server') + ': nothing was changed', 'bad'); else say(x ? 'Saved' : 'Off' + (AU.want()[pid] ? '. He stays on your ★ list' : ''), 'good');
       });
     }
     var ALL = { up: true, out: true, hour: true };
     box.addEventListener('change', function (e) { var k = e.target.dataset.bigw, c = B.on(pid); if (!k || !c) return; var x = { up: !!c.up, out: !!c.out, hour: !!c.hour }; x[k] = e.target.checked; send(x.up || x.out || x.hour ? x : null); });
-    box.addEventListener('click', function (e) { var b = e.target.closest('[data-bigt]'), k = b && b.dataset.bigt; if (!k) return; if (k === 'ok') ui.closeModal(); else if (k === 'set') AU.alertsOpen(); else send(k === 'on' ? ALL : null); });
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-bigt]'), k = b && b.dataset.bigt; if (!k) return; if (k === 'ok') ui.closeModal(); else if (k === 'set') AU.alertsOpen('closed'); else send(k === 'on' ? ALL : null); });
     // the first press turns it on, all three; pressed again it only shows what is chosen
     (AU.al ? Promise.resolve(AU.al) : AU.alertsLoad()).then(function (a) {
       if (!here()) return; if (!a) { box.innerHTML = '<p class="bad">Couldn\'t reach the auction server. Try again in a moment.</p>'; return; }

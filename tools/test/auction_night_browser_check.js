@@ -4,7 +4,7 @@
 // ten seconds on a card (nothing moves; pauses; reduced motion; another part of the room), the screen kept on, and times in the
 // server's own notes said in the reader's zone. The page's notes, buzzes and screen locks are counted by wrapping the
 // browser's own AudioContext, vibrate and wakeLock; the commissioner's moves go straight to the server.
-const onAsk = require('./ask_kit');
+const onAsk = require('./ask_kit'), { QUIET, NEED } = require('./quiet_audio.js');
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path');
@@ -15,21 +15,11 @@ let pass = 0, fail = 0, proc = null;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // in the page before its own scripts: what it plays (one entry a sound, told by its notes), buzzes and locks; and a screen to switch off
-const WRAP = (standIn) => {
+// (with no sound card the page gets a stand-in for the browser's audio first: quiet_audio.js)
+const WRAP = () => {
   window.__snd = []; window.__buzz = []; window.__ctx = 0; window.__lock = { on: 0, asked: 0 };
   const names = { '784,523': 'out', '659,659': 'turn', 1175: 'up', '880,880,880': 'go', '523,659,784,1047': 'won' };
-  // Firefox's and Safari's engines on a machine with no sound card never get their audio going, so there the page is given a
-  // stand-in with the browser's own rule: silent until the person has clicked, tapped or typed on this page
-  let used = false; ['pointerdown', 'keydown', 'click', 'touchend'].forEach((k) => window.addEventListener(k, () => { used = true; }, true));
-  class Quiet extends EventTarget {
-    constructor() { super(); this.state = used ? 'running' : 'suspended'; this.destination = {}; this.onstatechange = null; }
-    get currentTime() { return performance.now() / 1000; }
-    resume() { return used ? Promise.resolve().then(() => { if (this.state === 'suspended') { this.state = 'running'; const e = new Event('statechange'); this.dispatchEvent(e); if (this.onstatechange) this.onstatechange(e); } }) : new Promise(() => {}); }
-    suspend() { this.state = 'suspended'; return Promise.resolve(); } close() { this.state = 'closed'; return Promise.resolve(); }
-    part() { const n = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {} }); return { type: 'sine', frequency: n(), gain: n(), connect() {}, disconnect() {}, start() {}, stop() {} }; }
-    createOscillator() { return this.part(); } createGain() { return this.part(); }
-  }
-  const A0 = standIn ? Quiet : window.AudioContext; let notes = [];
+  const A0 = window.AudioContext; let notes = [];
   window.AudioContext = class extends A0 {
     constructor() { super(); window.__ctx++; }
     createOscillator() { const o = super.createOscillator(), s = o.start.bind(o); o.start = (t) => { notes.push(Math.round(o.frequency.value)); if (notes.length === 1) queueMicrotask(() => { window.__snd.push(names[notes.join()] || notes.join()); notes = []; }); return s(t); }; return o; }
@@ -49,7 +39,7 @@ const WRAP = (standIn) => {
   const key = /SETUP KEY: (\S+)/.exec(out)[1], browser = await chromium.launch(), errs = [];
   const mk = async (name, o, ctx0) => {
     const ctx = ctx0 || await browser.newContext(Object.assign({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' }, o || {})), pg = await ctx.newPage(); pg.setDefaultTimeout(12000);
-    if (!ctx0) await ctx.addInitScript(WRAP, !!(process.env.DP_BROWSER && process.env.DP_BROWSER !== 'chromium') || !!process.env.DP_NO_AUDIO);
+    if (!ctx0) await ctx.addInitScript({ content: (NEED || process.env.DP_BROWSER === 'http' ? '(' + QUIET + ')();' : '') + '(' + WRAP + ')();' });
     pg.on('console', (m) => { if (m.type() === 'error' && !/live-data/.test(m.location().url) && !/status of 40\d|ERR_INTERNET_DISCONNECTED|ERR_FAILED|WebKit encountered an internal error|Load failed|NetworkError/.test(m.text())) errs.push(name + ': ' + m.text()); });
     pg.on('pageerror', (e) => errs.push(name + ' pageerror: ' + e.message));
     onAsk(pg, (d) => d.accept()); return pg;
@@ -167,8 +157,15 @@ const WRAP = (standIn) => {
   await act({ type: 'cm.settings', patch: { openSecs: 86400, extSecs: 7200 } }); ok(await until(a, () => window.__lock.on === 0), 'with day-long clocks the screen isn\'t kept on');
   await a.click('#aur-bar [data-alerts]'); await act({ type: 'cm.settings', patch: { openSecs: 600 } }); const back = await until(a, () => window.__lock.on === 1); await a.click('[data-awake]'); ok(back && await until(a, () => window.__lock.on === 0), '... nor when the switch is off'); await a.evaluate(() => DP.ui.closeModal());
   // ---------------------------------------------------------------- the server's notes give UTC: read in the reader's own time
-  const z = await c.evaluate(async () => { DP.AU.v.paused = { at: Date.now(), rem: {}, auto: 1, why: 'The auction server\'s clock jumped ahead 4 minutes (2027-07-05 23:58 to 00:02 UTC). Clocks stopped when it did.' }; DP.AU.log.push({ s: DP.AU.seq, k: 'pause', at: Date.now(), x: DP.AU.v.paused.why }, { s: DP.AU.seq, k: 'note', at: Date.now(), x: 'Scheduled to open ' + new Date(Date.UTC(2027, 6, 5, 23, 58)).toISOString() }); DP.AU.redraw(); const tb = document.querySelector('#aur-tabs [data-sec=chat]'); if (tb && tb.offsetParent) tb.click(); const ac = document.querySelector('#t-activity'); if (ac) ac.click(); await new Promise((r) => setTimeout(r, 600)); const f = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); let said = document.querySelector('#aur-bar').innerText + document.querySelector('.aur-feed').innerText; const ct = document.querySelector('#t-chat'); if (ct) { ct.click(); await new Promise((r) => setTimeout(r, 400)); said += document.querySelector('#adr-chat').innerText; } return [said, f(Date.UTC(2027, 6, 5, 23, 58)) + ' to ' + f(Date.UTC(2027, 6, 6, 0, 2)) + ', your time']; });
+  const z = await c.evaluate(async () => { DP.AU.v.paused = { at: Date.now(), rem: {}, auto: 1, why: 'The auction server\'s clock jumped ahead 4 minutes (2027-07-05 23:58 to 00:02 UTC). Clocks stopped when it did.' }; DP.AU.log.push({ s: DP.AU.seq, k: 'pause', at: Date.now(), x: DP.AU.v.paused.why }, { s: DP.AU.seq, k: 'note', at: Date.now(), x: 'Scheduled to open ' + new Date(Date.UTC(2027, 6, 5, 23, 58)).toISOString() }); DP.AU.redraw(); const tb = document.querySelector('#aur-tabs [data-sec=chat]'); if (tb && tb.offsetParent) tb.click(); const ac = document.querySelector('#t-activity'); if (ac) ac.click(); await new Promise((r) => setTimeout(r, 600)); const f = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); let said = document.querySelector('#aur-bar').innerText + document.querySelector('.aur-feed').innerText; const ct = document.querySelector('#t-chat'); if (ct) { ct.click(); await new Promise((r) => setTimeout(r, 400)); said += document.querySelector('#adr-chat').innerText; } const a0 = new Date(Date.UTC(2027, 6, 5, 23, 58)), b0 = new Date(Date.UTC(2027, 6, 6, 0, 2)); return [said, f(a0) + ' to ' + (a0.getDate() === b0.getDate() ? '' : b0.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ', ') + f(b0) + ', your time'].map((x) => x.replace(/\s/g, ' ')); });   // (a time has no-break spaces in it: U.tie)
   ok(!/:\d\d UTC|T\d\d:\d\d:\d\d/.test(z[0]) && /Scheduled to open .+, your time/.test(z[0]) && z[0].split(z[1]).length === 3, 'an automatic pause\'s times are the reader\'s, in the note and the feed: ' + z[1] + (z[0].split(z[1]).length === 3 ? '' : ' in: ' + z[0].slice(0, 700)));
+  // off for days, or over midnight: the end says its day too (2026-12-26: "down for 55d 0h (Tue, Apr 20, 6:37 PM to 7:30 PM)")
+  const z2 = await c.evaluate(async () => { const now = new Date(), b = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 30).getTime(), a = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 7).getTime(), iso = (t) => new Date(t).toISOString().slice(0, 16).split('T'), out = [];
+    for (const from of [a, b - 7 * 36e5]) { DP.AU.v.paused = { at: from, back: b, rem: {}, auto: 1, why: 'The auction server was down for 10 hours (x UTC). Clocks stopped when it went down.' }; DP.AU.redraw(); await new Promise((r) => setTimeout(r, 300)); out.push(document.querySelector('#aur-bar').innerText); }
+    DP.AU.log.push({ s: DP.AU.seq, k: 'note', at: Date.now(), x: 'Off (' + iso(a - 3 * 864e5).join(' ') + ' to ' + iso(b).join(' ') + ' UTC).' }); DP.AU.redraw(); await new Promise((r) => setTimeout(r, 300)); out.push(document.querySelector('.aur-feed').innerText + (document.querySelector('#adr-chat') || { innerText: '' }).innerText + document.querySelector('#aur-bar').innerText);
+    return out.concat(new Date(b).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }), new Date(a).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })).map((x) => x.replace(/\s/g, ' ')); });
+  ok(z2[0].includes('(' + z2[4] + ', 11:07 PM to ' + z2[3] + ', 9:30 AM '), 'off over midnight: the day it came back is there too: ' + (/\([^)]*your time\)/.exec(z2[0]) || [])[0]); ok(z2[1].includes('(' + z2[3] + ', 2:30 AM to 9:30 AM '), '... and only the time when it was the same day: ' + (/\([^)]*your time\)/.exec(z2[1]) || [])[0]);
+  ok(new RegExp('Off \\([^)]*, 11:07 PM to ' + z2[3] + ', 9:30 AM, your time\\)').test(z2[2]), '... and in the history: ' + (/Off \([^)]*\)/.exec(z2[2]) || [])[0]);
   ok(errs.length === 0, 'no console errors' + (errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''));
   await browser.close(); srv.kill(); await new Promise((r) => srv.once('exit', r)); fs.rmSync(SP, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction night in the browser: ' + pass + ' checks passed, ' + fail + ' failed (' + Math.round((Date.now() - T0) / 1000) + ' s)');

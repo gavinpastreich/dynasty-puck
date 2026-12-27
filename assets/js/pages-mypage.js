@@ -84,7 +84,7 @@
   reg('stakes', { name: 'What this week is worth', ic: '🎯', cat: 'week', ns: [3, 5, 7], n: 5, desc: 'Playoff odds if each team wins or loses this week, the matchups with the most riding on them first.', link: function () { return '#/race'; },
     render: function (box, o) {
       if (early(box)) return;
-      box.innerHTML = '<p class="small muted">Simulating the season…</p>';
+      box.innerHTML = DP.simWait();
       DP.getSim(function (res) { DP.warmOdds(function () {
         if (!alive(box)) return;
         var S = DP.stakes ? DP.stakes(res) : null;
@@ -122,7 +122,7 @@
   reg('odds', { name: 'Playoff odds', ic: '🏆', cat: 'league', ns: [5, 8, 14], n: 8, desc: 'Playoff and title odds from the season simulation.', link: function () { return '#/playoffs'; },
     render: function (box, o) {
       if (early(box)) return;
-      box.innerHTML = '<p class="small muted">Simulating the season…</p>';
+      box.innerHTML = DP.simWait();
       DP.getSim(function (res) {
         if (!alive(box)) return;
         box.innerHTML = list(res.slice().sort(function (a, b) { return b.po - a.po; }).slice(0, o.n || 8).map(function (r) { return li(U.teamChip(r.t, { link: 1 }), '<b>' + DP.poPct(r.po) + '</b> playoffs · ' + DP.poPct(r.champ, 1) + ' title', mine(r.t)); }));
@@ -136,8 +136,8 @@
     render: function (box) {
       var lw = lastPlayed(); if (!lw) { box.innerHTML = '<p class="small muted">After week 1.</p>'; return; }
       box.innerHTML = '<p class="u-mt0 u-mbs small muted">' + U.wk(E0().weeks[lw.n - 1]) + '</p>' + list(DP.weekResults(lw).map(function (g) {
-        var aw = g.sa.W > g.sa.L, bw = g.sb.W > g.sb.L;
-        return li((aw ? '<b>' : '') + U.teamChip(g.a, { link: 1 }) + (aw ? '</b>' : '') + ' <span class="num">' + g.sa.W + '-' + g.sa.L + (g.sa.T ? '-' + g.sa.T : '') + '</span> ' + (bw ? '<b>' : '') + U.teamChip(g.b, { link: 1 }) + (bw ? '</b>' : ''), undefined, (g.a === DP.state.team || g.b === DP.state.team) ? 'mine' : '');
+        var aw = g.sa.W > g.sb.W, bw = g.sb.W > g.sa.W;
+        return li((aw ? '<b>' : '') + U.teamChip(g.a, { link: 1 }) + (aw ? '</b>' : '') + ' <span class="num">' + g.sa.W + '-' + g.sb.W + (g.sa.T ? '-' + g.sa.T : '') + '</span> ' + (bw ? '<b>' : '') + U.teamChip(g.b, { link: 1 }) + (bw ? '</b>' : ''), undefined, (g.a === DP.state.team || g.b === DP.state.team) ? 'mine' : '');
       }));
     } });
   reg('streaks', { name: 'Category streaks', ic: '🧩', cat: 'league', team: 1, ns: [5, 8, 12], n: 6, desc: 'Category win and loss runs still going (3+ weeks). Set "Everyone" for the whole league.', anyTeam: 1, link: function () { return '#/records?view=runs'; },

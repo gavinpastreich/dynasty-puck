@@ -154,7 +154,7 @@ def archive(src, log=print):
 
 
 def check(log=print):
-    """How often a listing was right, by strength and by how long before puck drop it was last seen."""
+    """How often a listing was right, by strength: every listing, and once per club, night and goalie (E.SG_HOLD in engine.js)."""
     d = os.path.join(raw_dir(), "startgoalies")
     gl_dir = os.path.join(raw_dir(), "gamelog")
     rows = []
@@ -176,7 +176,7 @@ def check(log=print):
             if t not in started:
                 continue
             for i, (stamp, name, code, gid) in enumerate(entries):
-                rows.append({"day": day, "t": t, "code": code or "-", "right": gid is not None and str(gid) == started[t],
+                rows.append({"day": day, "t": t, "gid": str(gid), "code": code or "-", "right": gid is not None and str(gid) == started[t],
                              "last": i == len(entries) - 1})
     if not rows:
         log("starting goalies: no filed listings with a game log yet")
@@ -186,7 +186,9 @@ def check(log=print):
         r = [x for x in rows if x["code"] == code]
         if r:
             out[code] = {"n": len(r), "right": sum(x["right"] for x in r)}
-            log(f"  {code}: {out[code]['right']}/{out[code]['n']} right")
+            once = {(x["day"], x["t"], x["gid"]): x["right"] for x in r}
+            out[code].update(once=len(once), once_right=sum(once.values()))
+            log(f"  {code}: {out[code]['right']}/{out[code]['n']} right, once per club and night {out[code]['once_right']}/{out[code]['once']}")
     return out
 
 

@@ -15,6 +15,7 @@
 
   // ------------------------------------------------------------------ whom it is about
   function sel(c) {
+    if (at.v !== c.v.id) { at.v = c.v.id; pick = ''; at.gone = 0; }   // (another auction, a new practice one: its first player has the same number as the last one's)
     var L = AU.byTime(c.v.lots), l = L.filter(function (x) { return x.id === pick; })[0]; if (l) return l;
     // (sold while you looked at him: that stays there a moment, so the next one isn't under your fingers)
     if (pick) { var d = c.v.done.filter(function (x) { return x.id === pick; })[0]; if (!at.gone) at.gone = Date.now(); if (d && Date.now() - at.gone < 5000) { clearTimeout(at.t); at.t = setTimeout(AU.redraw, 5100 - (Date.now() - at.gone)); return { id: pick, pid: d.pid, sold: d }; } pick = ''; }
@@ -60,10 +61,10 @@
     },
     // the bid box: the room's own form, always open. Whoever types in it stays with that player
     c: function (box) {
-      var on = '', d = null; box.addEventListener('input', function () { if (on && h.lotOf(on)) pick = on; });
+      var on = '', d = null, of = ''; box.addEventListener('input', function () { if (on && h.lotOf(on)) pick = on; });
       box.addEventListener('focusin', function (e) { if (e.target.id === 'aur-bma' && on && h.lotOf(on)) pick = on; });
       return function (c) {
-        var L = sel(c); if (!L) { on = ''; d = null; box.innerHTML = ''; h.paint(box, NOBODY(c)); return; }
+        var L = sel(c); if (of !== c.v.id) { of = c.v.id; on = ''; d = null; } if (!L) { on = ''; d = null; box.innerHTML = ''; h.paint(box, NOBODY(c)); return; }
         if (L.off) { on = ''; d = null; h.paint(box, '<h2 class="amy-h2">' + esc(h.pn(L.pid)) + '</h2><p>' + offTxt(L.off) + '</p><p class="controls">' + (L.off.sale ? '' : offBtns(c, L.pid)) + '</p>'); return; }
         if (L.id !== on) { if (L.sold) { on = L.id; d = null; h.paint(box, '<h2 class="amy-h2">' + esc(h.pn(L.pid)) + '</h2><p>' + (L.sold.by === c.me ? '<b class="good">You won him</b>' : 'Sold to ' + h.chip(L.sold.by)) + ' for ' + fm(L.sold.bid) + '.</p>'); return; } on = L.id; d = AU.bidBox(box, on); } else if (d) d();
         if (aim) { var i = aim === on && U.qs('#aur-bma', box); aim = ''; if (i && i.offsetParent) i.focus({ preventScroll: true }); }

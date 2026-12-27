@@ -109,13 +109,17 @@ after)
   say_now docs/AUCTION_FOR_THE_COMMISSIONER.md "on the published test site" "on the published site"
   say_now tools/guide/shoot_commissioner.js "the published test site" "the published site"
   say_now tools/guide/shoot_commissioner.js "SUB = '/dynasty-puck/staging/'" "SUB = '/dynasty-puck/'"
+  # (the draft room's paper: build it again afterwards, docs/GO_LIVE.md)
+  say_now tools/guide/shoot_draft.js "SUB = '/dynasty-puck/staging/'" "SUB = '/dynasty-puck/'"
+  say_now tools/guide/draft_commissioner.html " computer teams on the test site, without" " computer teams, without"
+  say_now docs/README.md " Four pages | Any time. It opens the test version |" " Four pages | Any time |"
   say_now docs/2026-12-24-new-decisions/README.md "Staging is here: " "The site: "
   say_now docs/COMMISSIONER.md "Every push of code, on the preview" "Every push of code, live or on the preview"
   say_now docs/COMMISSIONER.md " They start on the day the new version goes live." ""
   say_now docs/README.md "| The day the new site goes live | [GO_LIVE.md](GO_LIVE.md): one sentence to Claude, the rest is the steps behind it |" "| The new site's first days, and the way back to the old one | [GO_LIVE.md](GO_LIVE.md). What changed: [STAGING_REVIEW.md](STAGING_REVIEW.md) (pages kept, joined and dropped), [BEFORE_AND_AFTER.pdf](BEFORE_AND_AFTER.pdf) (old and new side by side), [MODEL_CHANGES.pdf](MODEL_CHANGES.pdf) (the eight changes to the models, [as text](MODEL_CHANGES.md) too) |"
   [ ! -f docs/README.md ] || sed -i '/^| Does the new site go live? |/d; /^| Eight changes to the models |/d' docs/README.md
   # the papers for the owner: what was "on staging" is on the site. Lines with the owner's own notes stay as they are
-  git ls-files 'docs/2026-12-24-*.md' 'docs/2026-12-25-*.md' docs/STAGING_REVIEW.md | while read -r f; do sed -i -E '/Your notes:/! {
+  git ls-files 'docs/2026-12-24-*.md' 'docs/2026-12-25-*.md' 'docs/2026-12-26-new*.md' docs/STAGING_REVIEW.md | while read -r f; do sed -i -E '/Your notes:/! {
     s/It goes live on Saturday, December 26, at 8 AM Eastern \(your word of December 25, evening\)\. You don.t have to do anything for that\./It went live on Saturday, December 26, 2026./
     s/ are on staging and go live together with the new site\./ went live with the new site./; s/It.s on staging and comes with the new site\./It came with the new site./
     s/Everybody on staging sees/Everybody sees/; s/the site on staging/the site/; s/(two|Two) things are left, both on staging:/\1 things are left to look at, both on the site now:/; s/, on staging\b/, on the site/g; s/\bon staging\b/on the site/g; s/\bOn staging\b/On the site/g }' "$f"; done

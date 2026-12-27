@@ -91,7 +91,7 @@
   M.noneText = function (L) {
     return !L.none.length ? '' : '<p class="small muted cu-none">Keep down: ' + and(L.none.map(function (r) { return ui.plink(r.p) + ' (' + r.g.cgp + ' of ' + r.g.thr + ' NHL games, should graduate about ' + U.date(r.g.date) + ')'; })) + '. No best lineup still to come has ' + (L.none.length > 1 ? 'them' : 'him') + '.</p>';
   };
-  M.html = function (t) { return '<div class="u-mb card" id="callup"><h2>Call him up or keep him down?</h2><div class="hint">' + (t === DP.state.team ? 'Your' : esc(U.teamName(t)) + '\'s') + ' minor leaguers who would start for ' + (t === DP.state.team ? 'you' : 'this team') + ' in the weeks left, and the ones about to graduate.</div><div class="cu-out"><p class="muted small">Checking each of them…</p></div></div>'; };
+  M.html = function (t) { return '<div class="u-mb card" id="callup"><h2>Call him up or keep him down?</h2><div class="hint">' + (t === DP.state.team ? 'Your' : esc(U.poss(U.teamName(t)))) + ' minor leaguers who would start for ' + (t === DP.state.team ? 'you' : 'this team') + ' in the weeks left, and the ones about to graduate.</div><div class="cu-out"><p class="muted small">Checking each of them…</p></div></div>'; };
   M.run = function (card, t) {
     var L = M.list(t), box = card && U.qs('.cu-out', card), own = t === DP.state.team; if (!box) return;
     if (!L) { box.innerHTML = '<p class="small muted">The last lineups of the season are locked, so there is nobody left to call up.</p>'; return; }

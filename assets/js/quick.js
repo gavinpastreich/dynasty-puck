@@ -40,7 +40,7 @@
     // (put together below as the classic card; card-looks.js and card-parts.js have the other looks)
     var C = { grab: '<div class="qv-grab" aria-hidden="true"></div>' }, h;
     C.head = '<div class="phead">' + DP.headshot(p, 56) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.t || 'No NHL team') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.age ? ' · Age ' + U.fmt(U.ageNow(p), 1) : '') + '</div></div></div>';
-    C.own = '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(ui.ct(p)) + (!p.gm ? '' : thru(p) ? ' <a href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.m(p.sal26) + '</b>' + thru(p) + '</a>' : ' <b>' + U.m(p.sal26) + '</b>') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
+    C.own = '<div class="qv-c">' + (p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' : p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ') + ui.pill(ui.ct(p)) + (!p.gm ? '' : thru(p) ? ' <a href="' + U.hash('player', p.id, { at: 'pc-cy' }) + '" title="What he costs each season"><b>' + U.sal(p.sal26) + '</b>' + thru(p) + '</a>' : ' <b>' + U.sal(p.sal26) + '</b>') + (DP.fsTag && p.gm ? ' ' + DP.fsTag(p) : '') + '</div>';
     C.inj = DP.injLine(p);
     C.tiles = '<div class="stats">' + DP.statTile('Dynasty value', U.fmt(p.DV, 1), DP.dvRankText(p) || DP.dvAfter(p) || 'over 7 seasons') +
       (p.r ? DP.statTile('Season value (WAR)', U.fmt(p.WAR, 1), U.ord(p.posRank) + ' among ' + DP.slotText(p)) : g ? DP.statTile('Career NHL games', (p.cgp || 0) + ' / ' + g.thr, g.status === 'graduated' ? 'already graduated' : 'graduation limit') : DP.statTile('Season value (WAR)', '–', 'no ' + DP.sy(0) + ' NHL projection')) + '</div>';
@@ -56,7 +56,7 @@
     C.season = h; C.form = DP.formLine ? DP.formLine(p) : ''; C.games = DP.nextGames ? DP.nextGames(p) : '';
     C.btns = '<div class="qv-b"><a class="btn primary" href="' + page + '">Full page</a><button type="button" class="btn" data-cmp="' + esc(p.id) + '">＋ Compare</button>' + (DP.watch ? DP.watch.btn(key).replace('btn sm star', 'btn star') : '') +
       DP.tradeBtn(p) + '</div>';
-    C.notes = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
+    C.notes = (DP.notes ? DP.notes.box(p) : '') + '<div class="controls u-mts u-mb0">' + DP.chat.btn('player', p.id) + (DP.picBtn ? DP.picBtn(p, 'Save as a picture') : '') + (DP.tryLu ? DP.tryLu.link(p) : '') + '</div>';
     C.set = '<details class="fine qv-set"><summary>Another look for this card</summary>' + DP.quickSettingsHtml(p) + '</details>'; C.foot = C.notes + C.set;
     return [C, S];
   };

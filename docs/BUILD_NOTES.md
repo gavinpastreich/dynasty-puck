@@ -348,7 +348,7 @@ games is still to start and publishes the day's history in the live file as `liv
 has started (the page flips everything to Confirmed after the fact). Names are matched to NHL ids through the published
 player list (full name, then team + last name).
 
-How it is used: only a **confirmed** listing changes the live odds (`E.gamesFrom`, `sgStart`). The confirmed goalie
+**Changed on 2026-12-26: "Likely" and unlabelled listings count too, see the end of this part.** How it was used until then: only a **confirmed** listing changes the live odds (`E.gamesFrom`, `sgStart`). The confirmed goalie
 gets a sure start for tonight's game (or the share left of a game in progress), and his team's other goalies get none.
 That moves the goalie categories, the goalie GP distribution and the goalie minimum watch. A goalie on the injury list
 who is confirmed to start counts as back. "Likely" and unlisted goalies keep the model's share of starts (`p.avail`).
@@ -376,6 +376,19 @@ strength at 16:41 and 18:59 UTC before switching to the goalie who started, and 
 at 16:41. Each team's last listing before its game was right (24 Confirmed, 2 unlabelled). One night is far too few to
 give Likely its own probability, so the rule stays the same: only Confirmed moves the odds. Rerun the check once a few
 weeks are filed.
+
+**Second check (2026-12-26, nine nights: December 12 to 22), and change 11 of [MODEL_CHANGES.md](MODEL_CHANGES.md).** One entry per club, night and goalie, whatever hour it stood there before the game:
+
+| Listing | Right | He had started under 4 of the club's last 10 | 4 to 6 | 7 or more |
+|---|---|---|---|---|
+| Confirmed | 144 of 144 | 37 of 37 | 64 of 64 | 43 of 43 |
+| Likely | 47 of 48 | 12 of 12 | 27 of 28 | 8 of 8 |
+| None | 101 of 141 | 24 of 29 | 45 of 69 | 32 of 43 |
+
+So the listing says all there is, and the goalie's usual share adds nothing to it. The one Likely that fell: Stolarz on December 22, on the second of two nights in a row, listed the evening before.
+`E.SG_HOLD = { L: 0.95, '': 0.7 }` in engine.js: his chance to start tonight. The club's other goalies share the rest by their usual shares (`sgOther`; those shares don't add up to 1 by themselves: Seattle's three come to 1.34).
+A goalie on the injury list who is listed but not confirmed keeps the chance that he is back. Left out one night at a time, over all goalies a club had used in its last ten games: squared miss 0.246 → 0.019 (Likely), 0.263 → 0.184 (none).
+Night by night the listings aren't independent (one site, one habit), and nine nights are few: ask again in February with `python tools/research/starting_goalies.py --check`, which now counts this way too.
 
 ## Official weekly scores from the Fantrax standings (2026-12-12)
 
@@ -1932,6 +1945,7 @@ Market Check is put away).**
 ## Future seasons: this season's missed games carry over only in part (2026-12-12)
 
 **Replaced for skaters on 2026-12-24: see "Later seasons: one missed game is one missed game".** Goalies, and what is left of this season, still go by what follows.
+**Added to on 2026-12-25: see "Under 20 games this season: the later seasons (2026-12-25)".**
 **Added to on 2026-12-12: see "Future seasons: the age curve scales part of the production".** What the last lines leave open is done there.
 
 - `E.projectYears` and `scenarioWar` (dynasty values, the low/high range, next season's WAR for the Offseason Planner,
@@ -2050,6 +2064,9 @@ Market Check is put away).**
   (too high for those in under half the games: 0.60 against 0.46 played); no weight at all for the last weeks (level on the value, 1.2% worse on the games, some 8% worse for players back from an injury).
 
 ## Goalie aging, backtested (2026-12-12)
+
+**Added to on 2026-12-25: see "Goalies come back to the pack (2026-12-25)".** The factor c_k below was fitted here and never carried into the engine.
+
 - `tools/research/goalie_aging.js`: the NHL stats goalie summary + bios reports for 2005-06 to 2025-26 (cached by
   nhl_api.py; the bios for 2005-2021 fetched for this). Each goalie season valued with E.warOf against that season's
   replacement (goalies ranked 29-42 by value against the league average; counts scaled to 82-game seasons). Established
@@ -3451,7 +3468,7 @@ the look: `python3 tools/guide/build_guide.py` (about two minutes; `--work DIR -
   To see this in a test, the certificate must be trusted (`--ignore-certificate-errors-spki-list`): with `ignoreHTTPSErrors` Chromium keeps no cache at all.
 - **The watchlist's "Since starred"** compares two nights of the Radar's history (both in today's formulas), not the number stored with the star: the old
   site's formulas gave other values, and a prospect starred that day read "+10.6".
-- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing. Not `aur_link`: the
+- **Settings made on the preview** (`dps_`) are copied to `dp_` once per device (`dp_previewIn`), only where the live site has nothing. Not `aur_link` or `dr_link`: the
   preview has the auction room in its menu, so having been in it there isn't having been sent a link (`DP.auctionQuiet`).
 - **A page of the site before December 26, 2026 that was left open** asks nobody whether there is a newer version (`lookNewer()` is only in the new one): all 71 pages go on working
   on the new site's data files until it is opened again. A reload gives the new site at once, a new tab after GitHub's ten minutes. Playwright's `route()` turns the browser's cache
@@ -3684,6 +3701,9 @@ Tests (run before pushing; the browser ones need Playwright via PW_PATH):
 - `node tools/test/speed_check.js`: a budget for every page (tools/test/speed_budget.json) of elements, layouts, work, longest
   freeze and jumps, counted so that a busy machine gives the same answer. After a change that is meant to cost something:
   `--write`. `--all` prints the numbers, `DP_ROOT=path` measures another copy (the live site's checkout, say).
+  Kilobytes of the site opened fresh (since 2026-12-25): what a visit fetches. The checkout loads the parts that come with a page of theirs (auction, rooms, draft room, about: 1.6 MB) as plain scripts too; those no longer count.
+  Dashboard 5,809 KB, Team Hub 6,454 KB (6,302 and 6,949 the old way). The draft room, badges and card pictures cost 86 KB of it: badge.js 21 (the Dashboard draws badges), app.css 21 (17 the draft room's rules),
+  card-picture.js and pages-colors.js 30 (in `rest`, after the first page), the shared files 14.
 - `node tools/test/check_monkey.js --hq [--steps 2000] [--seed 4] [--width 390|1360|both]`: monkey test; random
   clicks, typing, options and dialogs in long sequences over every page, with the steps that led to any script error
   and any page wider than the screen. Without `--hq` it runs the staging app's pages. 2026-12-13: 2,000 steps at each
@@ -4384,7 +4404,7 @@ across pages; these were the problems and what changed:
   at what dropping him would cost, so an overpaid player's dynasty value is about minus his dead cap: the lowest on the
   team). `E.dropCost(p)` = dynasty value + the dead cap a drop leaves in each season, in wins at that season's price,
   discounted like the dynasty value; for those goalies it comes to about 0, so ties are common. Drops are ordered by
-  `E.dropKey`: drop cost in half-win steps, then total dead cap, then how often he starts, then dynasty value.
+  `E.dropKey`: drop cost (since 2026-12-25 with `E.dropUp`, see the end) in half-win steps, then total dead cap, then how often he starts, then dynasty value.
 - **The Trade Finder's cap check ignored injured players' return** while the Team Hub's sell list counted it, so the two
   disagreed on whether a buyer had room. Both now use the space once the IR players the projection brings back this
   season return; the badge says when a deal fits today but not then.
@@ -5632,6 +5652,13 @@ look for everybody who never chose one**, for a day (since December 25: `hat`, b
   All tabs lie in one grid cell, those not in front `visibility: hidden`: the card is as high as its highest tab and nothing moves. `DP.fillCard` fixes that height before it fills in what came late. Two other versions were built and looked at first: the centered picture of "My own card" above the same tabs
   (90 px higher: three bars in sight on a phone instead of seven), and everything on one page, in two columns on a laptop (twice a phone's height, and on a laptop the panel covered the list it was opened from).
 - `.co-str`, its top, must stay a plain block: the panel's ✕ is a float, and a flex or grid box beside a float gets narrower. The last name's size comes from its own width (`--n`, measured with a canvas) and the room beside the picture (`cqw`), so no name breaks and none is smaller than it has to be.
+- **"Save as a picture"** (`assets/js/card-picture.js`, beside "Copy for the chat" on every look): Hat trick as an image, preview and buttons by `DP.shareCard` (`spec.draw`). It asks the pieces of `DP.CARD_PARTS` for their HTML and draws what they say, so it makes
+  no number of its own: change a piece's markup and its reader there has to follow (`tools/test/card_picture_check.js` fails then). It follows dark, light and the color schemes.
+  - **No photo on it, only his initials.** assets.nhle.com sends no `Access-Control-Allow-Origin` (looked at on December 25, 2026, with curl and in Chromium): with `crossorigin` the picture doesn't load, without it the canvas can't be saved any more (`SecurityError`).
+    The ways around that, a proxy or keeping the photos ourselves, are out: they aren't ours.
+  - No jersey number either: the data has none (`pbp_cor.py` only sees them while it counts a game).
+  - `DP.canDraw()`: a browser that blocks canvases, or hands out noise instead of what was drawn, has no such button.
+  - "Copy for the chat" was compared with the card for every owned player: it left out the season of one without NHL games, and what a negative dynasty value means. Both are in it now, and the same check compares them.
 
 ## The auction room on a computer: a draft room (2026-12-24, staging)
 
@@ -5862,7 +5889,7 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
   spare height with flex, not `fr`: one name on two lines made every row as high as itself.
 
 ### One player, big, and the bell on one player (Dec 25, 2026)
-- `assets/js/auction-big.js` (`DP.bigOne`): who stands there (`aur_big` on the device: closes next, newest, one player) and the bell, for the builder and the room. `sel(c)` in both rooms can now give a player without a lot (`off`): the bid box and "Bids on him" say so and never fall back to somebody else.
+- `assets/js/auction-big.js` (`DP.bigOne`): who stands there (`aur_one` on the device, `aur_big` until December 26: closes next, newest, one player) and the bell, for the builder and the room. `sel(c)` in both rooms can now give a player without a lot (`off`): the bid box and "Bids on him" say so and never fall back to somebody else.
 - The server keeps the bell in the same `alerts.json` (`tell: {pid: {up, out, hour}}`) and asks `goes(t, kind, it)` wherever it asked `kindsOf(t)[kind]` before. So there is one list of alerts, with the same rules for doubles, quiet hours and what is no longer true; every alert about a player carries his `pid` for it.
 - The star a bell sets goes with the bell (`s` on the entry), one somebody set by hand stays; a star taken off takes the bell along.
 - `tools/auction_invite.py` reads the weekly email's list with `read_list(imap, look=True)`: reading it the usual way marks new sign-ups as seen, and their welcome email would never go out. `already_emailed()` doesn't count a message that begins with "[Test]" any more.
@@ -5890,7 +5917,7 @@ Read on Dec 26, 27, 28, New Year's Day, the days around the World Juniors final 
 A check in `CHECKS` (`tools/nightly_health.py`) that fails for 72 hours is an email to the owner, so it has to hold on every day of the week and on the day of a switch. Found by running the refresh with the clock on December 26, 27 and 28:
 - Take tags out with `/<(?=[a-z/!])[^>]*>/gi`: "<1% chance" is text, and `/<[^>]+>/g` eats the sentence up to the next tag.
 - On a Monday before the lock the next week's lineups are the ones to set (`DP.weekLu`), not `E.baseline`.
-- Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). The Weekly would then say "won 5-6-4" of one of them.
+- Two teams short of the goalie minimum both lose GAA and SV%, so both can have lost a week (none of the first 84 matchups). A week's result is read with `E.seat(g, t)`, never from `g.sa.L`: see "Ten small wishes" below.
 - A projection update dated tonight, or 7 or 30 days ago, takes that window's reasons on What moved with it (`tools/model_breaks.js`).
 - `go_live.sh prepare` stops when a document changed on both branches. After the merge by hand it goes on from there; it used to refuse that commit.
 - In a script, never let a loop that changes the index read straight from `git diff` (`git diff ... | while read f; do git checkout ...`): `git diff` may hold the index until it has
@@ -5922,6 +5949,40 @@ whether something is cut off; only a look says whether a page is right. "Site ch
 - `AU.LAYOUTS.league` (pages-auctiondraft.js) is `mine` with another tree. `layoutKey`: the address, then this device's pick, then the league's room, then the draft room. The code of "Build your room" is fetched before the first drawing only where it is needed (`ownRoom` in app.js): not when the setting is empty, not on a phone, not for who picked the draft room (`parts_check.js` counts it).
 - The checks open the draft room whatever is set: `ask_kit.js` takes `auctionLayout` out of the data as it arrives. A check of the league's room puts it back after the data (`auction_ownroom_browser_check.js`).
 
+### The draft room (Dec 25, 2026)
+
+- `#/draft-room` (`pages-draftroom.js`) runs `draft-core.js` (`window.DPD`): in the browser for practice, on `tools/auction-server/server.js --room draft` for the league. What it does and what is open: docs/wip/DRAFT_ROOM.md.
+- It is quiet like the auction room: `draftRoom` in config/league.json ("link" or "menu", `DP.meta.draftRoom`; missing = "link"), read by `DP.draftQuiet()` in util.js. While that says yes it is in no menu, search, news or page (Draft day's link too: `roomLine`). Opening `#/draft-room` sets `dr_link` on the device, and from then on that device has it. A news entry about it has to link to `draft-room` as its page, or it isn't held back. Checked by `ONLY=4 node tools/test/draftroom_check.js`. The first visit opens the
+  site anew once (the menu has to change), as with the auction room: a check that goes from page to page needs `dp_dr_link` on its device beside `dp_aur_link` (page_kit.js and day_kit.js set both).
+- Its three scripts are a part of the bundle of their own (`draftroom` in index.html). `DP.draftRoom`, `DP.draftBell` and `window.DPD` exist only once it is there: other pages go through `DP.waitParts(['draftroom'], ...)`. A device that is signed in to a draft gets it four seconds after the start of the site, for "it is your turn" on every page.
+- The players' countries are written out in the list (`LAND`): the class has "Sweden", the NHL's lists "SWE". Players drafted this June whom Fantrax doesn't have yet (ids `n<NHL id>`) have no player page: their link goes to the Prospect Radar's report.
+- `draft-core.js` has the functions the server calls on `auction-core.js`, under the same names (`create`, `apply`, `tick`, `view`, `logAfter`, `leave`, ...): a new call in server.js needs both. `lots`, `done` and `maxes` in a draft's state are empty and only there for the server. `A.say` turns the server's sentences ("auction") into the draft's.
+- A server folder knows its room: one with an auction in it isn't opened with `--room draft`, nor the other way round.
+- Players are ordered by where they go in the NHL draft (`A.slot`), public numbers only: a Tankathon rank next to the same pick of the last draft. No model value is sent to the room or shown in it (the pool keeps a fixed list of facts, `check_draft_core.js`).
+- Messages: `alerts.js` sends for both rooms. `draft-alerts.js` is its `kit` for a draft (which kinds there are, what each says, what still counts after a quiet night); without a kit every line runs as the auction's always did. One key per pick, so "still your turn" replaces "your turn" on the phone.
+- The commissioner's own alerts (a team has been up for a day) are the record `'*'` in alerts.json, beside the teams' and only in a draft: `whose()` in server.js picks it for a sign-in without a team, or with `cm` in the request for one that is both. One browser has one push address for both records: subscribing under one leaves the other alone when it is the same sign-in, and `web.also` tells the page not to unsubscribe the browser when only one of them is switched off.
+- How long a team has been up is `DPD.waited(S, at)`, never `at - S.turn.at`: a resume moves `turn.at` (the second message counts from there), `turn.from` and `turn.off` keep the real start and the time that doesn't count.
+- The page's push subscription is registered under `assets/drpush/`, the auction's under `assets/aupush/`: one device can have both.
+- `--passwords-from <folder>` reads the hashes in an auction's `access.json` at setup (`otherKeys()` in server.js). They are copied, never followed.
+- An outage: with a clock running the server pauses (`cm.pause` with `back`), without one it only says so (`cm.away`; `S.away` until the turn changes).
+- On a phone the notes about the draft itself (no connection, paused, away) stay with the sticky top line, on a computer they have a line of their own (`stateHtml`). Nothing is drawn in the half second after a tap wakes the sound: a line that vanished there moved the page under the finger.
+- Draft day's "Take over the picks" (`fromRoom` in pages-draftday.js) marks the board `rm: 1`, so the line above it says where it came from.
+- Tests: `node tools/test/check_draft_core.js` (rules, 200 random drafts, two moves at once), `check_draft_server.js` (14 teams, a crash in the middle, the auction's passwords, an outage), `check_draft_alerts.js` (what is sent, to the stand-ins), `draftroom_check.js` (Playwright: a practice draft on a laptop and a phone, then a real server with three browsers and a TV), `draft_drill.js` (Playwright, about 3 min: 15 browsers draft all 3 rounds while two phones lose their line and the commissioner changes things). `check_draft_random.js`, `check_draft_days.js`, `check_draft_deploy.js`, `draft_network_check.js` and `draft_mischief_check.js`: the table in docs/wip/DRAFT_ROOM.md.
+- The rules are written down three times on purpose: docs/wip/DRAFT_ROOM.md "The rules, exactly", `tools/test/draft_books.js` (from the document) and `draft-core.js`. `check_draft_random.js` holds the last two against each other: a rule changed in one only is a failure with a seed.
+- The server keeps a move under a key made of the sign-in and the move's id (`moveKey()`), never under the id itself: a check that looks one up in `records.jsonl` has to make the same key (`keyOf()` in draft_network_check.js).
+- `ui.closeModal()` leaves the closed dialog's words in the page: a check has to ask whether a button can be seen, not whether it is there.
+
+### Teams' own badges (Dec 25, 2026)
+- `assets/js/badge.js` (`window.BADGE`, also for node): 8 shapes, 8 patterns, two colors, one to three letters or one of 16 drawings, all drawn for this site: nothing close to a club's or a company's logo goes in there. One code says it all,
+  `shield-stripe-0b2a5c-f2b632-crown`, in config/league.json (`teams[].badge`), in a manager's answer and in a link (`#/team-colors/SPG?badge=...`). `BADGE.read` is strict: anything else is null and the team keeps its square.
+- `U.teamBadge` draws it (`U.badgeOf`); the share pictures paint the same paths (`BADGE.paint`). Under about 30 px (every size but `lg` and `xl`) a pattern the letters can't be read on is left out, and the second color goes around the edge.
+  The letters are paths, not a font. Patterns are cut to the shape by arithmetic, so no drawing needs an id or a clipPath.
+- A drawn badge keeps the team's letters underneath, unseen (`.tbadge.drawn > i`), so it takes the room the square took and stands on the same line. Don't take them out: the rows move.
+- A new shape, pattern or drawing also goes into the lists in `tools/league_notes.py`; `check_badge.js` compares them. A name of four letters or more is a drawing, three or fewer are letters. Never rename one that is in the settings file.
+- "Use it on my device" is `dp_mybadge` (`U.tryBadge`): that team's badge on that device until the settings have another one for the team than they had then.
+- One of the badge's two colors is always the team's color (`teams[].color`, charts and bars). `DP.sortColors` changes it in the badge when a team gets its backup color.
+- An auction shows a team's badge only while the team has the color it had when the auction was set up (`U.roomBadge`).
+- Tests: `check_badge.js` (code, drawing, contrast, nothing changed without one), `badge_check.js` (the page, and nine others with fourteen badges), `teamcolor_check.js`.
 ### What the message to the league promises (Dec 25, 2026)
 `node tools/test/yours_check.js first` holds the site to it. Two pages that change nothing on the site (`ASIDE` in jump.js: the team colors survey, the style guide) come last in the search unless their whole name is typed.
 The color-blind before and after takes your team's average week only when it has a good and a bad number in it, else the first team's that has both (`both()` in pages-yours.js; the text names the team).
@@ -5946,18 +6007,98 @@ other contract calls than the defaults, or with a lower cap.
 - A player who is dropped keeps his old contract type in the data (`p.ct`, 13 players tonight), which the projections of a next deal use. A page that names a contract asks `ui.ct(p)`: "FA" for anybody without a team. His value history stops on the night he left (`null` from there on), so a "now" beside it is `p.DV`.
 - `p.cgps` with no `p.cgp`: his NHL page was never read (13 free agents, all with NHL games behind them). Show a dash, not 0.
 - MoneyPuck's `d` and `gsax` (`DP.mpRows()`) are taken from the expected goals as shown, with one decimal, so the two numbers and their difference agree on every page.
+
+## The order to drop in counts what he may still become (2026-12-25)
+mcianfrani's list had Denton Mateychuk (22, $3.8M for three seasons, $5.7M of dead cap) before Tye Kartye (no dead cap). `E.dropCost` = dynasty value + dead cap, and a bad contract's value stops at its dead cap (he
+can always be dropped later), so for all of them it is about 0 whoever they are: the chance that he turns out well was nowhere. An average over the paths is worth more than the path of the average.
+- `E.dropUp(p, y)`: his value over the floor, expected and ceiling paths of `E.dvRange` at 0.3, 0.4 and 0.3 (the usual weights for a 10th, 50th and 90th percentile) less the expected path alone, never below 0.
+  `E.dropKey` puts it on top of the drop cost before the steps of 0.5; less dead cap, fewer starts and less dynasty value follow as before. Mateychuk 0.2 + 1.4, Kartye 0.9 + 0.
+- Only the order: `E.dropCost` and the "dynasty value lost" on the pages are what they were. Make Room says "more if he still turns out well" from 0.5 on.
+- It is 0 for anybody whose contract ends this season, and for the old: Sergei Bobrovsky (37, $19.2M of dead cap) stays near the top, because keeping him costs twice that.
+
+## "Probably not for sale" stays at under 25 (2026-12-25)
+Asked when Matt Boldy (25, worth 17.3) stood in ideas for two veterans: should `DP.HOLD_AGE` fade (full until 24, gone by 27), or go by age and value? Not by this league's own trades (`node tools/research/hold_age.js`):
+- Players worth 3 or more and signed past the season, traded in the 29 trades on file: up to 23, 6 of 73; 24, 2 of 11; **25, 4 of 9** (LaCombe, K'Andre Miller, Cozens, Broberg); 26-27, 2 of 15; 28 and up, 6 of 47.
+- Log score of a rule against none, each player tried on the others: under 24 +0.3, under 25 -0.1, under 27 -0.9, the fade -0.3, by age and value -0.5; by the league's own prices 3.2, 1.4, 0.6, 1.4, 1.1.
+  Under about 2 it is luck, so nothing beats "under 25", and under 24 would only offer more of them.
+- The return: a signed player under 28 went for mostly players of 30 and up in 1 of 10 real trades (Laferriere, by today's values); in the ideas 3 of 15. Too few to tell apart.
+- The fade would swap 6 of the 70 first ideas (five a team) and leave Boldy's in: his team contends, where the line is 10, and 17.3 fades to 7.4. A flat line at 27 swaps 9, his three among them, against what the league does.
+
+- Last season's games are read from `p.s25`, not `p.h`: the published site sends the season lines after its first page (tools/bundle_site.py), and values that wait for them jump. `moredata_check.js` found that.
+
+## Goalies come back to the pack (2026-12-25)
+A manager asked why Jesper Wallstedt (23, $0, 20 wins in 32 games) was the 5th most valuable asset of the league, above Cale Makar.
+- `node tools/research/goalie_keep.js`: 21 NHL seasons, 339 goalies; the value the site would have given at the end of a season (the build's own mix of preseason and season) against what the goalie
+  gave 1 to 6 seasons later (0 if he left the NHL). `goalie_aging.js` had fitted a factor per horizon before comparing curves, so it never saw that the level was too high.
+| Goalies with 20+ games | +1 | +2 | +3 | +4 | +6 |
+| --- | --- | --- | --- | --- | --- |
+| Worth 4+ now (268): real | 5.1 | 4.4 | 3.7 | 3.0 | 1.9 |
+| ... the age curve alone, until now | 6.7 | 6.3 | 5.8 | 5.0 | 3.6 |
+| ... with `E.G_KEEP` | 4.6 | 4.3 | 4.0 | 3.5 | 2.5 |
+| 22-25, first season of 4+ (24): real | 3.8 | 5.8 | 4.9 | 4.9 | 3.0 |
+| ... until now / with `E.G_KEEP` | 6.7 / 4.8 | 7.2 / 5.2 | 7.5 / 5.4 | 8.0 / 5.7 | 8.2 / 5.7 |
+| Under a replacement (381): real | 1.0 | 1.0 | 1.1 | 1.1 | 0.7 |
+| ... until now / with `E.G_KEEP` | 0 / 0.9 | 0 / 0.8 | 0 / 0.8 | 0 / 0.7 | 0 / 0.6 |
+- The rule: a goalie's later seasons start from 3 + 0.45 x (his WAR now - 3) (`E.G_KEEP`, in `E.ageWar`), then the age ratio as before. Squared error 11.12 -> 8.94 (x 0.80, 0.76 to 0.85 over goalies);
+  fitted before 2015 and scored after 10.73 -> 8.78, back 11.68 -> 9.71, odd and even years the same. Looked at from the middle of a season (`--mid`, game logs of four seasons, 188 looks): x 0.79 (0.70 to 0.88).
+- All goalies, not only the young ones: 26-28 and 29-31 were as far off (4+ now: real 6.1 and 5.0 next season, the curve said 7.2 and 7.0). A plain cut (x 0.7) gets 58% of the gain: it leaves the backups at nothing.
+- The spread (`E.RANGE`) stays. Around the old values 27% of the goalies worth 4+ ended under their floor and 2% over their ceiling, now 14% and 14% (72% inside; all goalies 83%, 80% wanted).
+- It agrees with money, too: the 2026 auction's goalie prices are $0.89M off the price line on average, $1.03M before (8 signings), and the league's own trades fit a little better (`E.fitLeagueLens` error 2.29 -> 2.21).
+- Not changed: this season (WAR, rankings, odds), a goalie prospect's value if he makes it (`E.gPeak` is an average already), skaters (level without a pull in `age_war.py`).
+- Effect on December 25: 22 owned goalies move, 13 by more than 2. Wallstedt 38.2 -> 23.3 (5th -> 18th), Oettinger 17.0 -> 6.1, Hellebuyck -3.3 -> -7.7, Ullmark 7.6 -> 3.3; up Commesso 3.1 -> 7.1, Murashov 2.5 -> 6.3.
+- `share: 1` leaves it out. E.PROSPECT_MODEL 14 (goalie prospects already in the NHL move): `check_radar.js` fails until the histories are scored again (tools/rescore_staging.sh).
+
+## Under 20 games this season: the later seasons (2026-12-25)
+`E.projectYears` gave a veteran projected for under 20 games 0.0 WAR in every later season (Igor Shesterkin: 5 games, out for the season). 0.0 stood for "no forecast", but every sum took it for "worthless".
+- What such players gave (`python tools/research/short_season.py`: skaters with half the games in one season and 1 to 19 in the next, 2017-18 to 2024-25; `node tools/research/goalie_keep.js --short`):
+| Age | Skaters | Gone the season after | Real value, one and two seasons later | The normal path said | Goalies: real | The normal path said |
+| --- | --- | --- | --- | --- | --- | --- |
+| Under 26 | 82 | 27% | 0.39, 0.54 | 0.24, 0.27 | (9) 0.69, 1.23 | 1.32, 1.43 |
+| 26-27 | 44 | 41% | 0.05, 0.18 | 0.18, 0.18 | (11) 0.58, 1.12 | 1.22, 1.22 |
+| 28-30 | 50 | 38% | 0.15, 0.26 | 0.38, 0.35 | (32) 0.90, 0.55 | 1.62, 1.65 |
+| 31-33 | 36 | 47% | 0.10, 0.07 | 0.23, 0.15 | (15) 0.09, 0.34 | 1.11, 0.90 |
+| 34 and up | 24 | 88% | 0.12, 0.00 | 0.47, 0.31 | (18) 0.00, 0.00 | 1.00, 0.61 |
+- The rule (`E.SHORT`, `E.nhlPath`): a regular of last season (41 games, goalies 25) keeps his normal later path up to 26 (age on January 1), then a fifth less of it with every year, nothing from 31 on. Squared error over six
+  seasons, skaters: nothing 1.87, the whole path 1.59, the rule 1.44 (x 0.77 of nothing's, 0.59 to 1.00 over players; x 0.90 of the whole path's, 0.77 to 0.96); goalies 2.28, 2.28, 1.72. A handful of players (Werenski
+  2022-23, Lehtonen, Price) make most of the difference to nothing, hence the wide range. How the ages were picked, and what stood here first: "Changes 9 and 10 looked at by a second tester" at the end.
+- Old seasons have no injury lists: the retired and the ones nobody wanted are in these numbers. For somebody hurt and under contract the rule is a little low if anything.
+- Left as it was: one with 0 projected games (no rates to go by: `p.r` is null; nobody owned today).
+- **No jump at 20 games** (`E.SHORT.join`): with a hard edge one more projected game moved a value by up to 13.7 (298 owned players set to 19.9 and 20.1 games; 101 of them by more than 1). Three causes, all in
+  `E.nhlPath`: the share of the path, a goalie's games (his normal season under 20, less what he missed above) and this season (0 under 20). Now all three grow from 10 to 20 games, for everybody, also without a full
+  season before; the largest step from 19.9 to 20.1 games is 0.4. Error against the hard edge: skaters x 1.00 (236 regulars) and x 0.99 (727 others), goalies 1.723 -> 1.716 (85) and 3.770 -> 3.631 (542) (`short_season.py --few`, `goalie_keep.js --short`).
+  A fourth: a regular under 25 with under 20 games was handed back to the prospect model (Will Smith 10.0 with 19 games, -3.7 with 21). Not any more while he has his whole NHL path (`stillProspect`). Nobody owned moves today.
+- `value26` (the auction's price line) takes such a player's normal season too, as its comment always said.
+- Effect on December 25: no owned player's value moves by more than 0.02. Shesterkin is 31.0 on January 1, so his later seasons stay at 0.0 (goalies of 31 to 33 gave 0.4 in all six; at $12.2M he is at the dead cap of dropping him,
+  -9.2, either way). It counts for the next one to be hurt: with 12 games this season Matt Boldy would have gone from 17.3 to -8.0, now to 5.2; Quinn Hughes from 23.9 to -13.3, now 2.7; Sidney Crosby (39) to nothing, as before.
+- `DP.laterNote` on the player page ("the 0.0 means unknown") shows only where the later seasons are blank, so it leaves such a player by itself. For a regular of 31 and up 0.0 does mean something:
+  "Regulars of 31 and up who played that little gave next to nothing in the seasons after".
+
+## Skaters of 34 and up with 20 to 41 games: tried, left out (2026-12-25)
+They looked valued far too high (real value 3-5% of the model's), so a fade for them was tried like the one under 20 games (`python tools/research/short_season.py --few`, ten seasons, regulars of the season before).
+- 40 of them, six with a model value over 0.5. Five gave nothing; Evgeni Malkin (41 games in 2021-22) gave 12.8 and 7.9 where the model said 5.5 and 4.0. The "3-5%" came from a line drawn at 40 games, which left Malkin out.
+- Nothing for them: 2.4 times the error of the whole path. Growing from nothing at 20 to all of it at 41 games: x 0.95 for 34 and up with 20 to 59 games (0.66 to 1.00), but with the end at 45 or 50 games
+  1.03 and 1.15: it hangs on where Malkin falls. Fitted on one half of the seasons and scored on the other: x 0.99, 1.00, 1.02, 0.99. (Six seasons ahead; with two it was 2.5, 0.94, 1.03, 1.16 and the same halves.)
+- Goalies of 34 and up with 20 to 29 games (26) gave 0.05 next season, the model says 0.63; with 30 to 44 games (40) 0.88 against 0.94. Too few to fit, and small.
+- Little at stake: the six such skaters projected on December 25 are worth 0.4 at most.
+
+## A change of the formulas is named on What moved (2026-12-25)
+Changes 9 and 10 (`gkeep`, `short`) are in `RULES` of `tools/model_breaks.js` beside the four of December 26. How that works: "A projection update names its players" below. They have keys of their own, so the night they
+go live is their date, and the page has one block for them and one for December 26. That is why Wallstedt suddenly stands at 23.3, and the page says so.
+
 - `E.weeksFor(rosters, teams)` (odds after a trade, Title Path) keeps `E.baseline`'s weeks up to `E.openFrom()`: a locked week can't be changed by a move. An independent recount of twelve deals (category wins, use
   value, cap, IR) and a season simulation written from scratch agreed with the Trade Machine to the shown digit, the odds within the noise of 1,500 seasons.
 - **Browsers that hold something back** (`node tools/test/blocked_check.js [drawing|storage]`): some block the canvas, notifications, the clipboard or all storage. `getContext('2d')` can be null: ask before using it. Every page, the search, a card and an auction are opened that way.
 
 ## A projection update names its players (2026-12-25)
 `tools/value_history.js` scores every night again when engine.js changes, so a change of the formulas is in nobody's move on What moved, and until now nothing said why a value stood somewhere else than the day before.
-- `tools/model_breaks.js` has a second list, `RULES`: the formula changes (3, 4, 5 and 7 of [MODEL_CHANGES.md](MODEL_CHANGES.md)), each with a pattern that finds it in engine.js (`on`), code that takes it out (`off`) and
+- `tools/model_breaks.js` has a second list, `RULES`: the formula changes (3, 4, 5, 7, 9 and 10 of [MODEL_CHANGES.md](MODEL_CHANGES.md)), each with a pattern that finds it in engine.js (`on`), code that takes it out (`off`) and
   its sentence. No step is shifted. The first nightly on the live site that has one is its date, kept in `model_breaks.json` beside the others.
 - With the four `off`, the new engine gives all 1,314 players the old site's value (same data, `git show origin/main:assets/js/engine.js` against ours, December 25). The one exception is Alex Laferriere, by 0.005:
   the next price is $7.33M now, rounded as on the league's sheet, and was $7.325M. Change 5 moves no value, only odds.
+  With all six `off` (9 and 10 came after): the same, one player by 0.01.
 - `updates()` in value_history.js names the owned players a point or more off, up to 80 (`V.rules[].moved`). On a night the build's projections changed too, the two can't be told apart, so it is what the site said the night before
   (that night's files from git with the old formulas, `from`) and what it says that night. Without git, or for a formula change alone: tonight's value without it and with it.
+  An update that goes live later is left out of both of an earlier block's numbers: December 26 keeps saying what the site said then, once 9 and 10 are live too.
 - `DP.updateNotes` (pages-movers.js) writes one block a night for both lists: four names, up to four more of one's own roster, the sentences folded. The Prospect Radar has the block without names. The watchlist's table of NHL
   players keeps the value of the day of the star, so it says when the projections were updated since.
 - The next formula change: one entry in `RULES`, its words without a semicolon (the page splits there). `check_why.js` tries each switch.
@@ -5970,7 +6111,29 @@ other contract calls than the defaults, or with a lower cap.
 - **A bar in the middle** (`.meter` without good, warn or bad) is blue, and gray wherever "good" is blue (Blue and red, Red-green, Light and dark).
 - **A page color of one's own on the dark side** is never lighter than 0.23 (OKLab): at 0.29 every word could be read, but the red had to go so far for it that it was nearly white (`yours_check.js` measures it).
   Make it yours says when the page can't be as light or dark as the color picked, and when an accent looks like good or bad.
-- **What only a color says** in the site's own scheme (the numbers are there, so it was left): whose side is whose in the bars of "Category by category" (the order is: you, tie, opponent), and the lines of the Aging Curves charts (the table under them has every number).
+- **What only a color says** in the site's own scheme: nothing any more in the bars of "Category by category" (the names stand on their sides, the side ahead has the bold number) and on Aging Curves
+  (`ends: true` of `DP.C.lines` writes each line's name at its right end instead of a legend, 13 px apart at least; ice time, which often ends where Hits or Blocks do, is dotted).
+
+## Ten small wishes for the version after the switch (2026-12-25)
+- **Clock times** stay in one piece: `U.tie` (util.js) puts non-breaking spaces between a time, its AM or PM and its zone. `U.leagueTime`, `U.ownTime`, `U.fxText`, `U.builtText`, the World Juniors times, the auction
+  room's and the draft room's clocks go through it, and a new one should too. So a check that looks for "2:00 PM ET" on a page needs `\s` in its pattern, not a space. `look_check.js` finds a time on two lines.
+- **A simulation that breaks off.** A place that waits for the season simulation is written with `DP.simWait(text, quiet)`. When a run breaks off, or gives no sign of life for `DP.partWait`, `DP.simNo()` turns
+  every such place on the page into one line with "Try again" (`quiet`: a second place on the same page, only a dash). The button forgets the run and draws the page again. A place that isn't on the page's
+  main part (the Dashboard's stakes) still gets the line at the foot of the screen. Checked in `quick_check.js once`.
+- **Names in "What needs me today"** open the player card (`nm()` in needs.js, `ui.plink`). A link can't stand in a link, so a line with players in it (`li.nd`) has its own link lying over the whole row
+  (`.nd-go`) and the names over that; a line without players is one link, as before. `DP.wjcTodo(team, true)` gives the World Juniors line with links. Checked in `quick_check.js needs`.
+- **Who won a week.** The league counts categories, a week has no official winner. The site gives it to the team that won more categories, on every page: `E.seat(g, team)` has the matchup from that team's side
+  (won, won by the other, level). When both teams miss the goalie minimum the standings add a loss for GAA and SV% to both (5-6-4 and 4-7-4); the week is then "won 5-4-4", and The Weekly says that both lost those two.
+- **"Your team's colors"** (scheme `team`, no key of the 90 and not counted with them): `P.team(color, second)` in paint.js makes a row like those of `P.PRESETS` out of the team's color, `teamLook()` in look.js puts it
+  into that table while the team has a color. Where the color comes from, first one wins: the answer to the color survey on this device (until the settings have a badge for the team), the badge's two colors,
+  `teams[].color`. The color is the menu; the accent is the badge's second color, else a paler or deeper tone of the first, and white or black when all of them are too near good, bad or a warning.
+  `check_schemes.js` measures fourteen made-up teams, `yours_check.js schemes` the tap, another team, a badge, the survey and no team.
+- **A summer's draft from a CSV**: `tools/draft_file.py` reads the Draft day page's file and both of the draft room's, found by their names in the season's raw folder, its `league/` and the seasons' before. Several
+  of them: the one with the most picks. A bad line used to stop the whole nightly (`int()`); now it costs that line and is a sentence in `DP.meta.draftNotes` (Commissioner Checks). Change a column in
+  `A.resultsRows` (draft-core.js) or the Draft day page's CSV, and `check_draftfile.py` has to pass.
+- **A deal in the making isn't lost** when somebody looks something up and comes back by the tab "Trade": `dp_tradeLast` (deals.js, an entry like a kept deal's) is offered in the hint's place on the empty Trade
+  Machine. Not one that is kept, nor one that can't be made any more; Clear and taking the last piece out forget it. Checked in `deals_check.js`.
+- **"Set it in Fantrax"** also stands on Weekly Matchup's lineup card, when there is a change to make, as in the Team Hub's lineup check.
 
 ### The new build with an answer of Fantrax that has changed (December 25, 2026)
 - The nightly trial on staging leaves Fantrax out, so what the new `sync()` does with a real change was only known from its tests. Tried by hand: the whole
@@ -5982,6 +6145,13 @@ other contract calls than the defaults, or with a lower cap.
   It is now the middle one of all picks (3.2 to 4.1 times, by the year of the draft).
 - The size limit of Rules & Methods went from 1,500 to 1,608 elements: "What changed in the rules, and when" appears with the first refresh after going live (13 more), and
   about 140 of the elements counted are the script tags in the page's frame, which were fewer when the limit was set. Its work stayed where it was.
+
+### A read of the version after the switch with fresh eyes (December 25, 2026)
+- **The draft room's front page** puts the league's sign-in before the practice for whoever comes by the commissioner's link or was signed in before (`url` in `doorPage()`), the practice first for everybody else.
+- **A goalie's outlook** falls from this season to the next at ages where the curve is flat (`E.G_KEEP`), and nothing on his page said why. `DP.packNote(p)` (player-page.js) says it there and on Compare; the
+  Aging Curves and the age outlook say "for age alone" beside the model's percentage. `check_proj.js` has the case.
+- **The last label under a line chart** ends with the chart where it would run out of it (`C.lines` in charts.js); the others stand under their points.
+- `draftroom_check.js`: the room looks at the clock once a second and draws when it sees a change, so a check that moves the clock has to wait a second first, or the change is never seen.
 
 ### Show me around, and the video (Dec 25, 2026)
 - The owner asked for two lines in the menu that teach the site. `DP.MENU_MORE` in menu.js has them (`x:show`, `x:film`); app.js puts them at the very top until the tour was seen once (`toured`), afterwards they stand
@@ -5998,6 +6168,12 @@ other contract calls than the defaults, or with a lower cap.
 - The two lines in the menu are links to Start Here (`#/tour?show=1`) only until the rest of the code is there, and for the chat. After that the press is caught in pages-tour.js: the tour and the film start on the page somebody is on, so Back
   leads there. When the tour's file takes over 0.6 s and somebody has gone on to another page or opened a card, they get a message, not the tour.
 - After the season's last lineup lock (`E.lockWeek()` is null) eight lines are other ones (`SEC2` and `FOR2` in showme.js), because the pages say something else by then. The film has the season's lines.
+
+### A press while the room is drawn anew (December 25, 2026)
+- A press takes a tenth of a second or more. When another team bid on the same player in that moment, his card was drawn anew, the button under the finger was a new one, and the browser counted no click: "I pressed and nothing happened".
+  `paint()` in pages-auctionroom.js now lets the one region under the finger wait until the press is over (at most 1.5 seconds) and draws it right after; every other region goes on. The clicked button acts as always, and the server
+  still refuses a bid that is no longer high enough.
+- Found by a room check that failed once on GitHub's slow machine. `auction_onetap_browser_check.js` holds a button down while somebody else bids (fails without it).
 
 ### An error that isn't the page's (December 25, 2026)
 - A page that is still loading when an error happens says "Something went wrong on this page" (`stuckError`, app.js). It did so for any error in the window, a browser extension's too. Now only errors in the site's own files count.
@@ -6021,4 +6197,258 @@ other contract calls than the defaults, or with a lower cap.
 - **Left open over midnight or a lineup lock**: `newDay()` draws the pages in `DAILY` once more, within a minute or when the tab is looked at again. They said "locks in 4m" for hours. A new page that says "today" or "locks in" belongs in that list.
 - **Scores the feed refuses** (`DP.scoreFeed.better`): a week the season doesn't have, a night without a list of games, a team without its totals. With the first the scoreboard said "Something went wrong", with the second the Dashboard too. A request is given up after 25 seconds.
 - The red LIVE goes when the numbers have grown too old for it (the job has stopped), and the line above the scores dates the numbers that are on the page, not newer ones waiting under an open card.
-- Left as it is: Fantrax rosters (`fx.json`) are read when the site is opened, not again in a tab left open. Checks: `shell_check.js late`, `wjcday_check.js scores`, `check_scoreboard.js`.
+- Fantrax rosters (`fx.json`) were still read only when the site was opened; a tab left open reads them again too now (see "Leftovers put right"). Checks: `shell_check.js late`, `wjcday_check.js scores`, `check_scoreboard.js`.
+
+## Changes 9 and 10 looked at by a second tester (2026-12-25)
+`python tools/research/audit_later.py league|goalies|short`; results at the end of [wip/model-audit.md](wip/model-audit.md). `E.G_KEEP` holds (error x 0.79 from the end of a season, x 0.78 from New Year, better in every season). For `E.SHORT`:
+- The first test (544 skaters, 132 goalies, all of the path up to 28 and nothing from 34: x 0.55 of nothing's error for skaters) counted 308 skaters who played no game in the short season. With 0 projected games `p.r` is null and
+  `E.nhlPath` gives nothing with or without the rule, so they don't belong in it (Kucherov 2020-21, one of the two stars it leaned on, is one of them). It also scored two seasons ahead; the dynasty value counts six. With 1 to 19
+  games and six seasons that rule came to x 0.79 for skaters (0.60 to 1.05), and gave those of 28 to 33 0.76 where they gave 0.28 (x 1.45 of the error of nothing).
+- **So the fade now runs from 26 to 31.** Against 28 to 34: x 0.96 for skaters (0.90 to 1.00 with the ages picked on the other seasons), the same for goalies with the ages the skaters pick, and the other way round. 26 to 30, 26 to 32 and
+  27 to 31 are as good within a point; 26 to 31 was picked most often. Very steep fades (27 to 28 and such) win on some halves of the seasons and lose on goalies elsewhere (1.06 to 1.09), so only fades of four years or more were
+  weighed; with every fade allowed the goalies' held-out gain is gone (1.02). The first test's code agrees (skaters x 0.95, goalies x 0.91). `join` (0 to 20 lie within 3 points) and `was` for skaters (30 to 60): nothing plainly wrong. `gp` and the goalies' `was` weren't tried.
+- `short_season.py` and `goalie_keep.js --short` now count players with a game and look six seasons ahead. All tables: `audit_later.py short`.
+
+## The auction's code read once more by somebody who hadn't written it (2026-12-25)
+- **Two servers on one folder** (`waits()` in server.js): the second one finds out within 11 seconds, by the first one's `alive`. Until then its clocks stand still, unless the process named in `alive` is known to be gone (a crash on this
+  machine). Whatever starts working by itself in the server has to ask `waits()` too. Without it a player sold in those seconds stood in the records twice, and the next start played the last move a second time.
+- **A move sent again** (`resend()` in pages-auctionroom.js) goes out only under the sign-in it was made with: the `storage` event switches an open tab to another team in the middle of it.
+- Tried, and nothing found: 36,000 odd moves by a manager straight at the rules, 900 odd requests to the server's POST addresses (not the ones for signing in and passwords), distinctive numbers for every private thing looked for in every answer, 45,000 views with parts left out on a line that loses,
+  doubles and delays them, 597 sales each corrected six ways, overnight pauses over four changes of the clocks in three time zones.
+
+## Leftovers put right (2026-12-25)
+- **Day-to-day, but out for weeks.** Daily Faceoff can list a player as DTD with "Week-to-week" as his return (Hampus Lindholm, December 20 to 22). The lineups count him out, and nothing said that an IR slot may be open to him. `DP.irCheck(t).irMay` has
+  those players now, for slots nobody who is OUT or on IR needs, and the card and "What needs me today" say it with an "if": Fantrax goes by its own list. In the 277 stored readings of our rosters from September 26 to December 25, 45 of the 104 players
+  put into an IR slot were DTD in Daily Faceoff's list that night, so it often works. A plain DTD gets no line: most of them play again within days.
+- **Rosters in a tab left open.** `live.js` reads `fx.json` again when the tab is looked at after half an hour (`live.every`), through `live.start()` like the first time, so the page is drawn by `DP.renderSoon`. A read already used, one for another week, or no answer
+  leaves the page and the "Live" chip as they were, without a message (after no answer it may ask again in two minutes). Not in the auction and draft rooms. Check: `live_fx_check.js`.
+- **A page that is drawn again by itself keeps what is being read where it was** (`heads()` and `hold()` in app.js), also when something new has come in above it: on a phone the scoreboard moved down 87 px with a night's first games. It
+  goes by the headings on the screen, by their words without numbers and brackets. At the very top of a page nothing is moved, and not once the reader has moved the page. Check: `shell_check.js late`.
+- **Show me around in very low windows** (`flat` in showme.js: under 300 px, 300% zoom on a laptop): the list of steps and all buttons are in one line. There a ring as large as the menu can't be free of the box; it lies where it covers the least.
+
+### Show me around the auction room (December 25, 2026)
+- `#/auction-room?show=1` (`DP.showRoom` in pages-auctionroom.js) loads the part "show" and calls `DP.auctionTour()` in `assets/js/auction-tour.js`: ten steps over a practice auction that is on. The address loses `show=1` at once, so a reload
+  doesn't start it again. Every amount, time and percentage in the words comes from the auction's settings; the check changes some and looks.
+- **One engine for both tours**: `DP.showTour(T, k)` in showme.js. The site's tour is `SITE`, this one is `ROOM`; what a tour and a step can have stands above the function. With `room: true` the box never lies on what is ringed (else the ring
+  ends where the box begins), a step can wait for something (`done`), and a window the reader opens makes the box one line beside it.
+- **Time stands still, it isn't paused**: `AU.hold(true)`. A pause locks the bid buttons and takes the money line away. `pNow()` is the practice auction's clock; `stood` is where it stands (not `held`: that name is taken further down in the same
+  function, and a second `var` of it let the clocks run). `AU.hold(false, 45)` lets go: the engine's own pause and resume move every clock, with 45 seconds left at least. `AU.put(team, action)` is a move of one of the computer's teams: the bid
+  in "Somebody bid more". Whoever hasn't bid by then gets a bid made for them, or there would be nothing to see.
+- **Never the real auction.** Somebody signed in is asked, `AU.toPractice()` keeps the sign-in (`conn.was`), and every way out of the tour ends in `AU.offPractice()`. A practice auction that is there is used if it has something to show;
+  one that is over or full is only replaced after a question.
+- `choose()` takes the first player up whose leader has no secret max above his price, so that the reader's bid leads.
+- Search box: "how do I bid" and the like are in `SAID` (jump.js), only where the room is known (`DP.auctionQuiet()`). The site's own tour is found by its name there as well, else "show me around" would only have found this one.
+- A film of it: `build_video.js` has no kind for it yet. It would open the link, press what `#showme` asks for and take a picture at each step, as its kind `tour-phone` does.
+- Check: `auction_tour_browser_check.js` (names of screens after it run only those).
+
+## The auction from three phones (2026-12-25)
+Three days of a slow auction played by touch, on a real server with the other teams bidding. What a later change should know:
+- **`Pt-D` in a skater's line is points by defensemen**, so 0 for a forward. The auction's player card printed it as "P": 0 points beside 14 goals. Points are goals plus assists there (`season()` in pages-auctionplan.js, `lastLine()` in pages-auctionroom.js).
+- **One mark, two listeners**: "Copy a reminder for the group" and the button that sends the commissioner's reminder were both `data-remind`, and `check_names.js` had that down as meant. The copy is `data-remindcopy` now.
+- An alert about one player links to `#/auction-room?lot=L12` (`tools/auction-server/alerts.js`); the room opens his card once it is up to date, at most 8 seconds later, and takes `?lot=` out of the address (`fromAlert()`).
+- `ui.modal` gives the keyboard to its ✕ 30 ms after opening, which scrolls the window back to its top. Whoever wants it to open further down moves the focus there first (`goTo()` in the Alerts window).
+
+### Draft room: one browser, more than one of everything (Dec 26, 2026)
+- `send()` in pages-draftroom.js tries again only for the room it was called in (`r.call`, `R === r`): another team may have signed in on the same computer meanwhile, and the server would count the move for that one.
+- A sign-in that ended isn't deleted when the browser keeps a newer one from another tab: `signedOut()` goes on with that. Only "Sign out" (`out`) throws it away. The auction's page does the same.
+- `look.to` (the pick the commissioner has open) is let go of when that pick changes, `look.was` being the player it had when it was opened: comparing with "is there a player" closed "Change the player" before it opened.
+- "Let others go first" sends the number of the pick the question was about. Setup pressed again with the same contents sends the same `mid`: the passwords are in the answer and nowhere else.
+- A commissioner's change of player that is taken back restores the queues like a pick that is taken back (rule in docs/wip/DRAFT_ROOM.md, the core and the books).
+- The auction tour sets a phone's "Big buttons" aside while it is on: `pagehide` puts the setting back.
+- The practice auction and the practice draft in a second tab: a tab nobody looks at takes over what the other one saved when somebody comes back to it (`takeP()` in pages-auctionroom.js, the `storage` listener in pages-draftroom.js), and never writes its older one.
+- Checks: `ONLY=mixed node tools/test/draft_network_check.js`, `auction_practice_browser_check.js`.
+
+## Show the commissioner around (2026-12-26)
+- `#/auction-admin?show=1`: the steps are in `assets/js/auction-tour-admin.js`; starting, holding the clocks, ending and the way back to a real auction are `auction-tour.js`'s, handed over as `KIT`. The box is `showme.js`'s. A third tour of the room would be one more list of steps.
+- Pausing is the reader's own act on an auction whose clocks the tour already holds. Whoever leaves the step or the tour in between gets the auction going again (`goOn()`), so a practice auction is never left paused by the tour.
+- "Undo last bid" can be answered with a no, or be undone at once by somebody's max. `undoable()` tries it on a copy and picks a player with whom it works.
+- What is ringed may be a button itself: `inRing()` in showme.js only looked inside, and Tab never reached it.
+- A name in “quotes” in these steps has to stand on the page: `auction_tour_admin_browser_check.js` looks for each, on the real commissioner's page for what practice hasn't got. Rename a button and it fails.
+- In a check, `cm.nominate` takes `amt`, not `bid`: the managers' tour's check had nobody up in its real auction and didn't notice. Both share `tools/test/tour_kit.js`.
+
+## Seven small things in the auction room (2026-12-26)
+- **The team whose manager runs the auction** is kept by the server (`acc.runs`, set at the first `/api/elevate` from a device signed in as a team; a new setup or a new commissioner password empties it). Only that team's view has `me.r`, and with
+  it "Commissioner" is in the menu on its other devices. It opens nothing: the page still asks for the password.
+- **"Find a player" on a phone** (`upq` in pages-auctionroom.js, null while the box is shut) looks among everybody who is up: position, "My bids" and hidden players wait until it is over. `#aur-find` stands beside `#aur-filter`, not in it: a box
+  inside a region that `paint()` draws again shuts an iPhone's keyboard.
+- **The arrow of that row of buttons** stays at the end, turned round, on a strip of its own (`.aur-chips::after`). The strip is always there: added only at the end it would move the row under the thumb.
+- **Messages on a phone** (`#toast`) are at the top on the auction's pages, over the site's own line. Not with a window open and not with big buttons, which have places of their own (`body:has(.aur-tabs a)` in app.css).
+
+### The site after the first release, read as one piece (Dec 26, 2026)
+- `again()` in app.js (a page drawn again by itself) turns the browser's own scroll anchoring off for a second. It holds an element that is taken away and moves the page by up to 157 px; `heads()` / `hold()` already do that work.
+- One player's salary goes through `U.sal` (to the cent), sums and rooms through `U.m`; a team's name with an 's through `U.poss`. `check_season.js` reads the page files for both.
+- What a device keeps about its team's look (`teamcolor`, `mybadge`) is in `DP.SETUP`, so "Take it with you" and "Everything back" have it; `U.badgeAgain()` draws the badges again after either.
+- A past week's score is `E.seat()` on every page, Trophies too: a week in which a goalie minimum was missed isn't the raw category count.
+- Text for the whole league (copied on Commissioner Checks) has league time only: "your time" is the time of the one who copies. `commish_check.js` copies from three time zones.
+- `DP.capTradeNote()` gives HTML: don't escape it again. `links_check.js` looks for `&amp;#39;` and the like in every text, title and label.
+- A check that compares with "New on the site" asks `DP.news()` (what this visitor may see), not `DP.NEWS`.
+- `look_check.js` looks at 320 px (normal and largest text) and 360 px too. The styles for it are the two blocks after `.uslist` in app.css.
+
+### The auction's pages read cold, with every fault tried on the real page (Dec 26, 2026)
+- **`paint()` leaves a part of the page alone while a list of choices in it is open** (`listOpen()` in pages-auctionroom.js; `put()` in auction-roster.js asks it too), and it is drawn once the list is shut. Without `:open` in the browser
+  it goes by the tap, for 15 seconds at most. So no bid button may stand in the same painted part as a `<select>`: it would show an old price that long.
+- **"Tap again if you mean it" takes no answer in its first half second** (`asked.at` in `bidWire()`), as `ui.ask` does for 0.3 s. A check that presses twice waits in between (`press()` in tools/test/room_kit.js).
+- **`AU.findOff()`** takes away what leaves players out (the name typed in "Find a player up", the position): for every link or button that promises to show one player or all of them.
+- **A window with settings sends only what was changed in it**, against what it showed when it opened (`s` in `clocksModal()`), not against what is saved by then: another device's change was put back.
+- **When another tab signs in as another team**, the `storage` listener closes this tab's window and question: they belong to the team before (`lastFor`), and the button would have bid for the new one.
+- What is kept for one auction in a variable of the page needs its id beside it (`seenIn()` in pages-auctiondraft.js, `draft` in pages-auctionroom.js): a practice auction and the real one take turns in one page.
+- **What is read further down a page stays put** (`inPlace()` in pages-auctionroom.js, on Every bid and the Commissioner page): by the first heading or line in sight, in the column the mouse is over. Chrome does part of it by itself, iPhones nothing.
+
+### The auction on somebody's own computer (Dec 26, 2026)
+- `tools/auction-server/home.js` runs the real auction at home, `test-night.js` a test. Its folder is `DynastyPuck/auction-<summer>` in the user's own folder: a new download of the code must find the auction again, and a cloud folder must not hold the live files.
+- **`--check-address`** (server.js, "can anybody reach the room?"): `sure` is up to when people could bid, and no clock runs out after it. The address alone proves nothing (with Tailscale a computer reaches its own name without the internet), so the server also knocks
+  at two public DNS servers; a request from a public address counts as proof too. The pause is written once the contact is back: its alert couldn't leave before. While it is gone nothing is recorded, so nothing is later than the pause.
+- **The copy is `state.json` under a backup's name** (`-now`), so it goes through `restoreTo()`: with the plain state file, open rooms would hold a later version than the new computer. `host.json` beside it says whose copy it is; the other computer doesn't start.
+- Windows has no `sh`, and refuses to replace a file a virus scanner holds (`swap()`). `auction_fault.js` plays both (`win`, `busy`). No check runs on Windows or a Mac.
+
+### A whole auction run from the Commissioner page by somebody who hadn't seen it (Dec 26, 2026)
+- **A new pool comes after the answer to the button that changed it** (the view says `pv`, the page then fetches `/api/pool`). So `poolSearch()` is called from the page's `draw()`, never from the button's `.then()`: there it drew the old pool, and
+  "Add by hand", pressed again, put one player in twice. The boxes in that list carry `data-keep`, with the search in the key, so a redraw keeps what is typed.
+- **A sale entered by hand always asks** (`#aur-assign`; it is final at once and every team is told). `cm.assign` sent by a script doesn't. A check that presses the button needs `ask_kit.js`.
+- **"Reports (1)"** at the top of the page and the line in `saidHtml()` count `v.reports`, those not ticked off. `v.rep[0]` counts all of them.
+- **Copied one by one or all at once** are two things in the password window: `p.sent` marks a row (that team has its message), `p.all` only says that the passwords are safe.
+- The commissioner's own generated password has 16 characters, a team's 8: `variants()` in server.js takes both without dashes and in small letters.
+
+### The draft room, used by four people who had never seen it (Dec 26, 2026)
+- **Nobody on the list by what was typed**: `nobody()` in pages-draftroom.js says why, in this order: another position is pressed, a team has him (from the site's rosters: the server's own list isn't in the view), he went, a name on the
+  list whose last name begins with the same four letters (`alike()`). Only the page asks for a first and a last name; the rule in draft-core.js is unchanged, and refuses only a whole name a team has.
+- **A new number on a tab** (`.drr-n`: the queue, unread messages) makes that row wider. Both at once fit from 345 px up, and at 861 to 1199 px beside the board, by the rules with `:has()` in app.css. `draftroom_check.js`, part 5, measures it.
+- **What was read in the chat** is kept on the device (`dr_chat`, beside `dr_visit`). Lines the server writes itself (`note`) don't count as messages.
+- **A link with `watch` and `v=tv`** is drawn as the room when the screen is under 861 px, whatever the address says. "Board for a TV" in the menu stays the board on any screen.
+- **"To the room" after the setup asks** while the list of passwords wasn't copied or saved: a check that sets a draft up on the page presses `#dr-cp` first.
+- **The view a device gets after "I run this draft too" brings the server's time** (`r.skew`): a check that has put the page's clock on has to do it again after it.
+- **The page's own errands (`/api/pool`, `/api/log`) are repeated until they are answered** (`more()`, every 3 s; in the auction room `lack` in `fill()` and `beat()`, part "errand" of auction_network_check.js): in a draft over days the next change, which used to bring what was missing, can be a day away. A check that wants one answer
+  lost puts an error page there (`L.drop` in draft_network_check.js): a GET whose line breaks is sent again by the browser itself. Two tabs of one phone share its line.
+
+### Three things a commissioner missed on an auction night (Dec 26, 2026)
+- **A message taken off the chat** (`cm.msg`) stays in the history as a line without name and text; what it was is kept in that entry's `_o`, which `noG()` cuts from everything that leaves the server. An open page hears of it by a
+  history line of its own, kind `msg`, with the message's new form in `now`: it is never shown (`A.shownLog()`), only applied (`addLog()` in pages-auctionroom.js). A restore carries what was taken off since over to the restored auction (`A.keepOff()`).
+- **A max the commissioner enters** (`cm.max`) is news for the team it's for, not for who sent it: `A.apply` gives back whose it is (`t`), and the server's `commit()` tells only that team's rooms. The max carries `c: 1` until the team types
+  another number; the bids it makes are `auto` lines with `cm: 1`, and the team's own view lists it in `my.mc`.
+- **`cm.unsell` with `open: 1`** opens an auction that is over again and puts the sale back up, in one move: the server refuses both or does both.
+- `check_auction_random.js` makes these moves from dice of their own (`Q5`), but not with `--plain`, nor in a dump (`--dump`) without `--more`: the seeds the referee keeps play the same auctions as before.
+- **A button whose words are written again while the finger is on it isn't pressed** (Chrome sends no click when the text under it was replaced). A box's `change` comes at just that moment, when it is left for the button: write only what differs (`sayLine()`).
+
+### Known leftovers cleared (Dec 26, 2026)
+- **`late.jsonl`** (moves crossed out after a stop) is read back 5,000 lines deep, as many as the server keeps in memory: with 500 a move crossed out before 500 others counted after a restart. A start shortens it once it is over 10,000 lines and
+  no move is waiting. A last line cut off part way is closed first, or the next crossed-out move was glued to it and forgotten.
+- **Started on another machine after a hard kill** the server waits up to 11 seconds before it sells anybody, to be sure nobody else runs on the folder (`taking` and `waits()` in server.js). Nobody loses by it: away for more than 3 seconds, every clock gets at least 15 seconds back, and a bid
+  in the meantime counts. Away for less, the clock's end holds and only "Sold" comes late.
+- **A practice auction in two windows**: one runs it, the other follows (`runHere()` / `elsewhere()` in pages-auctionroom.js, kept under `aur_run` and `aur_also`). A move in the one that follows takes the running over.
+- **The sign-in and "Change my password"** are drawn again whenever the server's answer changes; `keep1()` puts back what was typed and ticked. A new field there needs an id, or it is emptied.
+- **The draft**: what is changed after its end (another player at a pick) and taken back leaves it over. `undo()` opens it again only when the end came after the change that is taken back.
+- **A number in a tile** (`.stat .v`) may break anywhere, so on 320 px with the largest text it did ("$8.48" / "M"): the size there follows the width (`min(..., 5.9vw)`), and look_check.js looks for it.
+- **The scores as a picture** (share.js): as soon as one line under a score reaches below a team's name, all names stand on the score's line. A canvas has no layout: `under()` measures it.
+- **What comes up once a summer has its own check** (`auction_once_browser_check.js`): the pool by hand, the calls' deadline, the view-only link, a new commissioner password, the
+  bid rules' presets and rows, the files. It found that a move's answer brings the new auction but not the new player pool (`AU.pv` is behind `AU.v.pv` for a moment): a list of
+  the pool drawn on the answer shows the old one. `poolAgain()` draws it once more when the pool is here.
+- **"Download everything" can be put back** (`--restore <file>` on a new server), without the max bids and queues, which are never in that file: the room says so to everybody. The draft's download too: it came back
+  as a room no team's page opened in (no `nq` and `mn`), which `restoreTo()` puts right.
+
+### The night's auction changes read once more, together (Dec 26, 2026)
+- **A message taken off, over several restores**: a backup older than the message doesn't have it, and one taken after it was sent does. `A.keepOff()` therefore keeps the removed ones the restored backup lacks in `offs`
+  ([number, time] of each), for the next restore: put back to an older backup first and then to a newer one, the message was on every page again.
+- **"That's the auction: …" is read from the last `end` line whatever the status** (`annHtml()`): read only while the auction is over, it came up as news on every page once a sale was put back up after the end.
+- **`keep1()` remembers which server the sign-in form was drawn for** (`formAt`). Another address typed: the form starts empty, or a password typed for one server stood ready to go to another.
+- **"Make the sheet" works the sheet out again when the file is asked for**, and shows the check once more if anything is different: the window can stand open while a sale is corrected on another device.
+- **The draft: a pick emptied or opened again after the end, and that taken back, leaves it over too** (`goOn()` in draft-core.js, `u.over`; the second books have it as well). One the commissioner had ended early went on, with a team on the
+  clock and a message to it; a full one ended a second time in the history.
+- **A stream asked for without `seq` begins with the first 500 lines of the history** (the page always sends its own): check_auction_server.js counted what a page had got before a message was taken off as a leak, or didn't, by a few moves more or
+  less before it.
+- **Two tabs of one browser, one signing out and in as another team**: the other tab hears of it twice, from the browser (`storage`) and from the server ("not signed in", 401), in either order. Both ways go through `signedAs()` in
+  pages-auctionroom.js, which closes a bid window of the team before. `signedOut()` writes only over its own sign-in: over an empty place it wiped the one the other tab was just keeping (the draft room threw it away the same way).
+  In a check, a listener that has to stop the page's own `storage` listener goes in with `addInitScript`: Chrome calls those on `window` in the order they were added.
+
+## Checks of the auction must not lean on the day (December 26, 2026)
+- Checks that play a made-up auction take their teams and players from the day's data and run at any hour. Six stumbled over that without a fault in the
+  site: a team whose roster was full that day (no bid buttons), one that had won and lost nobody yet, quiet hours that began where they ended at 8 AM. So a
+  check looks for a team that fits what it wants to do (`spotsLeft`, `maxNow`), says "if it has won somebody", and sets hours that can't fall together.
+- "Do it anyway?" is asked once: `act(a, ok, btn, true)` keeps the same words from coming up behind the question as a message as well.
+- A list of choices in Safari can keep the end of a press to itself: a press counts as over after 1.5 seconds, and once something is picked.
+- "Something wrong here?" is on the auction's pages as well, except in an auction on a server, which has its own report to the commissioner. In a practice
+  auction the message says where that auction stands.
+
+### The summer of 2027, rehearsed a second time (Dec 26, 2026)
+- **The summer rehearsed a second time (December 26, 2026)**, whole, with the clock set forward. What the room needs a home for longer than the auction: "Enter on Fantrax" checks the contracts only once HQ is on the new season,
+  so its server stays until September (AUCTION_SUMMER.md; check_docs.js holds the order of the rows). `home.js` takes the summer from the HQ settings of the folder it was downloaded in: a new download on the next season
+  looks for the next auction, unless this one is still live.
+- **What the auction runs from names `main` and the live site** (`home.js` `--site-url`, `setup-vps.sh`, the zip in AUCTION_AT_HOME.md), on the preview branch too: `go_live.sh after` had put it right on `main` once, and the next
+  merge from the preview would have brought the preview back. check_docs.js refuses it.
+- **An outage's end carries its day in the server's note when it is another UTC day** (`spanUtc()`: "2027-07-13 23:45 to 2027-07-14 00:10 UTC"). `myTime()` on the page and `pauseItem()` in alerts.js read both forms: older auctions have the short one.
+
+### The draft room: players side by side, offers of picks (Dec 26, 2026)
+- **An offer never moves the public number `v`**, or everybody would see that something happened. It moves the private ones of the teams concerned (`S.mn[t]`, `S.mn['*']` for the commissioner) and `S.ov`, which only the server reads.
+  Such a move comes back with `own` and `who`, and the server sends new views to those streams alone. Anything else private that is added to a view has to go through `A.view()` and into the private part of `check_draft_random.js`,
+  which reads the views of all the others after every such move.
+- **A refused move may not give an offer away** either: a team that isn't part of one gets the same answer as for an offer that doesn't exist.
+- **`DP.keepFocus` does nothing while a window is open**, so a window that follows the draft is drawn by `goAlong()` in pages-draftroom.js. It redraws only its middle part and puts the focus back by `data-a`; what is typed stays outside of that part.
+  When the focused button is gone (the offer ended) the focus goes to one that is left in the window.
+- **What became of an offer is written once**, in draft-core.js (`offerSay()`, `movesTxt()`, `swapTxt()`): the room and the messages to phones say the same.
+- **Class names in app.css are shared by the whole site**: `.went` was a list in two columns already and split "Went to ..." in half, and `.drr-cl` already hid the club in the players' list. Look a new name up first.
+- `page_kit.js` ignores `size` with `phone: true` (always 390 wide): for 320 call `page.setViewportSize()` after `K.open()`, as `draft_trade_check.js` does.
+- **A stream on the server keeps a copy of who it belongs to** (`{ t, c, w, sid }`). What changes a session's rights has to change its open streams too: `/api/elevate` didn't, so a manager who turned
+  on "I run this draft too" lost the commissioner's buttons again with the next news (December 26, 2026; the auction room starts a new stream and never showed it).
+
+### The draft room: an offer sent back changed, and what its first users stumbled over (Dec 26, 2026)
+- **"Change it and send back" is one move, `offer.counter`**, not a no and a new offer: two requests could leave both open, or neither when the second one was refused. In `newOffer()` everything is checked before the old offer is touched.
+  The new one has `re` (which offer it answers), the old one `ctr` (it was answered by another one); `ctr` keeps draft-alerts.js from sending "no" and the new offer as two messages. Both are left out of the commissioner's view, or the
+  commissioner would see that there was an earlier offer.
+- **A check that waits for a message to go away** has to look at the box itself: `U.say()` leaves the last text in a hidden line for screen readers, and `innerText` of the page has it.
+- **A button that isn't the form's own goes outside the form.** Several checks (and people with a keyboard) take the first button of `#dr-in` as "Sign in".
+- **"Start the draft" asks first now**: a script that starts one by the button has to answer the question (`begin()` in draftroom_check.js); `/api/act` with `cm.start` doesn't ask.
+- Playwright's Firefox and WebKit have no push service and, without a sound card, an `AudioContext` that never runs: tools/test/quiet_audio.js is the stand-in for the sound, shared with the auction's check. Only Chromium can freeze a page (`newCDPSession`).
+
+## The draft at home, beside the auction (December 26, 2026)
+`tools/auction-server/home.js --draft` (paper: `docs/DRAFT_AT_HOME.md`, check: `check_draft_home.js`). One program for both rooms: everything that differs hangs on `DRAFT`, and the auction's words are the same as before, letter by letter.
+- **Two rooms on one computer** need two public ports. Tailscale Funnel has three (443, 8443, 10000: its documentation, December 2026), each with a line of its own: the auction keeps 443 to 8810, the draft always gets 8443 to 8811,
+  also on a computer without an auction, so there is one line to type. `tailscale funnel reset` takes both off, the line with `off` behind it only its own. Read, never tried: no real Tailscale has run this yet.
+- **An address that leads to the wrong room** is its own answer (`look()` in server.js, 3), apart from "another computer has it" (2).
+- **Without a time per pick a draft that was away isn't paused**, however long: only one with a clock running, or put back from a copy, waits for "Go on". The program's texts ask `ticking()` before they promise either.
+- The page takes the setup key from the link (`&key=`), puts it into the form and out of the address. A second draft on the same server needs its commissioner signed in, a new key and START OVER (the server's 409).
+- **An open room empties its history when a copy is put back** and fetches the other one a moment later (up to 0.7 seconds): a check that looks at once sees none.
+
+### The draft room's paper for the commissioner (Dec 26, 2026)
+`tools/guide/build_draft_commissioner.py`, described in `docs/wip/DRAFT_ROOM.md`, "The paper for the commissioner".
+- **The computer's teams pick at random on the server**, so the pictures differ a little from one build to the next. The queue in them is filled from further down the list, or it's half empty by the time it's photographed. Leave some
+  room at the bottom of page 2: `pdf.js` refuses a page that has grown over its foot line.
+- **A server started without `--vapid-subject`** (or an https `--site-url`) has no "Turn on for this device" in the bell's window, only the sound. A try-out on one's own computer looks like that, `home.js --draft` doesn't.
+- **A name on the screen is written `<b class="k">` in the template.** `check_docs.js` looks for it in the room's three files only; the older check of the guides takes any text of the whole site.
+
+## The draft room, read by an outsider (December 26, 2026)
+- **An answer can be older than the draft on the screen.** After a backup was put back (or a try-out started over) a view with another key, a lower `v` and an earlier `now` is from before it: `take()` in pages-draftroom.js answers false and `send()` asks the
+  server what became of the move. A lower `v` made later is a server whose folder was put back to an older one: the page goes with it (the auction's does too). `/api/log` has no key of its own, so `lines()` remembers for which draft it asked. Anything new that fetches something and keeps it needs one of the two.
+- **The queue's moves of one page go one after the other** (`send()`): each says "on" or "off", not "the other one", so two in the wrong order leave the wrong one standing. Picks, skips and undos name what they are about and don't need that.
+- **A checkbox keeps what was pressed**: the page is only drawn again when its HTML changes, and a refused move changes nothing. Whoever adds one has to put it back when `send()` says false.
+- **`{ F: ..., D: ..., G: ... }[x]` is true for "constructor".** What comes from a request is looked up with `own()`.
+- In draft_network_check.js `L.turned` is a move that never arrives (an error page on the way): one whose line only breaks (`L.never = 1`) is sent again by the browser itself, and the page never knows.
+
+### The home programs on GitHub's real Windows and Mac (Dec 26, 2026)
+`.github/workflows/home-checks.yml` (Windows, with every push that touches them), `mac-checks.yml` (by hand), `tools/test/check_home_pc.js`, `tools/test/windows.js`.
+- **No Mac in a workflow that starts by itself.** GitHub had none to give for 15 minutes, dropped the job ("not acquired by Runner") and called the run failed, `continue-on-error` or not: the owner got the email all the marks are there to avoid.
+  `mac-checks.yml` starts by hand only, one test at a time (asked for four Macs at once, it got one), and its job "Enough Macs" stops the run before the 15 minutes are over. A job that runs into its own `timeout-minutes` counts as cancelled: put the limit on the steps.
+- **Windows has no signals.** `kill('SIGINT')` there ends a program at once, so what it does at Ctrl+C was never tried by it. `windows.js` opens a console window as a double click does and presses Ctrl+C in it; a program without a window of its own
+  gets it as a message (`W.spawn`). `SIGSTOP` is NtSuspendProcess there.
+- **Whoever is started by a program that ignores Ctrl+C ignores it too.** GitHub's steps do; the helper takes that off before it opens a window. The first run hung on it: the check went on bidding until the server stopped, and it never did.
+- **On Windows a program's children end with it** (Node puts them in one job): a home program that is killed takes its server along, elsewhere the server lives on and the next start finds it.
+- **A computer that wasn't ours to look at** says little: `check_home_pc.js` runs by itself in its own step, ends after six minutes whatever hangs, and prints what every window said.
+- **Changes that can't be read any more pause the room.** With `state.json` lost and a line of `records.jsonl` damaged, the server goes back to just before that line (`isTorn`, `tornStop` in server.js). It used to go on by itself, with bids or picks
+  gone that somebody had been told count. Now it is treated like a restore to that moment: paused with the reason, a new `rid` so that every open room starts over, and a move sent again from after it is refused with a word. The clocks stand where they stood at that line.
+
+## The auction room, tried for the draft room's nine faults (December 26, 2026)
+- **An answer can be older than the auction on the screen** here too. `setView()` answers `'late'` for a view of another stretch with a lower `v` and an earlier `now` (from before a backup was put back or a test was started over), and nothing of it is
+  used; `act1()` then asks the server what became of the move, and `take()` asks how the auction stands. The answer to a question asked after the page got what it shows is the newer one whatever the clocks say (`asked`, `gotAt`): with the server's folder on another computer, five minutes
+  slow, a page showed the old board for five minutes. The draft room does the same (`take()` with `asked`, `standing()`). `/api/log` and `/api/pool` say nothing about which auction they are from: `stretch` counts the resets, and an answer asked for in an earlier one is thrown away and asked for again.
+- **After a reset the page has no history and no names until its one question is answered.** If that gets lost, `lack` has `beat()` ask again in seconds; it was the next change before, hours away in a slow auction.
+- **Moves that set the same thing go one after the other** (`about()`, `inTurn()`): a max of $90M lost on the way and sent again stood in the place of "take it off". A new kind of move that says what something is to be needs a key in `about()`; one before
+  it that got no answer at all is crossed out first (`/api/moved`). Everything about a team's alerts goes through `alPost()` for the same reason.
+- **No answer isn't "nothing was changed".** `api()` gives `http: 0` then. Alerts are asked for again and shown as they stand; for a password, signing out everywhere and the like the page says that it isn't sure. The draft room's bell, a new password for a team, a restore and a try-out started over do the same.
+- **`{}[x]` as a store of what was looked up before is true for "constructor".** It passed as a time zone of the overnight pause, and from then on every move and clock was a server error. Such stores are `Object.create(null)`.
+- **Names are compared with `A.plain()`** (auction-core.js; `DP.jumpNorm` on the page): `normalize('NFD')` alone leaves ø, ł, đ, æ and ß as they are.
+- In auction_network_check.js the part `turn` loses or holds one of two moves, and `stale` holds answers over a restore. `stale` puts backups back, so it runs alone, and leaves the auction running.
+
+## Taps in an iPhone's Safari on GitHub's Mac (December 26, 2026)
+- **The driver's own click is a long press there.** On an empty page's bare button it selected the text and pressed nothing. A W3C touch of 40 ms (`finger('touch')` in iphone_check.js) presses the bare button and ours. The check tries both on the bare button first and goes on
+  with the one that works; if none does it clicks from inside and says so. So a tap that does nothing is only the site's fault when the bare button takes the same one.
+- **A tap into a field that has the cursor gives no click** in iOS: it places the cursor. The bid box puts the cursor into the amount when it opens, so that tap says nothing about the page.
+- **On a scrolled page the driver's finger lands too high, by the scroll**, and what it types arrives in no field. The check scrolls up before it taps, and writes from inside what didn't arrive. A real phone's keyboard is still to be tried by hand: it never came up in the simulator.
+- **A check that runs while a World Juniors game is on sees another Home** (moredata_check.js went red at 1 PM Eastern on December 26): the tournament's log is asked for at once, and with it data/more.js. What a check holds back itself must not keep it waiting: `domcontentloaded`, not `load`.

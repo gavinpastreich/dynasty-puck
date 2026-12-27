@@ -42,7 +42,7 @@
       }],
       ['Table', 'Numbers line up on the right. Your team\'s row is tinted. Wide tables scroll inside their card with the first column in place.', function () {
         return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Player</th><th>Contract</th><th class="num">Salary</th><th class="num">WAR</th></tr></thead><tbody>' + few.map(function (p, i) {
-          return '<tr' + (i === 1 ? ' class="mine"' : '') + '><td>' + ui.pcell(p, { pos: 1, av: false }) + '</td><td>' + ui.pill(p.ct) + '</td><td class="num">' + U.m(p.sal26) + '</td><td class="num">' + U.fmt(p.WAR, 1) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+          return '<tr' + (i === 1 ? ' class="mine"' : '') + '><td>' + ui.pcell(p, { pos: 1, av: false }) + '</td><td>' + ui.pill(p.ct) + '</td><td class="num">' + U.sal(p.sal26) + '</td><td class="num">' + U.fmt(p.WAR, 1) + '</td></tr>'; }).join('') + '</tbody></table></div>';
       }],
       ['Number tiles', 'The three to six numbers a page is about.', function () {
         return '<div class="stats">' + DP.statTile('Salary cap', U.m(E.CAP), DP.sy(0)) + DP.statTile('Players', String(ps.length), 'not counting minors') + '</div>' + ui.meter(0.62, 'good', '62%');

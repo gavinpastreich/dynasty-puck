@@ -15,6 +15,8 @@
 // auction_https_rehearsal, check_auction_setup_script), the full-size auction (auction_soak), and the hidden fantasy app's (group "app").
 'use strict';
 const { spawn, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
+// a check and everything it started (Windows has no process groups to signal: until 2026-12-26 one that hung there was never stopped)
+const killAll = (pid) => { if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', timeout: 20000 }); else try { process.kill(-pid, 'SIGKILL'); } catch (e) { /* gone */ } };
 const ROOT = path.join(__dirname, '..', '..'), arg = process.argv.slice(2), opt = (n, d) => { const a = arg.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
 // [name, arguments, how much of the machine it takes]
 const G = {
@@ -24,13 +26,13 @@ const G = {
     'check_docs',
     'check_trade',
     'check_switches',
-    'check_schemes',
+    'check_schemes', 'check_badge',
     'check_tradeday',
     'check_season',
     ['check_warm', [], 3],
     'check_weekly',
     'check_proj',
-    'check_draft',
+    'check_draft', 'check_draft_core',
     'check_radar',
     'check_deals',
     'check_suitors',
@@ -53,7 +55,7 @@ const G = {
     'check_wjcresults.py',
     'check_sources.py',
     'check_golive.py',
-    'check_lastgood.py', 'check_teamnames.py', 'check_sheetfeeds.js',
+    'check_lastgood.py', 'check_teamnames.py', 'check_draftfile.py', 'check_sheetfeeds.js',
     'check_newseason',
     'check_nightly.py', 'check_auction_invite.py',
     'check_facts.py',
@@ -80,7 +82,7 @@ const G = {
     'back_check',
     'summer_check',
     'monkey_check',
-    'quick_check', 'cards_check',
+    'quick_check', 'cards_check', 'card_picture_check',
     'notes_check', 'deals_check', 'folds_check',
     'advanced_check',
     'mycats_check', 'words_check', 'answers_check', 'tradenext_check',
@@ -89,7 +91,7 @@ const G = {
     'trylineup_check',
     'settings_check',
     'yours_check', 'blocked_check',
-    'teamcolor_check',
+    'teamcolor_check', 'badge_check',
     'rulewords_check',
     'moved_check', 'joined_check',
     'newlook_check', 'showme_check',
@@ -104,11 +106,13 @@ const G = {
     'oldphone_check',
     'baddata_check',
   ],
-  auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_referee', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_auction_security', 'check_auction_days', 'check_auction_crash', 'check_auction_files',
-    ['auction_browser_check', [], 2], 'auction_layout_browser_check', 'auction_ownroom_browser_check', 'auction_onetap_browser_check', 'auction_clock_check', ['auction_speed_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_people_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check',
-    'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_testnight_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'check_auction_roundtrip', 'auction_recap_check', 'auction_words_check', 'auction_novalues_browser_check', ['auction_monkey_check', [], 2]],
+  auction: ['check_auction_core', 'check_auction_random', 'check_auction_mocks', 'check_auction_referee', 'check_auction_server', 'check_auction_alerts', 'check_auction_testnight', 'check_home_pc', 'check_auction_security', 'check_auction_days', 'check_auction_crash', 'check_auction_files',
+    ['auction_browser_check', [], 2], 'auction_layout_browser_check', 'auction_ownroom_browser_check', 'auction_onetap_browser_check', 'auction_clock_check', ['auction_speed_check', [], 2], 'auction_network_check', 'auction_rules_browser_check', 'auction_manager_browser_check', 'auction_plan_browser_check', 'auction_guard_browser_check', 'auction_people_browser_check', 'auction_once_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check',
+    'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_testnight_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'auction_tour_browser_check', 'auction_tour_admin_browser_check', 'check_auction_roundtrip', 'auction_recap_check', 'auction_words_check', 'auction_novalues_browser_check', ['auction_monkey_check', [], 2]],
   room: [['auction_browser_check', [], 2], 'auction_layout_browser_check', 'auction_ownroom_browser_check', 'auction_onetap_browser_check', 'auction_clock_check', 'auction_manager_browser_check', 'auction_testnight_browser_check', 'auction_network_check', 'auction_rules_browser_check', 'auction_plan_browser_check',
-    'auction_guard_browser_check', 'auction_people_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check', 'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'auction_recap_check', 'auction_words_check', 'auction_novalues_browser_check', 'check_auction_security'],
+    'auction_guard_browser_check', 'auction_people_browser_check', 'auction_once_browser_check', 'auction_evening_browser_check', 'auction_devices_browser_check', 'auction_big_browser_check', 'auction_turns_browser_check', 'auction_night_browser_check', 'auction_entry_browser_check', 'auction_trade_browser_check', 'auction_game_browser_check', 'auction_steady_browser_check', 'auction_practice_browser_check', 'auction_tour_browser_check', 'auction_tour_admin_browser_check', 'auction_recap_check', 'auction_words_check', 'auction_novalues_browser_check', 'check_auction_security'],
+  // the draft room (docs/wip/DRAFT_ROOM.md, "The tests"); draft_drill opens 15 browsers
+  draft: ['check_draft_core', 'check_draft_random', 'check_draft_server', 'check_draft_alerts', 'check_draft_days', 'check_draft_home', 'check_draft_deploy', 'draftroom_check', 'draft_trade_check', 'draft_mischief_check', ['draft_network_check', [], 2], ['draft_drill', [], 3]],
   app: ['check_app', 'check_appscore', 'check_server', 'check_shared', 'check_guard', 'check_hardening', 'check_restore', 'check_dm', 'check_watch', 'check_webpush', 'check_maillink', 'check_passkey']
 };
 // a check that walks a list of pages, in n parts (the check itself knows the pages)
@@ -119,7 +123,7 @@ function parts(check, n, what) {
 }
 const file = (n) => /\.py$/.test(n) ? n : !fs.existsSync(path.join(__dirname, n + '.js')) && fs.existsSync(path.join(__dirname, n + '.py')) ? n + '.py' : n + '.js';
 // what a changed file calls for
-const FOR = [[/auction|webpush|push-sw|app-server\/mail/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
+const FOR = [[/draft-core|draftroom|start-draft-at-home|docker-compose\.draft|Caddyfile\.draft/, ['draft']], [/auction-server\/(server|alerts|home)|webpush|push-sw|app-server\/mail/, ['auction', 'draft']], [/auction/, ['auction']], [/^(tools\/(build_data|value_history|value_why|scoreboard|nhl_api|fantrax_api|pbp_cor|data_gate)|tools\/research\/.*\.py|config\/)/, ['numbers']], [/^assets\/js\/(engine|season|live)/, ['numbers', 'pages']],
   [/^(assets\/|index\.html|sw\.js|data\/)/, ['pages', 'numbers']]];
 function changed() {
   const g = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); } catch (e) { return []; } };
@@ -127,7 +131,7 @@ function changed() {
   f.forEach((x) => { const t = /^tools\/test\/([\w.]+)$/.exec(x), hit = FOR.find((y) => y[0].test(x)); if (t && fs.existsSync(path.join(ROOT, x)) && /check|_check|soak|rehearsal/.test(t[1])) want.add(t[1].replace(/\.js$/, '')); else if (hit) hit[1].forEach((y) => want.add(y)); });
   // (the auction's pages are pages too: opened once with the rest)
   if (f.some((x) => /^assets\//.test(x))) want.add('pages');
-  const o = ['numbers', 'auction', 'pages'], list = o.filter((x) => want.has(x)).concat([...want].filter((x) => !o.includes(x)));   // the quick ones first
+  const o = ['numbers', 'draft', 'auction', 'pages'], list = o.filter((x) => want.has(x)).concat([...want].filter((x) => !o.includes(x)));   // the quick ones first
   console.log(f.length + ' file' + (f.length === 1 ? '' : 's') + ' changed since the last push: ' + (list.join(', ') || 'nothing to check')); return list;
 }
 let names = arg.filter((a) => !a.startsWith('--')); if (!names.length) names = changed(); if (names.includes('all')) names = names.filter((x) => x !== 'all').concat('numbers', 'pages', 'auction');
@@ -164,7 +168,7 @@ let again = arg.includes('--retry') ? [] : null, busy = 0, at = 0, bad = 0, notR
 const secs = (t) => Math.round((Date.now() - t) / 1000) + ' s';
 // --minutes=30: the whole run ends then, whatever hangs. What is running is stopped, and that and what never got its turn count as failed, by name (on
 // GitHub the job itself has a limit too, and one cut off by it says nothing at all: on 2026-12-24 a mark stayed away for 45 minutes)
-let over = false; if (+opt('minutes', 0)) setTimeout(() => { over = true; live.forEach((x) => { try { process.kill(-x, 'SIGKILL'); } catch (e) { /* gone */ } }); if (!busy) next(); }, +opt('minutes') * 60e3).unref();
+let over = false; if (+opt('minutes', 0)) setTimeout(() => { over = true; live.forEach((x) => { killAll(x); }); if (!busy) next(); }, +opt('minutes') * 60e3).unref();
 function next() {
   if (over && !busy) { const L = jobs.slice(at).concat(again || []); again = null; at = jobs.length; if (L.length) { bad += L.length; console.log('✗ no time left after ' + opt('minutes') + ' minutes: ' + L.map((j) => j.say).join(', ')); } }
   else if (over) return;
@@ -176,7 +180,7 @@ function run(j) {
   busy += j.w; const t = Date.now(), f = path.join(LOG, j.say.replace(/[^\w]+/g, '-').slice(0, 60) + (j.second ? '-second' : '') + '.txt'), out = fs.openSync(f, 'w'), py = /\.py$/.test(j.name), c = claim(started), port = c.port; started = c.i + 1;
   // (its own process group: a check that hangs is stopped with the browsers and servers it started)
   const p = spawn(py ? 'python3' : process.execPath, [path.join(__dirname, file(j.name)), ...j.args], { cwd: ROOT, env: Object.assign({}, env, { PORT: String(port) }, j.env), stdio: ['ignore', out, out], detached: true }); live.add(p.pid);
-  let slow = false; const tm = setTimeout(() => { slow = true; try { process.kill(-p.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10 * 60e3);
+  let slow = false; const tm = setTimeout(() => { slow = true; killAll(p.pid); }, 10 * 60e3);
   p.on('close', (code) => {
     clearTimeout(tm); live.delete(p.pid); if (c.f) try { fs.unlinkSync(c.f); } catch (e) { /* gone */ } fs.closeSync(out); busy -= j.w; const L = fs.readFileSync(f, 'utf8').trim().split('\n'), last = (L[L.length - 1] || '').replace(/^[✅❌✓✗]\s*/u, '').slice(0, 110);
     if (code === 77) { notRun++; console.log('– ' + j.say + ' (' + secs(t) + ')  ' + last); } else if (code !== 0) {   // (77: this machine can't run it; null: killed, by the ten minutes or for memory)
@@ -184,5 +188,5 @@ function run(j) {
     next();
   });
 }
-['SIGINT', 'SIGTERM'].forEach((s) => process.on(s, () => { live.forEach((x) => { try { process.kill(-x, 'SIGKILL'); } catch (e) { /* gone */ } }); process.exit(130); }));
+['SIGINT', 'SIGTERM'].forEach((s) => process.on(s, () => { live.forEach((x) => { killAll(x); }); process.exit(130); }));
 next();

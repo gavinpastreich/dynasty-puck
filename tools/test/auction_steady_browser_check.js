@@ -1,7 +1,7 @@
 // node tools/test/auction_steady_browser_check.js   (needs Playwright; PORT=8841 by default)
 // Nothing moves, closes or gets lost under a manager's hands while the auction goes on: the page and its lists stay where
 // they were scrolled to when a rival bids, boxes being typed in are the same boxes afterwards, an answer that comes late
-// doesn't close another dialog, the practice room gives the sign-in back, the setup form keeps every kind of change, a bid
+// doesn't close another dialog, the practice room gives the sign-in back, a password half typed stays, the setup form keeps every kind of change, a bid
 // from a player's card asks and answers like the room's own, and the commissioner's minutes are read as typed.
 const onAsk = require('./ask_kit');
 const { chromium } = require('playwright');
@@ -65,6 +65,16 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const pws = await cm.$$eval('#modal-body tr', (rs) => rs.map((r) => [r.cells[0].textContent.trim(), r.cells[1].textContent.trim()]));
   await cm.click('text=Done'); await cm.waitForFunction(() => /auction-admin/.test(location.hash));
   await act(cm, { type: 'cm.settings', patch: { sleep: { on: false, from: 0, to: 480, tz: 'America/New_York' }, openSecs: 7200, extSecs: 3600, nomPerTeam: 9, futureCap: 'off' } });
+  // the sign-in's boxes while the page draws itself again: a view-only device whose manager is typing the team's password when the auction opens by itself
+  { const at = Date.now() + 14000; await act(cm, { type: 'cm.settings', patch: { startAt: at }, force: true });
+    const wl = await cm.evaluate(() => DP.AU.h.api('POST', '/api/watch-link', {})), w = await mk('watch'), boxes = () => w.evaluate(() => { const v = (id) => document.getElementById(id), l = v('aur-lt'); return [l.value, v('aur-lp').value, v('aur-lp').type, v('aur-lshow').checked, v('aur-lpn').textContent].join('|'); });
+    await w.goto(URL0 + '/#/auction-setup?server=' + encodeURIComponent(URL0) + '&watch=' + wl.key); await w.waitForFunction(() => window.DP && DP.AU && DP.AU.v, null, { timeout: 20000 }); await go(w, 'auction-setup', '#aur-lt');
+    await w.selectOption('#aur-lt', '*commish*'); await w.click('#aur-lp'); await w.keyboard.type('half a pass'); await w.click('#aur-lshow'); await w.evaluate(() => { document.getElementById('aur-lf2')._was = 1; }); const b4 = await boxes(), early = Date.now() < at;
+    const redrawn = await until(w, () => !document.getElementById('aur-lf2')._was, null, 25000), now = await boxes();
+    ok(early && redrawn && now === b4 && /^\*commish\*\|half a pass\|text\|true\|The commissioner/.test(now), 'the auction opens while somebody is signing in: the team, the password and "Show it" stay: ' + JSON.stringify([early, redrawn, b4, now]));
+    // ... but not into another server's form (the same one under its other name here): the password typed for this one stood in it
+    await w.click('.aur-addr summary'); await w.fill('#aur-url', URL0.replace('localhost', '127.0.0.1')); await w.click('#aur-cf button'); await until(w, () => /127\.0/.test(document.getElementById('aur-url').defaultValue) && !!document.getElementById('aur-lp'), null, 10000);
+    const else1 = await boxes(); ok(/^[^|*]*\|\|password\|false\|Its password/.test(else1), 'another server\'s address typed: its form is empty: ' + else1); await w.context().close(); }
   await act(cm, { type: 'cm.start', force: true }); await cm.waitForFunction(() => DP.AU.v.status === 'live');
   const st = await cm.evaluate((V) => ({ teams: DP.AU.v.teams.map((x) => [x.t, x.name, x.money]), pool: Object.values(DP.AU.pool).filter((p) => !p.out && V[p.id] < 900).sort((a, b) => V[b.id] - V[a.id]).slice(0, 24).map((p) => p.id) }), require('./auction_bots').prices());
   const rich = st.teams.slice().sort((a, b) => b[2] - a[2]), [T1, T2, T3] = rich.map((x) => x[0]), nameOf = (t) => st.teams.find((x) => x[0] === t)[1];
@@ -108,6 +118,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await rival(ph);
   const sx1 = await ph.evaluate(() => { const w = [].filter.call(document.querySelectorAll('#main .tbl-wrap'), (x) => x.scrollWidth > x.clientWidth + 60)[0]; return w ? w.scrollLeft : -1; });
   ok(sx > 20 && sx1 === sx, `phone: a wide table swiped sideways stays there on the next bid (${sx} -> ${sx1})`);
+  // the teams in the order of the heading tapped: the most money left first to begin with; it stays when a bid comes in, after a reload, and with the keyboard on it
+  const byN = () => ph.evaluate(() => { const v = DP.AU.v, T = [...document.querySelectorAll('.aur-tsr tbody [data-team]')].map((b) => v.teams.find((x) => x.t === b.dataset.team)), h = [...document.querySelectorAll('.aur-tsr th')].find((x) => /ending$/.test(x.getAttribute('aria-sort'))), f = { money: (x) => -x.money, max: (x) => -Math.max(0, x.maxNow), spots: (x) => -x.spotsLeft, name: (x) => x.name.toLowerCase() }, k = h.querySelector('button').dataset.tsort, up = h.getAttribute('aria-sort') === (k === 'name' ? 'ascending' : 'descending');
+    return k + (up ? '' : ' back') + ' ' + (T.length === v.teams.length && T.every((x, i) => !i || (up ? f[k](T[i - 1]) <= f[k](x) : f[k](T[i - 1]) >= f[k](x)))); });
+  const od = [await byN()]; for (const k of ['max', 'name', 'spots']) { await ph.tap('[data-tsort=' + k + ']'); od.push(await byN()); } await rival(ph); od.push(await byN()); await ph.reload(); await ph.waitForSelector('.aur-tsr'); od.push(await byN());
+  await ph.focus('[data-tsort=money]'); await ph.keyboard.press('Enter'); od.push(await byN()); await ph.keyboard.press('Enter'); od.push(await byN()); await rival(ph); const kf = await ph.evaluate(() => document.activeElement.dataset.tsort), th = await ph.$$eval('.aur-ths', (x) => Math.min(...x.map((b) => b.getBoundingClientRect().height)));
+  ok(od.join() === 'money true,max true,name true,spots true,spots true,spots true,money true,money back true' && kf === 'money' && th >= 40, 'phone: Teams & cap sorts by the heading tapped, and stays so: ' + od.join(', ') + '; the keyboard is still on ' + kf + ', ' + th + ' px high');
 
   // ================================================================ the boxes being typed in
   await go(dk, 'auction-room', '#t-chat'); await dk.click('#t-chat'); await dk.waitForSelector('[data-keep=chat]'); await wait(200);
@@ -205,6 +221,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // signing out leaves the sign-in form there, not "Looking for the auction…" until a reload
   const signIn = async (pg, t) => { await pg.selectOption('#aur-lt', t); await pg.fill('#aur-lp', pws.find((x) => x[0] === nameOf(t))[1]); await pg.click('#aur-lf2 button'); await pg.waitForFunction(() => DP.AU.live === 'live'); };
+  // changing the password while the page is still asking how many devices the team has
+  { let go1 = null; await dk.route('**/api/me', async (r) => { await new Promise((f) => { go1 = f; }); r.continue(); }); await go(dk, 'auction-setup', '#aur-pwf'); await dk.click('summary:has-text("Change my password")'); await dk.click('#aur-p0'); await dk.keyboard.type('the old one'); await dk.click('#aur-p2'); await dk.click('#aur-p1'); await dk.keyboard.type('the n');
+    for (let i = 0; i < 50 && !go1; i++) await wait(100); const no = await dk.$('#aur-devs'); go1(); const came = await until(dk, () => !!document.querySelector('#aur-devs')); await dk.unroute('**/api/me');
+    const p3 = await dk.evaluate(() => [document.getElementById('aur-p0').value, document.getElementById('aur-p1').value, document.getElementById('aur-p2').checked, document.activeElement.id]); ok(!no && came && p3.join('|') === 'the old one|the n|false|aur-p1', 'the number of devices comes while the password is being changed: both boxes and "Sign out my other devices" stay as they were: ' + JSON.stringify(p3)); }
   await go(dk, 'auction-setup', '[data-si=out]'); await dk.click('[data-si=out]'); const f3 = await until(dk, () => !!document.querySelector('#aur-lt'));
   ok(f3, 'signed out on the sign-in page: the form to sign in again is there'); if (!f3) { await dk.reload(); await dk.waitForSelector('#aur-lt'); } await signIn(dk, T2);
 

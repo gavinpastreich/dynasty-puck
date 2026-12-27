@@ -46,17 +46,35 @@
   // a run that breaks off half way (an error in it) tells whoever waits, at once: o.fail. A page's own part says so in a line at the foot
   // of the screen; a page that was waiting to be drawn (DP.simFirst) is drawn, and says itself what is wrong
   function run(o) { try { DP.E.simSeason(o); } catch (e) { o.fail(e); throw e; } }
-  function noSim() { U.toast('The season odds couldn\'t be worked out. Reload the page to try again.', 8000); }
+  function noSim() { if (!DP.simNo()) U.toast('The season odds couldn\'t be worked out. Reload the page to try again.', 8000); }
+  // the line that stands where a simulation's numbers will be. When it breaks off, or nothing has been heard of it for DP.partWait, simNo() has it say so, with a button
+  // to try again (it went on saying "Simulating the season…" for good). quiet: another place on the same page that waits for the same numbers
+  DP.simWait = function (say, quiet) { return '<p class="muted small" data-simw="' + (quiet ? 'q' : '') + '">' + (say || 'Simulating the season…') + '</p>'; };
+  DP.simNo = function (late) {
+    var L = U.qsa('[data-simw]'), say = late ? 'The season simulation isn\'t answering.' : 'The season simulation broke off, so there are no odds here.';
+    L.forEach(function (e) { e.outerHTML = e.dataset.simw ? '<p class="muted small" data-simno="q">–</p>' : '<p class="small" data-simno>' + say + ' <button type="button" class="btn sm" data-simagain>Try again</button></p>'; });
+    U.qsa('[data-simrun]').forEach(function (e) { var b = U.qs(e.dataset.simrun); if (b) b.disabled = false; delete e.dataset.simrun; e.textContent = 'The simulation broke off. Press the button to try again.'; });   // (a run with a button of its own)
+    U.qsa('#po-me b, #st-me b').forEach(function (b) { if (b.textContent === '…') b.textContent = '–'; });   // (DP.oddsLine)
+    if (L.length) U.say(say); return L.length || U.qsa('[data-simno]').length;
+  };
+  DP.simBusy = function () { return !!(simWait || rdWait); };
+  // (a late answer still comes through: whoever asked draws over the line. A page in the background, or a run that still gets on, isn't late)
+  function watch(w) { setTimeout(function () { if (w.over) return; if (document.hidden || Date.now() - w.at < DP.partWait) watch(w); else DP.simNo(true); }, DP.partWait); }
+  if (document.addEventListener) document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('[data-simagain]')) return;
+    if (simWait) simWait.over = 1; if (rdWait) rdWait.over = 1; simWait = rdWait = simTried = null; runs = {};
+    U.qsa('[data-simno]').forEach(function (x) { x.outerHTML = DP.simWait('', x.dataset.simno); }); DP.renderSoon();
+  });
   function roundSim(R, cb, no) {
     if (RD && RD.key === R.key) return cb(RD.res);
     var over = U.hold(), ask = function (res) { over(); if (res) cb(res); else no(); };   // (the page isn't finished until then)
     if (rdWait && rdWait.key === R.key) { rdWait.cbs.push(ask); return; }
-    var w = rdWait = { key: R.key, cbs: [ask] }, p = {};
-    U.inTurns(R.pairs, function (m) { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; }, function () {   // level goes to the higher seed
-      run({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, then: function (res) {
-        RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; if (rdWait === w) rdWait = null;
+    var w = rdWait = { key: R.key, cbs: [ask], at: Date.now() }, p = {}, fail = function () { w.over = 1; if (rdWait === w) rdWait = null; w.cbs.splice(0).forEach(function (f) { f(null); }); }; watch(w);
+    U.inTurns(R.pairs, function (m) { try { var o = DP.liveOdds(m[0], m[1]); if (o) p[m[0] + '|' + m[1]] = 1 - o.loss; } catch (e) { fail(); throw e; } }, function () {   // level goes to the higher seed
+      run({ n: 1500, stakes: false, round: { wi: R.wi, p: p }, alive: function () { w.at = Date.now(); return true; }, then: function (res) {
+        RD = { key: w.key, res: res, round: { wi: R.wi, p: p } }; w.over = 1; if (rdWait === w) rdWait = null;
         w.cbs.forEach(function (f) { f(res); });
-      }, fail: function () { if (rdWait === w) rdWait = null; w.cbs.splice(0).forEach(function (f) { f(null); }); } });
+      }, fail: fail });
     });
   }
   // the same for a run of one's own (the Season Sim's button), once getSim has worked the round out
@@ -74,10 +92,10 @@
     var got = function () { return E._bsim && E._bsim.v === E.version; }; if (got()) return cb(E.baseSim());
     var ask = { cb: cb, no: no, over: U.hold() };
     if (w && w.v === v) { w.asks.push(ask); return; }
-    w = simWait = { v: v, asks: [ask] };
-    var end = function (bad) { if (simWait === w) simWait = null; w.asks.splice(0).forEach(function (a) { setTimeout(function () { a.over(); if (bad) a.no(); else DP.getSim(a.cb, a.no); }, 0); }); };
+    w = simWait = { v: v, asks: [ask], at: Date.now() }; watch(w);
+    var end = function (bad) { w.over = 1; if (simWait === w) simWait = null; w.asks.splice(0).forEach(function (a) { setTimeout(function () { a.over(); if (bad) a.no(); else DP.getSim(a.cb, a.no); }, 0); }); };
     setTimeout(function () {
-      run({ n: 1500, alive: function () { if (E.version === v && !got()) return true; end(); return false; },
+      run({ n: 1500, alive: function () { w.at = Date.now(); if (E.version === v && !got()) return true; end(); return false; },
         then: function (res) { if (E.version === v && !got()) E._bsim = { v: v, n: 1500, res: res }; end(); }, fail: function () { end(true); } });
     }, 20);
   };
@@ -146,7 +164,7 @@
     var stay = c.ir - (ir.space - ir.low);   // (out for the season: his salary isn't in "with IR back", and the three numbers didn't add up)
     return (DP.capNextTile ? DP.capNextTile(t) : '') || DP.statTile('Cap space', '<span class="' + (c.space < -0.0005 ? 'bad' : '') + '">' + U.m(c.space) + '</span>' + (two ? ' <span class="unit">today</span> <span class="v2"><b' + (over ? ' class="bad"' : '') + '>' + U.m(ir.low) + '</b> with IR back</span>' : ''),
       U.m(c.total) + ' of ' + U.m(c.cap, c.adj || c.cap % 1 ? 1 : 0) + (c.adj ? ' (' + U.sm(c.adj, 1) + ' traded)' : '') + (c.ir ? ' · ' + U.m(c.ir) + ' on IR, off the cap' + (two && stay > 0.005 ? ' (' + U.m(stay) + ' of it for the season)' : '') : '') + DP.deadNote(t),
-      two ? 'Once ' + ir.back.map(function (x) { return x.p.n + ' (' + U.m(x.sal) + ')'; }).join(', ') + (ir.back.length > 1 ? ' are' : ' is') + ' back from IR' : '', over ? U.hash('cap', null, { view: 'room', for: 'back', team: tm }) : U.hash('cap', null, { view: 'cap', team: tm }));
+      two ? 'Once ' + ir.back.map(function (x) { return x.p.n + ' (' + U.sal(x.sal) + ')'; }).join(', ') + (ir.back.length > 1 ? ' are' : ' is') + ' back from IR' : '', over ? U.hash('cap', null, { view: 'room', for: 'back', team: tm }) : U.hash('cap', null, { view: 'cap', team: tm }));
   };
   // this week's score of a team in one line, linked to Live: "Week 13 so far: 6–7 vs Upper Darby Rats · 2 tied · 34% to win" (od: the odds,
   // once they are worked out). Nothing without a score, nor once the season is over (the two teams of the final had it there all summer)
@@ -382,13 +400,13 @@
     if (extra.length) h += '<p class="small warn">Active in Fantrax but not expected to play: ' + extra.map(function (p) { return ui.plink(p) + why(p); }).join(', ') + '.</p>';
     if (chk.gFailSet > 0.12) h += '<p class="small bad">Goalie minimum: your set lineup has ' + U.an(U.odds(chk.gFailSet)) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP (optimal: ' + U.odds(chk.gFailOpt) + ').</p>';
     var capL = chk.irCap ? DP.callUpCap(team, chk) : 0;
-    if (chk.irCap) h += '<p class="small ' + (capL < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.m(chk.irCap.sal) + ' back on the ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (capL < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
+    if (chk.irCap) h += '<p class="small ' + (capL < 0 ? 'bad' : 'muted') + '">Moving the suggested starters up from IR or the minors puts ' + U.sal(chk.irCap.sal) + ' back on the ' + DP.sy(0) + ' cap: space drops from ' + U.m(chk.irCap.space + chk.irCap.sal) + ' to ' + U.m(chk.irCap.space) + (chk.room ? ', before the moves under Roster room' : '') + (capL < 0 ? '. That doesn\'t fit, so clear room first (only Active and Bench slots count against the cap). <a class="nw" href="' + DP.makeRoom.href(team, -chk.irCap.space) + '">Cheapest ways →</a>' : chk.room ? '.' : ' (only Active and Bench slots count against the cap).') + '</p>';
     if (chk.gradRisk && chk.gradRisk.length) h += '<p class="small warn">Graduation watch: ' + chk.gradRisk.map(function (x) { return ui.plink(x.p) + ' (' + DP.gradIn(x.g, x.p) + ')'; }).join(', ') + '. A player on the active roster when he graduates can\'t be moved back down to the minors.</p>';
     if (chk.start.some(function (x) { return x.p.fs === 'M'; })) h += '<p class="small muted">Players in Minors slots have to be moved up in Fantrax first (Active + Bench max ' + DP.E.rosterLimit() + ').</p>';
     if (DP.mycats && DP.mycats.on(team).length) h += '<p class="small">This check counts all ' + E.NC + ' categories, ' + DP.mycats.names(DP.mycats.on(team)) + ' too. The lineup without the ones you\'re giving up is on the <a href="' + U.hash('matchup', null, { w: wi + 1 }) + '">Weekly Matchup</a>.</p>';
     var own = team === DP.state.team, url = own && (DP.league.fantrax || {}).url;
     if (chk.opp || url) h += '<p class="u-mts controls">' + (chk.opp ? '<a class="btn sm" href="' + U.hash('matchup', null, { view: 'try', w: wi + 1, from: 'set', team: own ? '' : team }) + '">' + ui.icon('swap') + (own ? 'Try your own changes' : 'Try other lineups') + '</a>' : '') + (url ? '<a class="btn sm" href="' + esc(url) + '" target="_blank" rel="noopener">Set it in Fantrax ↗</a>' : '') + '</p>';
-    h += '<p class="small muted">Lineups ' + (DP.live.state === 'ok' ? 'as Fantrax had them at ' + esc(DP.live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : 'from the nightly Fantrax sync (' + esc(U.fxText() || ((DP.league.fantrax || {}).fetched || '').slice(0, 16).replace('T', ' ') + ' UTC') + ')') + '. Opponent uses their Fantrax lineup too. Injuries from Daily Faceoff.</p>';
+    h += '<p class="small muted">Lineups ' + (DP.live.state === 'ok' ? 'as Fantrax had them at ' + esc(U.tie(DP.live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))) : 'from the nightly Fantrax sync (' + esc(U.fxText() || ((DP.league.fantrax || {}).fetched || '').slice(0, 16).replace('T', ' ') + ' UTC') + ')') + '. Opponent uses their Fantrax lineup too. Injuries from Daily Faceoff.</p>';
     return h;
   };
 
@@ -427,7 +445,7 @@
     (L.moves || []).slice().reverse().forEach(function (m) {
       var tr = E.tradeOf(m);
       if (tr) { if (told.indexOf(tr) < 0) { told.push(tr); items.push('<li>' + day(m) + '<span>' + DP.tradeGot(tr, function (t) { return esc(U.teamName(t)); }, true) + '</span></li>'); } return; }
-      var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.m(m.sal / 1e6);
+      var p = m.type === 'pick' || m.type === 'cap' ? null : E.byId[m.id], who = p ? ui.plink(p) : esc(m.n || m.id), money = m.ct === 'MNR' ? 'MNR' : esc(m.ct) + ' ' + U.sal(m.sal / 1e6);
       var txt = m.type === 'cap' ? '<span class="pos">$</span> Cap space ' + U.m(m.amt / 1e6) + ': ' + (m.from && m.to ? esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : m.to ? 'added to ' + esc(U.poss(U.teamName(m.to))) + ' cap' : 'taken off ' + esc(U.poss(U.teamName(m.from))) + ' cap')
         : m.type === 'add' ? esc(U.teamName(m.to)) + ' added ' + who + ' (' + money + ')' : m.type === 'drop' ? esc(U.teamName(m.from)) + ' dropped ' + who + (m.ct && m.ct !== 'MNR' ? ' (' + money + ')' : '')
         : m.type === 'move' || m.type === 'pick' ? (m.type === 'pick' ? esc(U.fxLabel(m.n)) : who) + ': ' + esc(U.teamName(m.from)) + ' → ' + esc(U.teamName(m.to)) : who + ' (' + esc(U.teamName(m.to)) + '): ' + esc(m.was[0]) + ' ' + U.m(m.was[1] / 1e6) + ' → ' + money;

@@ -17,11 +17,12 @@
     if (av && av.classList.contains('av')) { av.classList.add('noimg'); av.textContent = init; return; }
     d = document.createElement('div'); d.className = 'noimg'; d.style.cssText = im.style.cssText; d.textContent = init; im.replaceWith(d);
   };
+  DP.initials = function (n) { return n.split(' ').map(function (w) { return w[0]; }).join('').replace(/[^A-Za-zÀ-ž]/g, '').slice(0, 2); };
   // Settings, Player pictures: 'i' = initials everywhere (nothing is fetched), 'n' = names only in lists
   DP.headshot = function (p, size) {
     var team = p.nt || p.t, s = size || 92, small = s <= 40, pics = document.documentElement.dataset.pics;
     if (pics === 'n' && small) return '';
-    var init = esc(p.n.split(' ').map(function (w) { return w[0]; }).join('').replace(/[^A-Za-zÀ-ž]/g, '').slice(0, 2));
+    var init = esc(DP.initials(p.n));
     if (pics || !p.nhl) return small ? '<span class="av noimg" style="width:' + s + 'px;height:' + s + 'px" aria-hidden="true">' + init + '</span>' : '<div class="noimg" style="width:' + s + 'px;height:' + s + 'px">' + init + '</div>';
     var src = 'https://assets.nhle.com/mugs/nhl/' + DP.meta.seasonId + '/' + encodeURIComponent(team || 'NHL') + '/' + p.nhl + '.png';
     var fb = 'https://assets.nhle.com/mugs/nhl/default-' + (p.pos === 'G' ? 'goalie' : 'skater') + '.png';
@@ -82,7 +83,7 @@
   DP.slotText = function (p) { return { F: 'forwards', D: 'defensemen', G: 'goalies' }[p.slot] || p.slot; };
   // under a dynasty value: his rank, and where the salary makes it negative, that it does (a new owner read a star's -11.0 as
   // "worthless"; it is his wins less what his cap money would buy)
-  DP.dvAfter = function (p) { return p.gm && p.DV < 0 && p.sal26 > 1 && !DP.dvRank(p) ? 'wins over 7 seasons, less his ' + U.m(p.sal26) + ' salary' : ''; };
+  DP.dvAfter = function (p) { return p.gm && p.DV < 0 && p.sal26 > 1 && !DP.dvRank(p) ? 'wins over 7 seasons, less his ' + U.sal(p.sal26) + ' salary' : ''; };
   DP.dvRankText = function (p, end) { var r = DP.dvRank(p); return r ? U.ord(r.all) + ' overall, ' + U.ord(r.pos) + ' among ' + DP.slotText(p) + (end || '') : ''; };
   // href: the page behind the number; the whole tile is a link to it then. va: attributes for the number's box ('id="t-po"').
   // d: { h: … } is HTML

@@ -45,6 +45,10 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
   ok((await act(CM, { type: 'cm.start' })).code === 200, 'started');
   ok((await act(tok.ROO, { type: 'nominate', pid: 'p1', amt: 100 })).code === 200, 'a lot is up');
 
+  // ---- a server started from the repository keeps its folder in it (that repository is public): git leaves each of them out
+  { const root = path.join(__dirname, '..', '..'), src = fs.readFileSync(SERVER, 'utf8'), own = ['auction-data', 'draft-data', 'auction-test', 'auction-test-2'].filter((d) => cp.spawnSync('git', ['-C', root, 'check-ignore', '-q', d + '/access.json']).status === 1);
+    ok(/process\.cwd\(\), ROOM \+ '-data'/.test(src) && !own.length, 'the rooms\' own folders are never committed with the site: ' + own.join(', ')); }
+
   // ---- a trade is the commissioner's to enter, and to take back
   const swap = { type: 'cm.trade', sides: [{ t: 'ROO', cap: [100] }, { t: 'SPG' }] }, no1 = await act(tok.ROO, swap), no2 = await act(null, swap), yes1 = await act(CM, swap), no3 = await act(tok.SPG, { type: 'cm.undo', trade: 'T1' }), yes2 = await act(CM, { type: 'cm.undo', trade: 'T1' });
   ok(!no1.j.ok && /commissioner/i.test(no1.j.err) && no2.code === 401 && yes1.j.ok && !no3.j.ok && yes2.j.ok, 'a trade: a manager can\'t enter one or take one back: ' + [no1.code, no1.j.err, no2.code, no3.code].join(' '));
@@ -344,6 +348,9 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     await start();
     ok((await Promise.all(off.map((t) => call('GET', '/api/me', t)))).every((x) => x.code === 401), 'a device signed out, and every device of a team (a lost phone), are still out after the server starts again');
     ok(ex.me.c && r.status === 0 && pw && (await call('POST', '/api/login', null, { team: '*commish*', password: pw })).code === 200 && (await call('POST', '/api/login', null, { team: '*commish*', password: 'commish-secret-1' })).code === 403, 'a new commissioner password from the server: it works, the old one doesn\'t');
+    // (typed on a phone in the middle of the auction: in small letters, without the dashes. A team's could be, the commissioner's was "wrong")
+    { const tm = (await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG }, '10.9.1.2')).j.token, typed = [pw.toLowerCase().replace(/-/g, ''), pw.toLowerCase().replace(/-/g, ' ')], r2 = []; for (const x of typed) r2.push((await call('POST', '/api/login', null, { team: '*commish*', password: x }, '10.9.1.2')).code); r2.push((await call('POST', '/api/elevate', tm, { password: typed[0] }, '10.9.1.2')).code, (await call('POST', '/api/elevate', tm, { password: pw.slice(0, -1) }, '10.9.1.2')).code);
+      ok(r2.join() === '200,200,200,403', '... typed in small letters, without the dashes or with spaces, it works too: ' + r2); }
     ok((await call('GET', '/api/devices', CM)).code === 403 && (await call('GET', '/api/devices', tok.ROO)).code === 403 && (await call('GET', '/api/me', tok.ROO)).j.me.t === 'ROO', '... the old commissioner devices lost the tools, and a team stays signed in as its team');
     ok((await call('POST', '/api/login', null, { team: 'SPG', password: su.passwords.SPG })).code === 200, '... and the teams\' passwords are what they were');
     // ---- started over (the last thing here): the auction before it is in the backups, and nobody who was signed in still is
@@ -374,6 +381,20 @@ const setupDoc = () => ({ id: 'sec', settings: { name: 'Security test', openSecs
     const S = A.create(doc, T0), teams = TEAMS.map((t, i) => ({ t, spots: i === 1 ? 7 : 8, cap: cap(i === 0 ? 2500 : 4000) }));
     const r = A.apply(S, { at: T0 + 1000, by: { c: 1 }, a: { type: 'cm.sync', teams, pool: doc.pool, caps: [9000, 9000] } }), x = S.log[S.log.length - 1].x;
     ok(r.ok && /Team ROO \$50\.0M → \$65\.0M; Team SPG open spots 8 → 7\)/.test(x), 'an HQ update names the teams it changed: ' + (r.err || x));
+  }
+
+  // whose address the limits count, for each kind of front in docs/AUCTION_ROOM.md: one the visitor writes in the request themselves never counts
+  {
+    const seen = async (name, args, H, want) => {
+      const D = fs.mkdtempSync(path.join(TMP, 'ip-')), P = PORT + 2, p = cp.spawn(process.execPath, [SERVER, '--port', String(P), '--dir', D, '--no-alerts'].concat(args), { stdio: 'ignore' }); let got = null;
+      for (let i = 0; i < 100 && got === null; i++) { await sleep(100); try { got = (await (await fetch('http://127.0.0.1:' + P + '/api/status', { headers: H })).json()).ip; } catch (e) { /* not up yet */ } }
+      ok(got === want, 'the visitor\'s address with ' + name + ': ' + got + (got === want ? '' : ', not ' + want)); await new Promise((r) => { if (p.exitCode !== null) return r(); p.once('exit', r); p.kill(); });
+    };
+    await seen('no front', [], { 'X-Forwarded-For': '9.9.9.9', 'Fly-Client-IP': '8.8.8.8' }, '127.0.0.1');
+    await seen('one proxy', ['--trust-proxy'], { 'X-Forwarded-For': '9.9.9.9, 5.5.5.5', 'Fly-Client-IP': '8.8.8.8' }, '5.5.5.5');
+    await seen('two proxies', ['--trust-proxy', '--proxy-hops', '2'], { 'X-Forwarded-For': '9.9.9.9, 5.5.5.5, 10.0.0.1' }, '5.5.5.5');
+    await seen('the host\'s own header', ['--trust-proxy', '--ip-header', 'Fly-Client-IP'], { 'X-Forwarded-For': '9.9.9.9, 7.7.7.7', 'Fly-Client-IP': '5.5.5.5' }, '5.5.5.5');
+    await seen('that header missing', ['--trust-proxy', '--ip-header', 'Fly-Client-IP'], { 'X-Forwarded-For': '9.9.9.9, 7.7.7.7' }, '7.7.7.7');
   }
 
   await kill();

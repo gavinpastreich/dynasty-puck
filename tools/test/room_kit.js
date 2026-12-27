@@ -13,7 +13,7 @@ const R = module.exports = {
   },
   async notices(pg) { await pg.waitForSelector('.adr-nl', { state: 'attached' }); await pg.waitForTimeout(200); if (await pg.$('.adr-nl:not([hidden])[aria-expanded="false"]')) await pg.click('.adr-nl'); },
   type: (pg, amt) => pg.fill('#aur-bma', String(amt)),
-  async press(pg, k) { const b = pg.locator(k); await b.click(); await pg.waitForTimeout(250); if (/Tap again/.test(await pg.locator('#aur-bmh').innerText().catch(() => ''))) await b.click(); },
+  async press(pg, k) { const b = pg.locator(k); await b.click(); await pg.waitForTimeout(550); if (/Tap again/.test(await pg.locator('#aur-bmh').innerText().catch(() => ''))) await b.click(); },
   async bid(pg, pid, amt) { await R.open(pg, pid); await R.type(pg, amt); await R.press(pg, '#aur-bmn'); },
   async max(pg, pid, amt) { await R.open(pg, pid); await R.type(pg, amt); await R.press(pg, '#aur-bmx'); },
   shut: (pg) => pg.evaluate(() => DP.ui.closeModal())

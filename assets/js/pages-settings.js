@@ -21,6 +21,7 @@
   var one = function (L) { return function (v) { return L.indexOf(v) >= 0 ? v : undefined; }; };
   var yes = function (v) { return v === true || v === false ? v : undefined; };
   var list = function (test, max) { return function (v) { return Array.isArray(v) ? v.filter(function (x) { return test(x); }).slice(0, max) : undefined; }; };
+  var badge = function (b) { return typeof b === 'string' && !!window.BADGE && !!window.BADGE.read(b); };
   var pageOk = function (r) { return word(r) && !!DP.pageInfo(DP.routeNow(r)); };
   var stars = function (v, n) { return Array.isArray(v) ? v.slice(0, 200).map(function (x) { return typeof x === 'string' ? (pageOk(x) ? x : null) : DP.starClean(x); }).filter(Boolean).slice(0, n) : undefined; };   // pages, and views of them (stars.js)
   var ofTeam = function (k) { return team(k.slice(k.search(/[_:]/) + 1)); };
@@ -39,7 +40,12 @@
     { k: 'theme', g: 'look', d: null, say: function (v) { return { dark: 'dark mode', light: 'light mode', auto: 'dark or light like the device' }[v]; }, ok: one(['dark', 'light', 'auto']) },
     { k: 'look', g: 'look', d: {}, say: function () { return 'text size, rows, pictures, motion and colors'; }, ok: function (v) {
       if (!obj(v)) return undefined; var o = {};
-      if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.gb === 'b') o.gb = 'b'; if (/^[in]$/.test(v.pics)) o.pics = v.pics; var hex = function (c) { return /^#[0-9a-f]{6}$/i.test(c); }; if (v.accent === 'team' || hex(v.accent)) o.accent = v.accent; if (hex(v.page)) o.page = v.page; if (v.menu === 's' || hex(v.menu)) o.menu = v.menu; if (DP.schemeOk(v.scheme)) o.scheme = v.scheme; return o; } },
+      if (/^(l|xl)$/.test(v.text)) o.text = v.text; if (/^[cr]$/.test(v.rows)) o.rows = v.rows; if (v.calm) o.calm = 1; if (v.gb === 'b') o.gb = 'b'; if (/^[in]$/.test(v.pics)) o.pics = v.pics; var hex = function (c) { return /^#[0-9a-f]{6}$/i.test(c); }; if (v.accent === 'team' || hex(v.accent)) o.accent = v.accent; if (hex(v.page)) o.page = v.page; if (v.menu === 's' || hex(v.menu)) o.menu = v.menu; if (v.scheme === 'team' || DP.schemeOk(v.scheme)) o.scheme = v.scheme; return o; } },
+    // the team's color and badge as they were picked on Team colors ("Your team's colors" goes by them), and the badge this device shows on every page
+    { k: 'teamcolor', g: 'mine', d: {}, say: function (v) { return 'the color' + (Object.keys(v).some(function (t) { return v[t].b; }) ? ' and badge' : '') + ' you picked for ' + Object.keys(v).map(U.teamName).join(', '); }, ok: function (v) {
+      if (!obj(v)) return undefined; var o = {}, hex = function (c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : ''; };
+      Object.keys(v).forEach(function (t) { var x = v[t]; if (team(t) && obj(x) && hex(x.c)) o[t] = { c: hex(x.c), c2: hex(x.c2), a: typeof x.a === 'string' && /^[A-Z0-9]{0,3}$/.test(x.a) ? x.a : '', b: badge(x.b) ? x.b : x.b === '' ? '' : null }; }); return o; } },
+    { k: 'mybadge', g: 'mine', d: null, say: function (v) { return 'your badge on every page' + (v.t === DP.state.team ? '' : ' (' + U.teamName(v.t) + ')'); }, ok: function (v) { return obj(v) && team(v.t) && badge(v.b) ? { t: v.t, b: v.b, was: badge(v.was) ? v.was : '' } : undefined; } },
     { k: 'quick', g: 'how', d: 'panel', say: function () { return 'what tapping a name does'; }, ok: one(['panel', 'card', 'page']) },
     { k: 'cardLook', g: 'look', d: 'hat', say: function () { return 'how a player\'s card looks'; }, ok: one(DP.CARD_LOOKS.map(function (x) { return x[0]; })) },
     { k: 'cardOwn', g: 'look', d: null, say: function (v) { return 'the card you put together (' + many(v.parts.length, 'piece', 'pieces') + ')'; }, ok: function (v) { return DP.cardOwnClean(v); } },
@@ -80,6 +86,7 @@
     { k: /^draftday_\d{4}$/, g: 'mine', d: {}, say: function (v, k) { return 'the ' + k.slice(-4) + ' draft day board, ' + many((v.o || []).filter(function (x) { return x.p; }).length, 'pick', 'picks'); }, ok: function (v) { var b = DP.draftDay && DP.draftDay.clean(v); if (b) delete b.u; return b && b.o ? b : undefined; } },
     { k: /^dealkeep:/, g: 'mine', d: [], say: function (v, k) { return many(v.length, 'player or pick', 'players or picks') + ' you won\'t offer' + whose(k); }, ok: function (v, k) { return ofTeam(k) ? list(word, 80)(v) : undefined; } },
     { k: 'tradeWith', g: 'mine', d: '', say: function (v) { return 'the team you last built a trade with (' + U.teamName(v) + ')'; }, ok: function (v) { return team(v) ? v : undefined; } },
+    { k: 'tradeLast', g: 'mine', d: '', say: function () { return 'the deal you last put together'; }, ok: function (v) { return (DP.deals && DP.deals.clean(v)) || undefined; } },
     { k: 'radarShow', g: 'how', d: '', say: function () { return 'whose prospects Stock watch and News show'; }, ok: function (v) { return DP.radarShowOk && DP.radarShowOk(v) ? v : undefined; } },
     { k: /^finder_(give|get)$/, g: 'mine', d: '', say: function () { return 'the last player in the Trade Finder'; }, ok: function (v) { return word(v) ? v : undefined; } }
   ];
@@ -148,7 +155,7 @@
   // ------------------------------------------------------------ changing many keys at once, with a way back
   function sync() {   // everything on the site that read a key before it changed
     var t = S.get('team', null); DP.state.team = team(t) ? t : null;
-    DP.cmp = S.get('cmp', []) || []; if (DP.menuAgain) DP.menuAgain(); DP.teamBtn(); DP.applyLook();
+    DP.cmp = S.get('cmp', []) || []; U.badgeAgain(); if (DP.menuAgain) DP.menuAgain(); DP.teamBtn(); DP.applyLook();
     if (DP.live && DP.live.start && (DP.live.state === 'off') !== !!S.get('liveOff', false)) DP.live.start();
     DP.render();
   }
@@ -231,7 +238,7 @@
     var prev = S.get(PREV, null), old = prev && prev.was && Date.now() - prev.at < KEEP_DAYS * DAY, has = Object.keys(DP.setupNow());
     var names = has.map(function (k) { return spec(k).say(here(k), k); });
     return '<div class="card" id="set-move"' + (old || qrOpen ? '' : ' data-fold="Your whole setup as a link, a code or a file, for a new phone"') + '><h2>' + ui.icon('phone') + 'Take it with you</h2><div class="hint">Your whole setup as one link or code, for a new phone or another browser. It is made on this device and holds everything itself: nothing is sent to a server, and it is a copy of today, not a connection.</div>' +
-      (old ? '<div class="callout info small">Your setup was changed on ' + esc(new Date(prev.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '. <button type="button" class="btn sm" id="set-prev">Put back what was here before</button></div>' : '') +
+      (old ? '<div class="callout info small">Your setup was changed on ' + esc(U.tie(new Date(prev.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))) + '. <button type="button" class="btn sm" id="set-prev">Put back what was here before</button></div>' : '') +
       '<div class="controls"><button type="button" class="btn primary" data-give="link">' + ui.icon('link') + 'Copy the link</button><button type="button" class="btn" data-give="code">' + ui.icon('copy') + 'Copy the code</button><button type="button" class="btn" data-give="qr" aria-expanded="' + qrOpen + '">' + ui.icon('phone') + 'Show a QR code</button><button type="button" class="btn" data-give="file">' + ui.icon('download') + 'Save as a file</button></div>' +
       '<p class="small muted" id="set-size">Working out its size…</p><div id="set-qr"' + (qrOpen ? '' : ' hidden') + '></div>' +
       '<details class="fine"><summary>What goes with it, and what stays here</summary><p><b>Goes:</b> ' + (names.length ? esc(names.join(', ')) : 'nothing yet: everything here is as a fresh device has it') + '.</p>' +
@@ -240,7 +247,7 @@
       '<p class="small muted">Before anything changes you see what is replaced and what is added. On an iPhone the site on the home screen keeps its own setup, apart from the browser\'s: paste the code there.</p></div>';
   }
   function resetCard() {
-    return '<div class="card"><h2>' + ui.icon('refresh') + 'Back to normal</h2><div class="hint">Each can be undone. Your team stays picked.</div><div class="controls"><button type="button" class="btn" data-reset="you look how">Every choice on this page</button><button type="button" class="btn" data-reset="mine">My Page, watchlist, tags, notes, kept deals and plans</button></div></div>';
+    return '<div class="card"><h2>' + ui.icon('refresh') + 'Back to normal</h2><div class="hint">Each can be undone. Your team stays picked.</div><div class="controls"><button type="button" class="btn" data-reset="you look how">Every choice on this page</button><button type="button" class="btn" data-reset="mine">My Page, watchlist, tags, notes, kept deals, plans and your badge</button></div></div>';
   }
 
   DP.pages = DP.pages || {};
@@ -264,7 +271,7 @@
       LK.fill(el);
       on('#set-calm', 'change', function (x) { var L = Object.assign({}, S.get('look', {})); if (x.checked) L.calm = 1; else delete L.calm; S.set('look', L); DP.applyLook(); });
       on('#set-live', 'change', function (x) { S.set('liveOff', !x.checked); if (DP.live && DP.live.start) DP.live.start(); });
-      on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs, favorites, menu, Dashboard, Team Hub and your categories are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes, kept deals and plans cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });
+      on('[data-reset]', 'click', function (x) { var g = x.dataset.reset; reset(g.split(' '), { you: 'Start page, tabs, favorites, menu, Dashboard, Team Hub and your categories are back to normal', look: 'The look is back to normal', how: 'Back to normal', mine: 'My Page, watchlist, tags, notes, kept deals, plans and your badge cleared' }[g] || 'Every choice is back to normal', g === 'mine' || g.length > 5); });
       on('#set-prev', 'click', function () { var p = S.get(PREV, null); if (p) { S.del(PREV); restore(p.was); U.toast('Your setup from before is back'); } });
       on('#set-in', 'submit', function (x, e) { e.preventDefault(); offer(U.qs('#set-code', el).value); });
       on('#set-open', 'click', function () { U.qs('#set-file', el).click(); });

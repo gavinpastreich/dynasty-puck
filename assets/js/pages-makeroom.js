@@ -40,6 +40,7 @@
   }
 
   // -> [{ p, how: 'IR' | 'minors' | 'drop' | 'call', free: $M in that season, dead: [$M by season], v: dynasty value lost,
+  //       up: what a drop gives away on top if he still turns out well (E.dropUp; only the order counts it),
   //       lu: expected category wins the best lineups lose this season (null: not this season's business), use, call }]
   M.steps = function (t, s) {
     var E = DP.E, y = s.y, out = [], use = y ? {} : DP.lineupUsage(t), early = !!DP.early(0), hurt = {};
@@ -61,7 +62,7 @@
       // a salaried player short of the graduation limit: some already sit in a Minors slot, which takes the salary off this season's cap
       if (!y && !off && p.ct !== 'MNR' && num(p.cgp) < (p.gradThr || (p.G ? E.RULES.gradGoalie : E.RULES.gradSkater))) add('minors', c, { lu: early ? null : 0 });
       dead = E.deadCap(p).map(function (v, i) { return i < y ? 0 : v; });
-      add('drop', c - dead[y], { dead: dead, v: dropCost(p, y, dead), lu: y || early ? null : 0, salary: c });
+      add('drop', c - dead[y], { dead: dead, v: dropCost(p, y, dead), up: E.dropUp(p, y), lu: y || early ? null : 0, salary: c });
     });
     return out;
   };
@@ -116,10 +117,10 @@
     return (mem.d[p.id] = d);
   };
 
-  // the order: what it costs in steps of 0.5 (dynasty value, or the lineup if that is more), then the ones that need nobody's yes, then
+  // the order: what it costs in steps of 0.5 (dynasty value with the upside a drop gives away, or the lineup if that is more), then the ones that need nobody's yes, then
   // E.dropKey's: less dead cap, fewer starts (an injured player sent to IR has none to lose), an IR slot before a Minors slot Fantrax
   // may refuse, less dynasty value
-  function cost(x) { return Math.max(0, x.how === 'trade' ? -x.d.mine : x.v, x.lu || 0); }
+  function cost(x) { return Math.max(0, x.how === 'trade' ? -x.d.mine : x.v + (x.up || 0), x.lu || 0); }
   function key(X) {
     var E = DP.E, s = function (f) { return E.sum(X.map(f)); };
     return [Math.floor(s(cost) / 0.5 + 1e-9), s(function (x) { return x.how === 'trade' ? 1 : 0; }), Math.round(s(function (x) { return E.sum(x.dead); }) * 100), s(function (x) { return x.how === 'IR' ? 0 : x.use || 0; }), s(function (x) { return x.how === 'minors' ? 1 : 0; }), s(function (x) { return x.how === 'IR' || x.how === 'minors' ? 0 : x.p.DV || 0; })];
@@ -185,6 +186,7 @@
     if (x.how === 'minors') return ui.facts(['if Fantrax takes him there (' + num(x.p.cgp) + ' career NHL games)', x.lu === null ? 'he can\'t start from there' : wins(x.lu).replace('lost this season', 'lost if he stays down')]);
     if (x.how === 'trade') { if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5); return ui.facts(o.concat(['no dead cap'])); }
     b(x.v < 0.05 ? 'no dynasty value lost' : U.fmt(x.v, 1) + ' dynasty value lost', x.v >= 1);
+    if (x.up >= 0.5) o.push('more if he still turns out well');
     if (x.lu !== null) b(wins(x.lu), x.lu >= 0.5);
     if (x.how === 'drop') b(M.deadWords(x.dead));
     return ui.facts(o);
@@ -194,7 +196,7 @@
     if (d) h += 'To ' + U.teamBadge(d.to) + ' ' + esc(U.teamName(d.to)) + ', ' + (d.get.length ? 'for about ' + d.get.map(function (k) { return esc(DP.E.pickLabel(k)); }).join(' and ') : 'for a late pick or nothing') + '. Worth ' + U.sgn(d.theirs, 1) + ' to them and ' + U.sgn(d.mine, 1) + ' to ' + (own ? 'you' : 'this team') + '. <a class="nw" href="' + (own ? U.hash('finder', null, { mode: 'give', p: x.p.id }) : U.hash('finder', null, { mode: 'get', p: x.p.id })) + '">Other deals →</a><br>';
     return h + '<span class="muted">' + costs(x) + '</span></div></div>';
   }
-  function person(p, y) { return '<div class="mr-p">' + ui.pcell(p, { pos: 1, more: num(p.cy[y]) ? U.m(p.cy[y]) + ' ' + esc(p.ct) : 'no contract for ' + DP.sy(y) + ' yet' }) + '</div>'; }
+  function person(p, y) { return '<div class="mr-p">' + ui.pcell(p, { pos: 1, more: num(p.cy[y]) ? U.sal(p.cy[y]) + ' ' + esc(p.ct) : 'no contract for ' + DP.sy(y) + ' yet' }) + '</div>'; }
   // one <li> a player: his cheapest way, and the other ones under it
   function byPlayer(L) {
     var at = {}, out = []; L.forEach(function (s) { var x = s.parts[0], k = x.p.id; if (!at[k]) out.push(at[k] = { p: x.p, L: [] }); at[k].L.push(x); }); return out;
@@ -250,7 +252,7 @@
       if (off) h += '<p>' + DP.notes.leftOut(off, 'untouchable') + '</p>';
       if (fresh.length) h += '<p>' + DP.leftNew(fresh, 0, 'Left out of the trades: ') + '</p>';
       if (own && DP.mycats) h += DP.mycats.line(t, { say: 'What a move costs you here leaves them out; the Trade Machine counts all ' + E.NC + '.' });
-      box.innerHTML = h + '<details class="fine"><summary>How this is worked out</summary><p>Moves are put in order of what they cost: the dynasty value lost (for a drop with the dead cap it leaves), or this season\'s lineup when that loses more, in steps of 0.5; then moves that need nobody\'s yes before trades; then less dead cap. Category wins = what the best lineups of the weeks left lose without the player. ' +
+      box.innerHTML = h + '<details class="fine"><summary>How this is worked out</summary><p>Moves are put in order of what they cost: the dynasty value lost (for a drop with the dead cap it leaves, and with what you give away if he still turns out well: his value averaged over his floor, expected and ceiling paths), or this season\'s lineup when that loses more, in steps of 0.5; then moves that need nobody\'s yes before trades; then less dead cap. Category wins = what the best lineups of the weeks left lose without the player. ' +
         'A trade is with the team that has the cap room for the whole salary and gains most from the player, for one or two of its picks (a pick has no salary); what it is worth to both is the Trade Finder\'s count over all seasons. A team that isn\'t contending isn\'t named for a player of 28 or older or one whose contract ends this season. A player who costs ' + DP.HOLD + ' or more to let go (about a first-round pick) isn\'t listed as a drop, and a trade that costs as much only when nothing else is enough. A player worth a first-round pick, by dynasty value or by what the league\'s own trades paid (Trade Values), isn\'t named for much less than that. Whether that team says yes is up to it.</p></details>';
     }
     // nothing is enough but letting somebody go whom nobody lets go: that is said, with who they are and where to find a trade for them
@@ -262,7 +264,7 @@
       var sale = D.filter(function (x) { return !DP.core(x.p); }); if (sale.length && E.sum(sale.map(sal)) >= gap) D = sale;
       var alone = D.filter(function (x) { return sal(x) >= gap; }).sort(function (p, q) { return p.v - q.v; }), all = alone.length ? alone : D.slice().sort(function (p, q) { return sal(q) - sal(p); });
       return '<div class="callout"><b>Not without trading somebody good.</b> ' + (sum > EPS ? 'Everybody else ' + (own ? 'you' : 'this team') + ' could let go frees ' + U.m(sum) + ' together, ' + U.m(gap) + ' too little. ' : '') + 'To drop one of the others, or not to sign him, costs what a first-round pick is worth or more, so none of them is listed. ' + (alone.length ? 'A trade for players who earn less does it: ' : 'It takes trades of more than one of them for players who earn less, the highest salaries here first: ') +
-        all.slice(0, 3).map(function (x) { return '<a class="nw" href="' + U.hash('finder', null, { mode: own ? 'give' : 'get', p: x.p.id }) + '">' + esc(x.p.n) + ' (' + U.m(sal(x)) + ') →</a>'; }).join(', ') + (alone.length > 3 ? (alone.length === 4 ? ', or one other' : ', or one of ' + (alone.length - 3) + ' more') : '') + '.</div>';
+        all.slice(0, 3).map(function (x) { return '<a class="nw" href="' + U.hash('finder', null, { mode: own ? 'give' : 'get', p: x.p.id }) + '">' + esc(x.p.n) + ' (' + U.sal(sal(x)) + ') →</a>'; }).join(', ') + (alone.length > 3 ? (alone.length === 4 ? ', or one other' : ', or one of ' + (alone.length - 3) + ' more') : '') + '.</div>';
     }
     // this league trades cap space itself: who has it to spare, and what that much is worth to this team for the rest of the season
     function capTrade(amt) {

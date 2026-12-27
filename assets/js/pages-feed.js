@@ -36,8 +36,8 @@
       if (!w.games || !w.games.length) return;
       var wk = E.weeks[w.n - 1], big = w.games.map(function (g) { return { g: g, m: Math.abs(g.sa.W - g.sb.W) }; }).sort(function (a, b) { return b.m - a.m; })[0];
       w.games.forEach(function (g) {
-        var aw = g.sa.W > g.sa.L, bw = g.sb.W > g.sb.L, win = aw ? g.a : bw ? g.b : null, lose = aw ? g.b : bw ? g.a : null, s = aw ? g.sa : g.sb;
-        out.push({ d: addDay(wk.end, 1), k: 'result', teams: [g.a, g.b], w: 1, html: 'Week ' + w.n + ': ' + (win ? U.teamChip(win, { link: 1 }) + ' beat ' + U.teamChip(lose, { link: 1 }) + ' <b class="num">' + s.W + '-' + s.L + (s.T ? '-' + s.T : '') + '</b>' : U.teamChip(g.a, { link: 1 }) + ' and ' + U.teamChip(g.b, { link: 1 }) + ' tied <b class="num">' + g.sa.W + '-' + g.sa.L + '-' + g.sa.T + '</b>') + (big && big.g === g && big.m >= 8 ? ' <span class="badge warn">blowout of the week</span>' : '') + (g === w.games[w.games.length - 1] ? ' <a href="#/weekly?w=' + w.n + '">The Weekly →</a>' : '') });
+        var aw = g.sa.W > g.sb.W, bw = g.sb.W > g.sa.W, win = aw ? g.a : bw ? g.b : null, lose = aw ? g.b : bw ? g.a : null, s = E.seat(g, win || g.a);
+        out.push({ d: addDay(wk.end, 1), k: 'result', teams: [g.a, g.b], w: 1, html: 'Week ' + w.n + ': ' + (win ? U.teamChip(win, { link: 1 }) + ' beat ' + U.teamChip(lose, { link: 1 }) + ' <b class="num">' + s.W + '-' + s.L + (s.T ? '-' + s.T : '') + '</b>' : U.teamChip(g.a, { link: 1 }) + ' and ' + U.teamChip(g.b, { link: 1 }) + ' tied <b class="num">' + s.W + '-' + s.L + '-' + s.T + '</b>') + (big && big.g === g && big.m >= 8 ? ' <span class="badge warn">blowout of the week</span>' : '') + (g === w.games[w.games.length - 1] ? ' <a href="#/weekly?w=' + w.n + '">The Weekly →</a>' : '') });
       });
     });
     // line and power-play moves (owned players by team and day; free agents promoted)

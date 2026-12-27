@@ -31,6 +31,8 @@
   // others, only for an offer their team can't refuse, with the reason beside them (DP.holdSay). (Until then the line was under 23, worth 5, no
   // contender's. A contender does pay for this season with its future, so there only the ones worth HOLD_C or more.) One of yours you marked
   // "Would trade" is like anybody else; one marked Untouchable is never offered (notes.js)
+  // (Under 25, checked against the league's own trades on 2026-12-25: a line that fades out by 27, or one by age and value, fits them no better;
+  // 25 is the age traded most, 4 of 9 worth a first. tools/research/hold_age.js)
   DP.HOLD = 3; DP.HOLD_C = 10; DP.HOLD_AGE = 25; DP.CORE_PAY = 0.1;
   var CO = {}, HAUL = 1.5;
   function hold(p) {
@@ -285,7 +287,7 @@
     };
     return { mine: line(me, d.mine, d.r, d.g), theirs: line(d.t, d.theirs, d.g, d.r) };
   };
-  var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1, more: '<span class="faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.m(a.p.sal26)) + '</span>' }) + '</div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
+  var side = function (l) { return l.map(function (a) { return a.kind === 'player' ? '<div>' + ui.pcell(a.p, { pos: 1, more: '<span class="faint nowrap">' + (a.p.ct === 'MNR' ? 'minors contract, $0' : U.sal(a.p.sal26)) + '</span>' }) + '</div>' : '<div><span class="pos">PK</span> ' + esc(DP.E.pickLabel(a.pk)) + ' <span class="small faint">about #' + DP.E.pickOverall(a.pk) + '</span></div>'; }).join(''); };
 
   // why it could work and what could stop it (DP.fitSay, pages-suitors.js): two reasons a side, then what stands in the way. (What the lines above say
   // already is left out: the race a team is in, and this season's cap, which every deal here fits. Next season's is said)

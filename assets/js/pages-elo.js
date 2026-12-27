@@ -19,7 +19,7 @@
       w.games.forEach(function (g) {
         var ea = 1 / (1 + Math.pow(10, (R[g.b] - R[g.a]) / 400)), sa = (g.sa.W + g.sa.T / 2) / E.NC;
         nR[g.a] = R[g.a] + K * (sa - ea); nR[g.b] = R[g.b] + K * ((1 - sa) - (1 - ea));
-        log.push({ n: w.n, a: g.a, b: g.b, ea: ea, sa: sa, res: g.sa.W > g.sa.L ? 1 : g.sa.W < g.sa.L ? 0 : 0.5 });
+        log.push({ n: w.n, a: g.a, b: g.b, ea: ea, sa: sa, res: g.sa.W > g.sb.W ? 1 : g.sa.W < g.sb.W ? 0 : 0.5 });
         [[g.a, g.sa], [g.b, g.sb]].forEach(function (x) {
           var t = x[0], act = x[1].W + x[1].T / 2, exp = w.ap && w.ap[t] ? E.sum(w.ap[t]) : act;
           luck[t].act += act; luck[t].exp += exp; luck[t].wk.push({ n: w.n, act: act, exp: exp, d: act - exp });

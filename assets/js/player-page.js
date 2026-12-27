@@ -101,12 +101,17 @@
     return ' ' + DP.E.YEARS[0].slice(2) + ' counts the games ' + (one ? 'he' : 'a player') + ' misses beyond his normal season at replacement level (he goes to IR and his manager adds a player), so ' +
       (one ? 'it is ' + a(x) + ' here against ' + b(x) + ' in the season rankings; only the part still to play counts toward his value.' : 'it is above the WAR in the table: ' + L.map(function (p) { return esc(p.n) + ' ' + a(p) + ' here, ' + b(p) + ' there'; }).join('; ') + '.');
   };
-  // under 20 projected NHL games (E.projectYears) the model has no later seasons for a player past the prospect model's age: Igor Shesterkin, 5 games and out
-  // for the season, stood at 0.0 through 2032-33 with a save percentage above most, and nothing said why
+  // up to 10 projected NHL games (E.nhlPath; from there to 20 they grow in) the model has no later seasons for a player past the prospect model's age who was no regular last season: Igor
+  // Shesterkin, 5 games and out for the season, stood at 0.0 through 2032-33 with a save percentage above most, and nothing said why
   DP.laterNote = function (p) {
     var E = DP.E, g = Math.round(p.projGP || 0); if (!p.r || p.projGP >= 20 || p._pros || !p.yWar || p.yWar.slice(1).some(function (w) { return w !== 0; })) return '';
-    return ' He is projected for ' + (g ? 'only ' + g + ' NHL game' + (g === 1 ? '' : 's') : 'no NHL games') + ' in ' + DP.sy(0) + ', and under 20 the model makes no forecast for the later seasons: the 0.0 from ' + E.YEARS[1].slice(2) + ' on means unknown, not that he will be no help.';
+    var few = ' He is projected for ' + (g ? 'only ' + g + ' NHL game' + (g === 1 ? '' : 's') : 'no NHL games') + ' in ' + DP.sy(0);
+    // a regular last season, but E.SHORT.none or older: that is what such players went on to do, not a gap in the model (tools/research/audit_later.py short)
+    if (E.wasRegular(p)) return few + '. Regulars of ' + E.SHORT.none + ' and up who played that little gave next to nothing in the seasons after, so no later season counts: the 0.0 from ' + E.YEARS[1].slice(2) + ' on.';
+    return few + ', and ' + (E.SHORT ? 'up to ' + E.SHORT.join : 'under 20') + ' the model makes no forecast for the later seasons: the 0.0 from ' + E.YEARS[1].slice(2) + ' on means unknown, not that he will be no help.';
   };
+  // why a good goalie's outlook falls (and a poor one's climbs) from this season to the next at an age where the curve is flat: E.G_KEEP
+  DP.packNote = function (p) { return p.G && DP.E.G_KEEP.share < 1 && DP.E.nhlPath(p) ? ' A goalie\'s later seasons start closer to an average starter\'s than this one: the best and the worst both come back to the pack.' : ''; };
   DP.playerHtml = function (p, full) {
     var E = DP.E, h = '', dr = p.dr;
     var bio = [];
@@ -119,7 +124,7 @@
     h += '<div class="phead">' + DP.headshot(p) + '<div class="ph-tx"><' + (full ? 'h1' : 'h2') + '>' + esc(p.n) + ' ' + ui.pos(p) + '</' + (full ? 'h1' : 'h2') + '>' +
       '<div class="muted">' + esc(p.t || '') + (p.nt && p.nt !== p.t ? ' (NHL: ' + esc(p.nt) + ')' : '') + (p.ft && p.ft !== p.t && /^[A-Z]{3}$/.test(p.ft) ? ' <span class="faint" title="Fantrax\'s preseason player list had him on ' + esc(p.ft) + '">(was ' + esc(p.ft) + ')</span>' : '') + ' · ' + esc(bio.join(' · ')) + '</div>' +
       '<div class="u-mts">' + (p.gm ? 'Owned by ' + U.teamChip(p.gm, { b: 1 }) + ' ' : (p.wv ? '<span class="pill W">On waivers</span> ' : '<span class="badge info">Free agent</span> ')) +
-      ui.pill(ui.ct(p)) + ' ' + (p.gm ? U.m(p.sal26) : '') + (p.act27 && p.gm ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
+      ui.pill(ui.ct(p)) + ' ' + (p.gm ? U.sal(p.sal26) : '') + (p.act27 && p.gm ? ' <span class="badge warn" title="On the ' + DP.yr(1) + ' offseason action list">' + DP.yr(1) + ' decision</span>' : '') + ui.depBadge(p) + '</div>' +
       DP.injLine(p) + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
       (DP.watch && DP.watchKey ? DP.watch.btn(DP.watchKey(p)) : '') + '<button class="btn sm" data-cmp="' + esc(p.id) + '">＋ Compare</button>' +
@@ -189,7 +194,7 @@
 
     // dynasty curve + contract timeline
     var yrs = E.YEARS.map(function (y) { return y.slice(2); });
-    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + DP.laterNote(p) + '</div>';
+    h += (side ? '<div class="pstack">' : '') + '<div class="card"><h3>Dynasty outlook</h3><div class="hint">Projected WAR by season (age curve' + (p._pros ? ' + prospect model' : '') + ') and value after cap cost. Contract path uses league rules.' + DP.war0Note(p) + DP.packNote(p) + DP.laterNote(p) + '</div>';
     if (rng && rng.hi - rng.lo > 0.15) {
       // on the league's scale: 0 to the highest ceiling of any owned player, so players can be compared at a glance
       if (!E._dvTop || E._dvTop.v !== E.version) E._dvTop = { v: E.version, x: Math.max.apply(null, E.P.filter(function (q) { return q.gm; }).map(function (q) { return E.dvRange(q).hi; }).concat([1])) };
@@ -298,7 +303,7 @@
     var tn = function (t) { return U.teamChip(t, { link: 1 }); };
     var when = function (x) { return x.w + (x.season && x.season !== DP.sy(0) ? ', ' + String(x.d).slice(0, 4) : ''); };   // (last season's "Dec 26" read as a day still to come)
     var li = function (x) {
-      var what = x.k === 'add' ? '🛒 Added by ' + tn(x.to) + (x.ct ? ' <span class="faint">' + esc(x.ct) + (x.sal ? ' ' + U.m(x.sal / 1e6, 1) : '') + '</span>' : '')
+      var what = x.k === 'add' ? '🛒 Added by ' + tn(x.to) + (x.ct ? ' <span class="faint">' + esc(x.ct) + (x.sal ? ' ' + U.sal(x.sal / 1e6) : '') + '</span>' : '')
         : x.k === 'drop' ? '🗑️ Dropped by ' + tn(x.from)
         : '🤝 ' + (x.i >= 0 ? '<a href="' + DP.tradeHref(DP.league.trades[x.i]) + '" title="The whole trade, and what it is worth today">Traded</a>' : 'Traded') + ' from ' + tn(x.from) + ' to ' + tn(x.to) + (x.teams.length > 2 ? ' <span class="faint">(' + x.teams.length + '-team trade)</span>' : '') + (x.back.length ? '<br><span class="small muted">' + esc(U.teamName(x.from)) + ' got back: ' + esc(x.back.slice(0, 5).join(', ')) + (x.back.length > 5 ? ' +' + (x.back.length - 5) + ' more' : '') + '</span>' : '');
       return '<li><span class="small muted nw" style="min-width:86px">' + esc(when(x)) + '</span><span>' + what + '</span></li>';

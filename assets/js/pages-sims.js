@@ -62,15 +62,16 @@
       var us = b === me ? b : a, them = us === a ? b : a, scout = !useSet && autoInj && !Object.keys(excl).length && lw0 !== null && wi >= lw0 && E.opponent(us, wi) === them;
       if (scout) h = h.replace('<div id="m-alt"></div>', '<div id="m-alt" class="wait"></div>');
       h += '<div class="grid g2 pgrid"><div class="card' + (scout ? '' : ' span2') + '"><h2>Category by category</h2><div class="hint">Who wins each category, from the projected difference and how much it swings week to week. Fewer than ' + E.RULES.goalieMinGP + ' goalie games loses ' + esc(E.gMinLabel()) + '.</div>' + DP.catTags(pr, a, b);
-      h += '<div class="legend"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + ' wins</span><span><span class="k" style="background:var(--line)"></span>tie</span><span><span class="k" style="background:var(--s2)"></span>' + esc(U.teamName(b)) + ' wins</span>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span>' : '') + '</div>';
+      // each team's name stands on its side of the bars, and the side ahead has the bold number: the two colors alone don't say whose is whose to everybody
+      h += '<div class="legend probkey"><span><span class="k" style="background:var(--s1)"></span>' + esc(U.teamName(a)) + '</span><span><span class="k" style="background:var(--line)"></span>tie</span><span>' + esc(U.teamName(b)) + '<span class="k" style="background:var(--s2)"></span></span>' + '</div>' + (pr.some(function (x) { return (x.bl || 0) >= 0.005; }) ? '<div class="legend"><span><span class="k" style="background:var(--muted)"></span>both lose (both under the goalie minimum)</span></div>' : '');
       pr.forEach(function (x, c) {
         var cat = E.CATS[c];
         // bl: both under the goalie minimum, so both lose it (its own grey band; B's share is what B wins)
-        var bl = x.bl || 0, bw = x.l - bl;
+        var bl = x.bl || 0, bw = x.l - bl, up = DP.catPct(x.w) === DP.catPct(bw) ? 0 : x.w - bw;
         var tip = '<div class="tv">' + esc(U.teamName(a)) + ' ' + DP.catPct(x.w) + ' · tie ' + DP.catPct(x.t) + ' · ' + esc(U.teamName(b)) + ' ' + DP.catPct(bw) + (bl >= 0.005 ? ' · both lose (goalie minimum) ' + DP.catPct(bl) : '') + '</div><div class="tl">' + esc(cat.name) + ': ' + catFmt(c, ca.mu[c]) + ' vs ' + catFmt(c, cb.mu[c]) + '</div>';
         // (one sentence for a screen reader: the two shares and the two totals are told apart by where they stand)
         var say = cat.l + ': ' + U.teamName(a) + ' ' + DP.catPct(x.w) + ', ' + U.teamName(b) + ' ' + DP.catPct(bw) + ', tie ' + DP.catPct(x.t) + (bl >= 0.005 ? ', both lose ' + DP.catPct(bl) : '') + '. Projected ' + catFmt(c, ca.mu[c]) + ' to ' + catFmt(c, cb.mu[c]);
-        h += '<div class="probrow" role="img" aria-label="' + esc(say) + '" data-tip="' + esc(tip) + '"><b>' + esc(cat.l) + '</b><span class="num small pa">' + DP.catPct(x.w) + '</span><div class="probbar"><span style="width:' + (x.w * 100).toFixed(1) + '%;background:var(--s1)"></span><span style="width:' + (x.t * 100).toFixed(1) + '%;background:var(--line)"></span><span style="width:' + (bw * 100).toFixed(1) + '%;background:var(--s2)"></span>' + (bl > 0 ? '<span style="width:' + (bl * 100).toFixed(1) + '%;background:var(--muted)" title="Both under the goalie minimum: both lose it"></span>' : '') + '</div><span class="num small pb">' + DP.catPct(bw) + '</span><span class="num small">' + catFmt(c, ca.mu[c]) + ' – ' + catFmt(c, cb.mu[c]) + '</span></div>';
+        h += '<div class="probrow" role="img" aria-label="' + esc(say) + '" data-tip="' + esc(tip) + '"><b>' + esc(cat.l) + '</b><span class="num small pa' + (up > 0 ? ' up' : '') + '">' + DP.catPct(x.w) + '</span><div class="probbar"><span style="width:' + (x.w * 100).toFixed(1) + '%;background:var(--s1)"></span><span style="width:' + (x.t * 100).toFixed(1) + '%;background:var(--line)"></span><span style="width:' + (bw * 100).toFixed(1) + '%;background:var(--s2)"></span>' + (bl > 0 ? '<span style="width:' + (bl * 100).toFixed(1) + '%;background:var(--muted)" title="Both under the goalie minimum: both lose it"></span>' : '') + '</div><span class="num small pb' + (up < 0 ? ' up' : '') + '">' + DP.catPct(bw) + '</span><span class="num small">' + catFmt(c, ca.mu[c]) + ' – ' + catFmt(c, cb.mu[c]) + '</span></div>';
       });
       h += '<p class="small muted">Goalie minimum risk: ' + esc(U.teamName(a)) + ' ' + U.odds(ca.gFail) + ' · ' + esc(U.teamName(b)) + ' ' + U.odds(cb.gFail) + ' chance of fewer than ' + (E.RULES.goalieMinGP || 2) + ' goalie GP' + (useSet ? ' (lineups as set in Fantrax)' : ' (each side\'s best lineup)') + '.</p>';
       var dist = Object.keys(mc.dist).map(function (k) { return [k, mc.dist[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 6);
@@ -126,7 +127,7 @@
   DP.weekLuNeeds = function (t, wi) {
     var E = DP.E, c = wi === E.lockWeek() ? DP.lineupChk(t, wi) : null; if (!c) return '';
     var up = c.opt.lu.F.concat(c.opt.lu.D, c.opt.lu.G).map(function (x) { return x.p; }).filter(function (p) { return p.fs === 'IR' || p.fs === 'M'; }); if (!up.length) return '';
-    return 'Needs ' + up.map(function (p) { return ui.plink(p) + (p.fs === 'IR' ? ' activated from his IR slot' : ' called up from the minors'); }).join(' and ') + ' (' + (c.irCap ? U.m(c.irCap.sal) + ' of cap, ' : '') + (up.length > 1 ? up.length + ' roster spots' : 'a roster spot') + (c.room ? '; ' + (c.room.over > 1 ? c.room.over + ' players have' : 'one player has') + ' to go' : '') + ').';
+    return 'Needs ' + up.map(function (p) { return ui.plink(p) + (p.fs === 'IR' ? ' activated from his IR slot' : ' called up from the minors'); }).join(' and ') + ' (' + (c.irCap ? U.sal(c.irCap.sal) + ' of cap, ' : '') + (up.length > 1 ? up.length + ' roster spots' : 'a roster spot') + (c.room ? '; ' + (c.room.over > 1 ? c.room.over + ' players have' : 'one player has') + ' to go' : '') + ').';
   };
   function side(agg, t, wi, key, best) {
     var E = DP.E, lu = agg.lu;
@@ -180,11 +181,11 @@
       U.qs('#s-seeds', el).innerHTML = '<h3>Which seed each team gets</h3><p class="small muted">Out of 100 seasons. ' + ((DP.meta.playoffs || {}).divisionWinnersTopSeeds ? 'The two division winners are seeds 1 and 2, then everyone else' : 'Seeded') + ' by category win % (so this is not the same as the place in the standings). Top ' + S.po + ' make the playoffs; the rest miss, best first.</p>' + sh + '</tbody></table></div>';
     };
     var run = function () {
-      var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…';
+      var my = ++runId, box = U.qs('#s-table', el), st = U.qs('#s-status', el), t0 = Date.now(), n = S.n; st.textContent = 'Running ' + n.toLocaleString('en-US') + ' seasons…'; st.dataset.simrun = '#s-run';
       // a slice at a time (a phone-speed CPU froze for seconds); the time shown is the wall time
       setTimeout(function () {
         E.simSeason({ n: n, playoffTeams: S.po, noise: S.noise / 100, stakes: 0, round: DP.roundOpt(), seed: Date.now() % 100000, alive: function () { return my === runId && document.body.contains(box); }, then: function (res) {
-          st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
+          delete st.dataset.simrun; st.textContent = n.toLocaleString('en-US') + ' seasons in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s: a fresh draw, for this block only.';
           table(res); seeds(res);
         } });
       }, 30);
@@ -222,7 +223,8 @@
   };
   DP.signingView = function (el, t) {
     var E = DP.E, h = '<p class="small muted">Try signings and drops now, and see what they do to your cap, your roster and your rank in every category. Free agents and your own MNR and ELC players are in separate lists, and every signing takes the salary you type.</p>';
-    var st = U.store.get('sign_' + t, { adds: [], drops: [] });
+    var st = U.store.get('sign_' + t, { adds: [], drops: [] }), sure = function (L, f) { return Array.isArray(L) ? L.filter(f) : []; };
+    st = { adds: sure(st.adds, function (a) { return a && typeof a.id === 'string' && isFinite(a.sal) && typeof a.sal === 'number' && /^(fa|own)$/.test(a.kind); }), drops: sure(st.drops, function (d) { return typeof d === 'string'; }) };   // (half a plan, left by an older version: what is whole of it)
     var ros = E.rosters[t];
     // the ones with NHL games to come, best first; the others (no NHL team, WAR 0.0) stood between them, a few hundred: by name only
     var free = E.P.filter(function (p) { return !p.gm; }).sort(U.by(function (p) { return p.WAR; }, true)), fas = free.filter(function (p) { return p.r && p.projGP > 0; });
@@ -232,7 +234,7 @@
     h += '<div class="grid g3">';
     h += '<div class="card"><h2>1 · Sign a free agent</h2><div class="hint">The ' + fas.length + ' unowned players with a projection (incl. waivers), best first. Type a name for any of the ' + free.length + '. Default salary = model market value.</div><input type="search" id="g-fa-q" class="u-full" placeholder="Find by name…" aria-label="Find a free agent by name" autocomplete="off"><select id="g-fa" class="u-full" aria-label="Free agent to sign">' + faOpts(fas) + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-fa-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-fa-add">Add</button></div></div>';
     h += '<div class="card"><h2>2 · Sign / re-sign your MNR & ELC players</h2><div class="hint">MNR players who graduated (' + E.RULES.gradSkater + ' career GP skaters / ' + E.RULES.gradGoalie + ' goalies) sign an ELC at ' + U.rule('elc') + ' in the offseason or are dropped; non-graduated MNR stay at $0.</div><select id="g-own" class="u-full" aria-label="Your player to sign">' + own.map(function (p) { var g = E.graduation(p); return opt(p, p.ct === 'MNR' ? (p.cgp || 0) + '/' + p.gradThr + ' GP' + (g.status === 'graduated' ? ' GRADUATED' : g.week !== null ? ' grad ~wk ' + (g.week + 1) : '') : 'ELC'); }).join('') + '</select><div class="u-mts controls"><label>Salary $M <input type="number" id="g-own-sal" step="0.1" min="0" value=""></label><button class="btn primary" id="g-own-add">Set salary</button></div></div>';
-    h += '<div class="card"><h2>3 · Drop a player</h2><div class="hint">Dead cap: ' + U.rule('dead') + ' of each remaining contract year for a ' + U.rule('drop') + ' deal; dropping an FA contract is free.</div><select id="g-drop" class="u-full" aria-label="Player to drop">' + ros.slice().sort(U.by(function (p) { return p.surplus; })).map(function (p) { return opt(p, ui.pill ? p.ct + ' ' + U.m(p.sal26) : ''); }).join('') + '</select><div class="u-mts controls"><button class="btn" id="g-drop-add">Drop</button><button class="btn ghost" id="g-reset">Reset plan</button></div></div>';
+    h += '<div class="card"><h2>3 · Drop a player</h2><div class="hint">Dead cap: ' + U.rule('dead') + ' of each remaining contract year for a ' + U.rule('drop') + ' deal; dropping an FA contract is free.</div><select id="g-drop" class="u-full" aria-label="Player to drop">' + ros.slice().sort(U.by(function (p) { return p.surplus; })).map(function (p) { return opt(p, ui.pill ? p.ct + ' ' + U.sal(p.sal26) : ''); }).join('') + '</select><div class="u-mts controls"><button class="btn" id="g-drop-add">Drop</button><button class="btn ghost" id="g-reset">Reset plan</button></div></div>';
     h += '</div><div id="g-out" class="u-mt"></div>';
     el.innerHTML = h;
     var faSel = U.qs('#g-fa', el), ownSel = U.qs('#g-own', el);
@@ -279,8 +281,8 @@
       var h2 = '<div class="grid g2"><div class="card"><h2>Your plan</h2>';
       if (stale.length) h2 += '<p class="small warn">Removed from your saved plan (the league moved on): ' + stale.map(function (p) { return ui.plink(p) + (p.gm ? ' (now on ' + esc(U.teamName(p.gm)) + ')' : ' (no longer on your roster)'); }).join(', ') + '.</p>';
       if (!st.adds.length && !st.drops.length) h2 += '<p class="muted">No moves yet. Add signings or drops above.</p>';
-      h2 += '<ul class="list-plain">' + st.adds.map(function (a) { var p = E.byId[a.id]; return '<li>' + ui.pos(p) + '<span>' + (a.kind === 'fa' ? 'Sign ' : 'Re-sign ') + ui.plink(p) + ' <span class="muted small">WAR ' + U.fmt(p.WAR, 1) + (a.kind === 'own' && E.nowWeek() >= 0 ? ' · from ' + DP.sy(1) : '') + '</span></span><span class="u-right num">' + U.m(a.sal) + '</span><button class="btn sm ghost" data-rm="' + esc(a.id) + '" aria-label="Remove">✕</button></li>'; }).join('') +
-        drops.map(function (p) { return '<li>' + ui.pos(p) + '<span>Drop ' + ui.plink(p) + ' <span class="muted small">dead cap ' + U.m(E.deadCap(p)[0]) + ' this season</span></span><span class="u-right num bad">-' + U.m(p.sal26) + '</span><button class="btn sm ghost" data-rm="' + esc(p.id) + '" aria-label="Remove">✕</button></li>'; }).join('') + '</ul>';
+      h2 += '<ul class="list-plain">' + st.adds.map(function (a) { var p = E.byId[a.id]; return '<li>' + ui.pos(p) + '<span>' + (a.kind === 'fa' ? 'Sign ' : 'Re-sign ') + ui.plink(p) + ' <span class="muted small">WAR ' + U.fmt(p.WAR, 1) + (a.kind === 'own' && E.nowWeek() >= 0 ? ' · from ' + DP.sy(1) : '') + '</span></span><span class="u-right num">' + U.sal(a.sal) + '</span><button class="btn sm ghost" data-rm="' + esc(a.id) + '" aria-label="Remove">✕</button></li>'; }).join('') +
+        drops.map(function (p) { return '<li>' + ui.pos(p) + '<span>Drop ' + ui.plink(p) + ' <span class="muted small">dead cap ' + U.m(E.deadCap(p)[0]) + ' this season</span></span><span class="u-right num bad">-' + U.sal(p.sal26) + '</span><button class="btn sm ghost" data-rm="' + esc(p.id) + '" aria-label="Remove">✕</button></li>'; }).join('') + '</ul>';
       h2 += '<div class="u-mt stats">' + DP.statTile('Cap ' + DP.sy(0), U.m(capA[0].total), 'was ' + U.m(capB[0].total) + ' · space ' + U.m(capA[0].space)) +
         DP.statTile('Cap ' + DP.sy(1), U.m(capA[1].total), 'was ' + U.m(capB[1].total)) +
         DP.statTile('Roster', String(after.length), 'was ' + ros.length) +

@@ -29,7 +29,7 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     if (wide) {
       await p.evaluate(() => new Promise((r) => DP.loadPart('show', r))); const T = await p.evaluate(() => {
         const F = DP.showFor, all = Object.values(F.pages).concat(Object.values(F.pages2)), hubs = DP.HUBS.filter((h) => h[0] !== 'fxapp'), keys = new Set(); hubs.forEach((h) => DP.NAV[DP.HUBS.indexOf(h)][1].forEach((x) => { if (!DP.NO_MENU[x[0]]) keys.add(DP.menuKey(x[0])); }));
-        return { none: [...keys].filter((k) => !F.pages[k]), extra: Object.keys(F.pages).filter((k) => !keys.has(k) && !/^(auction-|try-rooms)/.test(k)), sec: hubs.filter((h) => !F.sections[h[0]]).map((h) => h[0]), lost: Object.keys(F.pages2).filter((k) => !F.pages[k]).concat(Object.keys(F.sections2).filter((k) => !F.sections[k])), long: all.filter((x) => x.length > 64), marks: all.filter((x) => /[!—–]/.test(x) || !/[.?]$/.test(x)) };
+        return { none: [...keys].filter((k) => !F.pages[k]), extra: Object.keys(F.pages).filter((k) => !keys.has(k) && !/^(auction-|try-rooms|draft-room)/.test(k)), sec: hubs.filter((h) => !F.sections[h[0]]).map((h) => h[0]), lost: Object.keys(F.pages2).filter((k) => !F.pages[k]).concat(Object.keys(F.sections2).filter((k) => !F.sections[k])), long: all.filter((x) => x.length > 64), marks: all.filter((x) => /[!—–]/.test(x) || !/[.?]$/.test(x)) };
       });
       ok(!T.none.length && !T.sec.length, 'every page and section of the menu has its line (FOR and SEC in showme.js)', [T.none, T.sec]); ok(!T.extra.length && !T.lost.length, 'no line for a page that isn\'t in the menu', [T.extra, T.lost]); ok(!T.long.length && !T.marks.length, 'the lines are short sentences', [T.long, T.marks]);
     }
@@ -81,6 +81,10 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     await S.ctx.close();
   }
 
+  // ---- the draft room, where the menu has it: a line for its page
+  { const S = await K.open({ browser: B, team: 'ROO', first: 'rules' }), p = S.page; errs.push(S.errs); p.setDefaultTimeout(15000); await p.evaluate(() => localStorage.setItem('dp_dr_link', '1')); await p.reload(); await start(p);
+    const T = await p.evaluate(() => [DP.HUBS.filter((h) => h[0] === 'prospects')[0][3].flatMap((t) => t[1].map((x) => DP.menuKey(Array.isArray(x) ? x[0] : x))), DP.showFor.pages]); ok(T[0].includes('draft-room') && T[0].every((k) => T[1][k]), 'with the draft room in the menu: every page of Prospects has a line', T[0]); await S.ctx.close(); }
+
   // ---- where the menu has the auction room, the tour has it too, a line for every page of it
   { const S = await K.open({ browser: B, team: 'ROO', first: 'rules' }), p = S.page; errs.push(S.errs); p.setDefaultTimeout(15000); await start(p);
     const T = await p.evaluate(() => [document.querySelector('#showme select').options.length, DP.HUBS.filter((h) => h[0] === 'auctionroom')[0][3].flatMap((t) => t[1].map((x) => DP.menuKey(Array.isArray(x) ? x[0] : x))).filter((k) => !DP.showFor.pages[k]), DP.HUBS.filter((h) => h[0] !== 'fxapp').length]); ok(T[0] === 15 && !T[1].length && T[2] === 9, 'with the auction room in the menu: fifteen steps, a line for each of its pages', T);
@@ -117,10 +121,10 @@ const clean = (p) => p.evaluate(() => [!document.querySelector('#showme'), !docu
     ok(v.whole && v.foot && !out && await p.evaluate(() => !!document.querySelector('#showme [data-a="team"]')), 'small phone, nobody\'s team yet' + (text ? ', larger text' : '') + ': "Pick your team" and "Start" are both whole', [v, out]); await S.ctx.close();
   }
   // ---- low and narrow screens, larger text: the box whole with all its buttons, the tabs it talks about free, at every step
-  for (const o of [{ w: 'sideways', size: { width: 667, height: 375 } }, { w: 'a larger one sideways', size: { width: 780, height: 360 } }, { w: 'zoomed to 200%', size: { width: 640, height: 360 } }, { w: 'larger text', size: { width: 1280, height: 720 }, text: 'xl' }, { w: 'small phone, larger text', size: { width: 320, height: 568 }, text: 'xl' }]) {
+  for (const o of [{ w: 'sideways', size: { width: 667, height: 375 } }, { w: 'a larger one sideways', size: { width: 780, height: 360 } }, { w: 'the smallest phone sideways', size: { width: 568, height: 320 }, free: 1 }, { w: 'zoomed to 200%', size: { width: 640, height: 360 } }, { w: 'zoomed to 300%', size: { width: 427, height: 213 } }, { w: 'larger text', size: { width: 1280, height: 720 }, text: 'xl' }, { w: 'small phone, larger text', size: { width: 320, height: 568 }, text: 'xl' }]) {
     const S = await K.open({ browser: B, size: o.size, team: 'ROO', quiet: true, first: 'rules' }), p = S.page, w = o.w + ': '; errs.push(S.errs); p.setDefaultTimeout(15000);
     if (o.text) { await p.evaluate((t) => localStorage.setItem('dp_look', JSON.stringify({ text: t })), o.text); await p.reload(); await p.waitForFunction(() => window.DP && DP.E && DP.E.P && document.querySelector('#main .foot')); }
-    await start(p); for (let i = 0; i < 20; i++) { const k = await step(p), v = await see(p); ok(v.whole && v.foot, w + k + ': the box is whole, Next and End tour in it', v); if (/^(menu|card|yours)$/.test(k) ? k === 'menu' && !o.text : true) ok(k === 'menu' ? v.more === 0 : v.under === 0, w + k + ': what it talks about isn\'t under the box', v); if (k === 'bye') break; await next(p); }
+    await start(p); for (let i = 0; i < 20; i++) { const k = await step(p), v = await see(p); ok(v.whole && v.foot, w + k + ': the box is whole, Next and End tour in it', v); if (o.free && /^(menu|yours)$/.test(k)) ok(v.under === 0, w + k + ': both rings are free', v); else if (/^(menu|card|yours)$/.test(k) ? k === 'menu' && !o.text : true) ok(k === 'menu' ? v.more < 0.01 : v.under === 0, w + k + ': what it talks about isn\'t under the box', v); if (k === 'bye') break; await next(p); }
     if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'showme-' + o.w.replace(/\W+/g, '-') + '.png') }); await S.ctx.close();
   }
 

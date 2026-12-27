@@ -40,18 +40,19 @@ const r2 = (x) => Math.round(x * 100) / 100;
 // The formula changes with a date (BREAKS.tonight) for the pages: { date, note, moved, from }, moved = the owned players who stand a point or more
 // somewhere else because of it, the most first: [id, before, after]. On its own, a change is tonight's value without it and with it. On a night
 // that the build's projections changed too (BREAKS), nobody can take the two apart: what the site said on the night before (`from`: that night's
-// files, the formulas of then) and what it said on that night, which has the night's games in it. raw = the history as scored.
+// files, the formulas of then) and what it said on that night, which has the night's games in it. An update that came later is in neither of the two.
+// raw = the history as scored.
 function updates(raw, leagueSrc, prospectsSrc, today, files, rules, breaks) {
   const n = raw.dates.length, by = (x) => Math.abs(x[2] - x[1]), list = (L) => L.filter((x) => by(x) >= 1).sort((a, b) => by(b) - by(a) || (a[0] < b[0] ? -1 : 1)).slice(0, 80);
   return rules.map((r) => {
-    const out = { date: r.date, note: r.note, moved: [] }, i = raw.dates.indexOf(r.date), old = (a, b, pin) => score(a, b, pin, 0, ENGINE + '\n' + r.off).rows;
+    const out = { date: r.date, note: r.note, moved: [] }, i = raw.dates.indexOf(r.date), old = (a, b, pin) => score(a, b, pin, 0, ENGINE + '\n' + r.off).rows, late = rules.filter((x) => x.date > r.date).map((x) => x.off).join('\n');
     if (i >= 0 && Date.parse(raw.dates[n - 1]) - Date.parse(r.date) > 31 * 864e5) return out;   // in no window any more
     try {
       if (i > 0 && breaks.some((b) => b.date === r.date)) {
-        const f = files.get(raw.dates[i - 1]);
+        const f = files.get(raw.dates[i - 1]), g = late ? files.get(r.date) : null, then = (h, off) => score(h[0], h[1], true, 0, ENGINE + '\n' + off + (g ? late : '')).rows;
         if (f) {
-          const was = old(f[0], f[1], true);
-          out.moved = list(Object.keys(raw.p).filter((id) => raw.p[id].o[i] && was[id] && typeof raw.p[id].v[i] === 'number').map((id) => [id, was[id][0], raw.p[id].v[i]])); out.from = raw.dates[i - 1];
+          const was = then(f, r.off), is = g ? then(g, '') : null, v = (id) => (is ? is[id] && is[id][0] : raw.p[id].v[i]);
+          out.moved = list(Object.keys(raw.p).filter((id) => raw.p[id].o[i] && was[id] && typeof v(id) === 'number').map((id) => [id, was[id][0], v(id)])); out.from = raw.dates[i - 1];
           return out;
         }
       }

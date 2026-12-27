@@ -1,0 +1,18 @@
+# Used only with docker-compose.draft.yml: the auction's Caddyfile unchanged, and a second name for the draft room.
+import auction.caddy
+
+{$DRAFT_DOMAIN} {
+	# compress everything but the live stream (it is flushed as it is written either way)
+	@notstream not path /api/events
+	encode @notstream zstd gzip
+
+	reverse_proxy draft:8811 {
+		# every write goes straight out: the rooms get each pick within a second
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

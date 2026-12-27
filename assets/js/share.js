@@ -7,6 +7,7 @@
 
   function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function badge(ctx, code, x, y, s) {
+    var own = window.Path2D && U.badgeOf(code); if (own) { window.BADGE.paint(ctx, own, x, y, s, s <= 50); return; }   // (a team's own badge: badge.js)
     ctx.fillStyle = U.teamColor(code); rr(ctx, x, y, s, s, s * 0.26); ctx.fill();
     var ab = U.teamAbbr(code); ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(s * (ab.length > 2 ? 0.34 : 0.42)) + 'px ' + FONT;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ab, x + s / 2, y + s / 2 + 1); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -72,12 +73,26 @@
       ctx.textAlign = 'center'; ctx.fillText(U.hue('green') + ' won, ' + U.hue('red') + ' lost; dashed: the last playoff place', (L + R) / 2, y + 342); ctx.textAlign = 'left';
     }
   };
+  DP.draw = { rr: rr, badge: badge, wrap: wrap };   // (card-picture.js draws with them too)
+  // can this browser make a picture at all? Some block it, or hand out noise instead of what was drawn (Firefox with "resist fingerprinting"): no button there
+  var able = null;
+  DP.canDraw = function () {
+    if (able === null) try { var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 4; x.fillStyle = '#c81e5a'; x.fillRect(0, 0, 4, 4); var d = x.getImageData(1, 1, 1, 1).data; able = d[0] === 200 && d[1] === 30 && d[2] === 90 && /^data:image\/png/.test(c.toDataURL('image/png')); } catch (e) { able = false; }
+    return able;
+  };
+  // a team's name beside the score: how wide it may be, and whether the small line under the score reaches below it ("1 tied · Beginner's Luck
+  // 69% to win" lay against Kalamazoo Kangaroo): then the names stand on the score's own line, in the whole picture
+  function nameRoom(ctx, r) { ctx.font = '800 34px ' + FONT; return Math.min(340, W / 2 - PAD - 56 - 16 - ctx.measureText(r.sa + ' – ' + r.sb).width / 2); }
+  function under(ctx, r) {
+    if (r.kind !== 'game' || !r.note) return false; var room = nameRoom(ctx, r); ctx.font = '700 29px ' + FONT; var n = Math.min(room, Math.max(ctx.measureText(U.teamName(r.a)).width, ctx.measureText(U.teamName(r.b)).width));
+    ctx.font = '400 19px ' + FONT; return PAD + 56 + n + 12 > W / 2 - ctx.measureText(r.note).width / 2;
+  }
   DP.drawCard = function (spec) {
     var H = { head: 66, game: 74, team: 60, text: 40 }, h = PAD + 118 + (spec.sub ? 34 : 0);
     var mctx = document.createElement('canvas').getContext('2d'); mctx.font = '400 27px ' + FONT;
     spec.rows.forEach(function (r) { if (r.kind === 'text') r._lines = wrap(mctx, r.text, W - 2 * PAD).slice(0, 3); });
     spec.rows.forEach(function (r) { h += r.kind === 'text' ? 40 * r._lines.length + 6 : TALL[r.kind] ? (r._h = TALL[r.kind](r, mctx)) : H[r.kind] || 44; });
-    h += 96;
+    h += 96; var up = spec.rows.some(function (r) { return under(mctx, r); });
     var cv = document.createElement('canvas'); cv.width = W; cv.height = h;
     var ctx = cv.getContext('2d'), acc = spec.accent || '#f0883e';
     var g = ctx.createLinearGradient(0, 0, W, h); g.addColorStop(0, '#161b22'); g.addColorStop(1, '#0d1117');
@@ -98,10 +113,10 @@
         var top = y + 8; ctx.fillStyle = 'rgba(255,255,255,0.045)'; rr(ctx, PAD - 12, top, W - 2 * PAD + 24, 62, 14); ctx.fill();
         var mid = top + 31, s = 40;
         badge(ctx, r.a, PAD, mid - s / 2, s); badge(ctx, r.b, W - PAD - s, mid - s / 2, s);
-        ctx.font = (r.win === r.a ? '700 ' : '400 ') + '29px ' + FONT; ctx.fillStyle = r.win === r.a ? '#e6edf3' : '#b1bac4'; ctx.textBaseline = 'middle';
-        ctx.fillText(fit(ctx, U.teamName(r.a), 300), PAD + s + 16, mid);
+        var at = mid - (up && r.note ? 8 : 0), room = nameRoom(ctx, r); ctx.font = (r.win === r.a ? '700 ' : '400 ') + '29px ' + FONT; ctx.fillStyle = r.win === r.a ? '#e6edf3' : '#b1bac4'; ctx.textBaseline = 'middle';
+        ctx.fillText(fit(ctx, U.teamName(r.a), room), PAD + s + 16, at);
         ctx.font = (r.win === r.b ? '700 ' : '400 ') + '29px ' + FONT; ctx.fillStyle = r.win === r.b ? '#e6edf3' : '#b1bac4'; ctx.textAlign = 'right';
-        ctx.fillText(fit(ctx, U.teamName(r.b), 300), W - PAD - s - 16, mid);
+        ctx.fillText(fit(ctx, U.teamName(r.b), room), W - PAD - s - 16, at);
         ctx.textAlign = 'center'; ctx.font = '800 34px ' + FONT; ctx.fillStyle = '#e6edf3'; ctx.fillText(r.sa + ' – ' + r.sb, W / 2, mid - (r.note ? 7 : 0));
         if (r.note) { ctx.font = '400 19px ' + FONT; ctx.fillStyle = '#8b949e'; ctx.fillText(r.note, W / 2, mid + 21); }
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -121,13 +136,14 @@
     ctx.fillText(fit(ctx, spec.foot || ((DP.meta.alerts || {}).siteUrl || 'Dynasty Puck HQ'), W - 2 * PAD), PAD, h - 40);
     return cv;
   };
-  // preview in a card, then Download (and Share where the phone supports sharing files)
+  // preview in a card, then Download (and Share where the phone supports sharing files). spec.draw: a picture of its own instead of rows (card-picture.js):
+  // it is tall, so it is shown whole above the buttons
   DP.shareCard = function (spec, filename) {
     var cv;
-    try { cv = DP.drawCard(spec); } catch (e) { U.toast('Couldn\'t draw the picture on this browser'); return; }
+    try { cv = spec.draw ? spec.draw() : DP.drawCard(spec); } catch (e) { U.toast('Couldn\'t draw the picture on this browser'); return; }
     var url = cv.toDataURL('image/png'), canFiles = !!(navigator.canShare && window.File);
     var body = DP.ui.modal('<h2>' + esc(spec.title) + '</h2><p class="small muted">A picture for the group chat. Nothing is uploaded: it\'s drawn here in your browser.</p>' +
-      '<img src="' + url + '" alt="' + esc(spec.title) + '" style="width:100%;max-width:540px;border-radius:12px;border:1px solid var(--line);display:block;margin:10px 0">' +
+      '<img src="' + url + '" alt="' + esc(spec.title) + '" style="' + (spec.draw ? 'max-width:100%;max-height:max(300px, calc(100vh - 270px))' : 'width:100%;max-width:540px') + ';border-radius:12px;border:1px solid var(--line);display:block;margin:10px 0">' +
       '<div class="controls"><a class="btn primary" download="' + esc(filename) + '" href="' + url + '">' + DP.ui.icon('download') + 'Download PNG</a>' + (canFiles ? '<button class="btn" id="sh-share">' + DP.ui.icon('swap') + 'Share</button>' : '') +
       '<button type="button" class="btn" id="sh-text">' + DP.ui.icon('copy') + 'Copy as text</button></div>');
     U.qs('#sh-text', body).addEventListener('click', function () { DP.chat.copy(spec.chat || DP.chat.card(spec)); });

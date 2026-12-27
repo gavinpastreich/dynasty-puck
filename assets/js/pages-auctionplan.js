@@ -168,7 +168,7 @@
   }
   // sends the commissioner's call or calls; "anyway" is asked when a team would go over
   function send(a, ok, btn) {
-    return h.act(a, ok, btn).then(function (r) {
+    return h.act(a, ok, btn, true).then(function (r) {
       if (r.ok || !/anyway/.test(r.err || '')) return r;
       return ui.ask('Do it anyway? ' + r.err.replace(/: tick "anyway" to do it/, ''), 'Do it anyway', { careful: 'anyway' }).then(function (y) { if (!y) return r; a.force = true; return h.act(a, ok, btn); });
     });
@@ -305,7 +305,7 @@
     L.forEach(function (l, i) { var y = x[i]; if (l === 'Pt-D') { l = 'P'; y = x[L.indexOf('G')] + x[L.indexOf('A')]; } o.push([l, DP.catFmt(l, y)]); }); return DP.quickCells(o);
   }
   AU.playerHtml = function (p) {
-    var E = DP.E, me = p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) + (p.ct === 'MNR' ? '' : ' <b>' + U.m(p.sal26) + '</b>') : '<span class="badge info">On no team</span>', yrs = (p.cy || []).map(function (x) { return typeof x === 'number'; }).lastIndexOf(true);
+    var E = DP.E, me = p.gm ? U.teamChip(p.gm, { b: 1 }) + ' ' + ui.pill(p.ct) + (p.ct === 'MNR' ? '' : ' <b>' + U.sal(p.sal26) + '</b>') : '<span class="badge info">On no team</span>', yrs = (p.cy || []).map(function (x) { return typeof x === 'number'; }).lastIndexOf(true);
     var o = '<div class="phead">' + DP.headshot(p, 72) + '<div><h2>' + esc(p.n) + ' ' + ui.pos(p) + '</h2><div class="muted small">' + esc(p.nt || p.t || 'No NHL team') + (p.age ? ' · age ' + Math.floor(U.ageNow(p)) : '') + (p.cgp ? ' · ' + plural(p.cgp, 'NHL game') : '') + '</div></div></div>' +
       '<p class="small">' + me + (p.gm && p.ct !== 'MNR' && yrs >= 0 ? ' through ' + DP.sy(yrs) : '') + '</p>' + DP.injLine(p);
     [[p.ytd, 0, ' so far'], [p.s25, -1, '']].forEach(function (x) { var s = season(p, x[0]); o += '<h3 class="lab">' + DP.sy(x[1]) + (s && x[1] === 0 && !E.seasonOver() ? x[2] : '') + '</h3>' + (s || '<p class="small muted">No NHL games.</p>'); });
@@ -427,7 +427,7 @@
   };
   // the message for the group: when it opens, where to sign in, and what is still to do, by team
   function remindText() {
-    var v = AU.v, s = v.settings, w = whoIn(), z = function (ms) { return new Intl.DateTimeFormat([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(ms)); };
+    var v = AU.v, s = v.settings, w = whoIn(), z = function (ms) { return U.tie(new Intl.DateTimeFormat([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(new Date(ms))); };
     var not = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], open = v.calls && s.callsWho !== 'cm' && !(s.callsBy && AU.now() >= s.callsBy), todo = {};
     if (open) v.calls.forEach(function (c) { if (c.pick == null) todo[c.t] = (todo[c.t] || 0) + 1; });
     var due = v.teams.filter(function (x) { return todo[x.t]; }), full = v.teams.filter(function (x) { return x.spotsLeft < 1; });
@@ -436,7 +436,7 @@
       (due.length ? '\nContract calls still to make' + (A.callsEnd(s) ? ', by ' + z(s.callsBy) : '') + ': ' + due.map(function (x) { return x.name + ' (' + todo[x.t] + ')'; }).join(', ') : '') +
       (full.length ? '\nNo open roster spot yet, so no nominating or bidding until somebody goes: ' + full.map(function (x) { return x.name; }).join(', ') : '') + '\n';
   }
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-remind]')) U.copy(remindText(), 'Copied: paste it in the group chat'); });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-remindcopy]')) U.copy(remindText(), 'Copied: paste it in the group chat'); });
   // ---- a team whose contracts alone fill its roster (settled here, not by the league: docs/AUCTION_DECISIONS.md 24): it can't nominate
   // or bid until it has a spot. Who could go, for the team before the auction opens and for the commissioner: the contract calls it
   // can let go (free), then its other contracts, the least dead cap first
@@ -477,8 +477,10 @@
     var li = function (ok, t) { rows.push('<li><span class="' + (ok ? 'good' : 'warn') + '" aria-hidden="true">' + ui.icon(ok ? 'check' : 'alert') + '</span> ' + t + '</li>'); };
     var w = whoIn(), out = w ? v.teams.filter(function (x) { return !w.d[x.t]; }) : [], quiet = w && w.al ? v.teams.filter(function (x) { return w.d[x.t] && !w.al[x.t]; }) : [];
     if (w) li(!out.length || !!v.settings.test, (out.length ? (v.teams.length - out.length) + ' of ' + v.teams.length + ' teams have signed in' + (v.settings.test && out.length < v.teams.length && v.teams.length - out.length < 7 ? ': ' + names(v.teams.filter(function (x) { return w.d[x.t]; })) : '') + '.' + (v.settings.test ? ' The computer plays the others.' : ' Not yet: ' + names(out)) : 'Every team has signed in') +
-      (quiet.length ? (out.length ? '' : '.') + ' <span class="muted">No alerts on yet for when the room is closed: ' + names(quiet) + '.</span>' : '') + (v.settings.test ? '' : ' <button type="button" class="btn sm" data-remind="1">Copy a reminder for the group</button>') + '<span data-who="1"></span>');
+      (quiet.length ? (out.length && v.settings.test ? '' : '.') + ' <span class="muted">No alerts on yet for when the room is closed: ' + names(quiet) + '.</span>' : '') + (v.settings.test ? '' : ' <button type="button" class="btn sm" data-remindcopy="1">Copy a reminder for the group</button>') + '<span data-who="1"></span>');
     if (v.calls) li(!left.length, left.length ? plural(left.length, 'contract call') + ' not made yet. <a href="#/auction-calls?show=todo&at=aur-cxl">See them</a>' : 'Every contract call is made');
+    // (a sign-in link puts the room into that device's menu; somebody's other computer, or a phone they never opened it on, has none)
+    if (w && !v.settings.test) { var shown = (DP.meta || {}).auctionRoom === 'menu'; li(shown, shown ? 'The room is in everybody\'s menu on the site' : 'The room isn\'t in everybody\'s menu yet, only on devices that have opened a link to it. To show it to all: <b>auctionRoom</b> in config/league.json, set to <b>menu</b>. The site follows about ten minutes later.'); }
     li(!over.length, over.length ? 'Over the cap, so ' + (over.length === 1 ? 'it' : 'they') + ' can\'t bid on anyone: ' + over.map(function (x) { return esc(x.name) + ' (' + fm(-x.money) + ')'; }).join(', ') : 'Every team is under the cap');
     li(!full.length, full.length ? (full.length === 1 ? 'One team has no open spot, so it' : full.length + ' teams have no open spot, so they') + ' can\'t nominate or bid until somebody goes: ' + full.map(function (x) { return '<button type="button" class="linkbtn" data-spot="' + esc(x.t) + '">' + esc(x.name) + '</button>' + (x.spotsLeft < 0 ? ' (' + -x.spotsLeft + ' over the limit)' : ''); }).join(', ') + '. Nobody has to wait for ' + (full.length === 1 ? 'it' : 'them') + '.' : 'Every team has an open spot');
     if (AU.noMax(v.settings)) li(false, 'Every new high bid adds ' + esc(A.secsTxt(v.settings.extSecs)) + ' to the clock, with no limit. ' + esc(AU.noMaxTxt(v.settings)) + ' <button type="button" class="btn sm" data-cm="clocks">Set a limit</button>');

@@ -16,7 +16,7 @@ answer comes from the PDF, tell Claude so: "from the PDF, 1: the 2027 tab".
 | 24 | 2 | A team comes in with a full roster (or over the limit). What may it do? | Nothing until it has an open spot: a nomination is a bid too, and whoever wins needs the spot. It is told before the opening, with who could go and what each drop costs | it bids like the others and has to be under the limit by a date you set: give it open spots on the Commissioner page | Keep, and tell those teams early. They hold nobody up. |
 | 25 | 3 | May a team drop a player while the auction runs, to make room? | Yes, through the commissioner, who enters it by hand: the team's **Cap sheet** (what is left on its books each season, dead cap included), one more open spot, and the player under **Player pool** | no drops from the opening to the last sale | Your league's call. If drops are allowed, say whether the dropped player goes up for bids at once. |
 
-Also open: **the dates** (contract calls close, the auction opens) and **the computer the room runs on** ([`AUCTION_ROOM.md`](AUCTION_ROOM.md), "Hosting", has every option with its price).
+Also open: **the dates** (contract calls close, the auction opens) and **the computer the room runs on** (for now a home PC: [`AUCTION_AT_HOME.md`](AUCTION_AT_HOME.md); every option with its price: [the PDF](AUCTION_HOSTING_OPTIONS.pdf)).
 
 **Settled on December 24, 2026.** The league's commissioner sees these in the PDF too and can still say otherwise.
 

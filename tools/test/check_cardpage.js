@@ -24,7 +24,7 @@ for (const p of list) {
   const war = part('war', p), w = one(/\(WAR\) (-?[\d.]+)/, war); if (w !== null) { ok('season value', one(/Season value \(WAR\) (-?[\d.]+)/, P) === w, p, war); ok('its place', one(/Season value \(WAR\) -?[\d.]+ (\d+\w\w)/, P) === one(/\(WAR\) -?[\d.]+ (\d+\w\w)/, war), p, war); }
   // the contract: salary, every season's cap hit
   if (p.gm) {
-    const c = part('contract', p); ok('salary', Math.abs(dol(one(/(\$[\d.]+M?)/, c)) - p.sal26) < (p.sal26 >= 10 ? 0.051 : 0.001), p, c, p.sal26);
+    const c = part('contract', p); ok('salary', Math.abs(dol(one(/(\$[\d.]+M?)/, c)) - p.sal26) < 0.001, p, c, p.sal26);
     const cap = /Cap hit (.*?) Status/.exec(P), y = part('years', p), r = (x) => (x[0] === '–' ? x : (x[0] === '~' ? '~' : '') + dol(x).toFixed(1));
     if (cap && y) ok('every season', (cap[1].match(/~?\$[\d.]+M?|–/g) || []).map(r).join() === (y.replace(/^.*?\$ millions/, '').match(/~?\d[\d.]* (?=\d\d-\d\d)|– (?=\d\d-\d\d)/g) || []).map((x) => r(x.trim())).join(), p, cap[1], y);
   }

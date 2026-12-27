@@ -15,7 +15,7 @@
     ['Models & Sims', [['matchup', '🥊', 'Weekly Matchup'], ['scorecard', '🧮', 'Model Scorecard'], ['aging', '📉', 'Aging Curves']]],
     ['League', [['feed', '📣', 'League Feed'], ['power', '⚡', 'Power Rankings'], ['rivals', '⚔️', 'Rivalries'], ['records', '📚', 'Record Book'], ['grades', '📝', 'GM Report Cards'], ['cats', '🧩', 'Category Insights'], ['windows', '🪟', 'Contention Windows']]],
     ['Cap & Contracts', [['cap', '💰', 'Contracts & Cap'], ['offseason', '📅', 'Offseason Planner']]],
-    ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['mock', '🧪', 'Mock Draft']]],
+    ['Prospects', [['radar', '📡', 'Prospect Radar'], ['prospects', '🌱', 'Prospects & MNR'], ['wjc', '🌍', 'World Juniors'], ['draft', '🎯', 'Draft Center'], ['draft-room', '🎯', 'Draft room'], ['mock', '🧪', 'Mock Draft']]],
     ['Schedule', [['calendar', '📆', 'Weekly Calendar'], ['fixtures', '📅', 'Season Grid'], ['schedule', '🗓️', 'Schedule Tools']]],
     ['Rules & help', [['tour', '👋', 'Start Here'], ['alerts', '🔔', 'Alerts'], ['commish', '🧑‍⚖️', 'Commissioner Checks'], ['rules', '📖', 'Rules & Methods'], ['data', '🗂️', 'Data & Updates'], ['yours', '🎨', 'Make it yours'], ['settings', '⚙️', 'Settings'], ['team-colors', '🎨', 'Team colors'], ['styleguide', '🎨', 'Style guide'], ['try-cards', '🃏', 'Player cards']]]
   ];
@@ -119,6 +119,9 @@
   function nowList(a) { var o = []; (a || []).forEach(function (r) { r = DP.routeNow(r); if (o.indexOf(r) < 0) o.push(r); }); return o; }
   DP.nowList = nowList;
   if (DP.AUC_LINK.test(U.parseHash(location.hash).route)) U.store.set('aur_link', 1);   // (somebody sent this device a link to the auction room: DP.auctionQuiet)
+  // the draft room, by the same rule (DP.draftQuiet): after the Draft Center, once it may be seen
+  if (!DP.STAGING && U.parseHash(location.hash).route === 'draft-room') U.store.set('dr_link', 1);   // (the preview shows it to everybody, and what it keeps goes along to the live site once: util.js)
+  if (!DP.draftQuiet()) HUBS.forEach(function (h) { if (h[0] === 'prospects') h[3].splice(h[3].findIndex(function (t) { return t[0] === 'Draft'; }) + 1, 0, ['Draft room', ['draft-room']]); });
   if (DP.auctionQuiet()) HUBS = HUBS.filter(function (h) { if (h[0] === 'myteam') h[3].push(['My plan', ['auction-plan']]); return h[0] !== 'auctionroom'; });
   if (!DP.FX) {
     HUBS = HUBS.filter(function (h) { return h[0] !== 'fxapp'; });
@@ -244,7 +247,13 @@
   window.addEventListener('resize', function () { U.qsa('#famtabs > div').forEach(rowFade); rowFades(); });
   // an arrow at the end of the buttons while there are more of them, for whoever doesn't guess that the row scrolls (a finger, a mouse: the
   // keyboard and a screen reader have the buttons themselves). A tap brings the next ones
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.famnext'), row = b && b.previousElementSibling; if (row) row.scrollBy({ left: row.clientWidth * 0.7, behavior: U.glide() }); });
+  var nextAt = 0;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.famnext'), row = b && b.previousElementSibling, quick = Date.now() - nextAt < 700; if (!row) return;
+    // (the auction room's row keeps its arrow at the end, turned round: back to the start. Not for the last of a few quick taps)
+    if (row.classList.contains('more-r') || quick) nextAt = Date.now();
+    if (row.classList.contains('more-r')) row.scrollBy({ left: row.clientWidth * 0.7, behavior: U.glide() }); else if (!quick) row.scrollTo({ left: 0, behavior: U.glide() });
+  });
   DP.famAgain = function () { famTabs(DP._route || 'home'); };   // the address changed to another view of the same page without a redraw
   DP.menuDraw = function () { U.qs('#nav').innerHTML = navHtml(DP._navCur); DP.famAgain(); DP.starMark(); };
   DP.NAV = NAV;
@@ -394,7 +403,7 @@
   // 'rest' is the code of every page but the Dashboard, which opens without it: it comes right after the Dashboard, or first
   // with a link to another page
   var CODE = window.dpParts || {}, USES = { offseason: ['auction'], 'try-rooms': ['auction'], 'try-cards': ['more'] };   // (pages of the app itself that also use a part)
-  'player radar draft mock luck weekly wjc mypage rules data'.split(' ').forEach(function (r) { USES[r] = (USES[r] || []).concat('more'); });
+  'player radar draft draft-room mock luck weekly wjc mypage rules data'.split(' ').forEach(function (r) { USES[r] = (USES[r] || []).concat('more'); });
   Object.keys(CODE).forEach(function (k) { CODE[k].pages.forEach(function (r) { if (!DP.pages[r]) DP.pages[r] = { part: k }; }); });
   // when the Dashboard does need it: a deal you keep, the Power Rankings of a week that ended since your last visit, and the
   // cap room of next season once this one is over. When it can't be had the Dashboard opens without those lines
@@ -404,7 +413,7 @@
   }
   // these read the season odds while they draw. When a move came in since the nightly run, those are worked out first, a slice at a time
   // (DP.simFirst), and the page waits for them as it does for its code ('odds')
-  var ODDS = /^(trade|finder|history|picks|draft|mock|rivals|values|windows|grades|cats|matchup|deadline|rules|cap \?room|team \?strat)( |$)/;   // (rules: the numbers in the methods)
+  var ODDS = /^(trade|finder|history|picks|draft|draft-room|mock|rivals|values|windows|grades|cats|matchup|deadline|rules|cap \?room|team \?strat)( |$)/;   // (rules: the numbers in the methods)
   function partsOf(route, all, noOdds) {
     return [(DP.pages[route] || {}).part, (DP.pages[route] ? route : 'home') !== 'home' || all || DP.partDue('rest') && homeRest() ? 'rest' : null].concat(USES[route] || [], ownRoom(route), all ? 'more' : [])
       .filter(function (k, i, L) { return k && CODE[k] && !CODE[k].here && L.indexOf(k) === i; }).concat(!noOdds && ODDS.test(route + ' ?' + (U.parseHash().q.view || '')) && DP.simDue && DP.simDue() ? 'odds' : []);
@@ -552,11 +561,14 @@
   // (a list somebody lengthened with its "Show all 7": the card it is in, by its heading)
   function xbox(x) { return x.closest('[data-xbox]') || x.closest('.card') || x.parentNode; }
   function xname(b) { var h = U.qs('h2, h3', b); return b.id || (h ? h.textContent.replace(/[\d.,$%+-]+/g, '').trim() : ''); }
+  // what is being read when the page isn't at its top: the headings on the screen, then those above it, the nearest first, and how high each stands. When
+  // more has come in above them (a night's first games on the scoreboard: 87 px on a phone) the page goes along, so that they stand where they stood
+  function heads(root) { var o = {}, h = U.qsa('h2, h3', root).filter(function (x) { return x.offsetHeight; }).map(function (x) { var k = x.textContent.replace(/\(.*?\)|[\d.,$%+-]+/g, '').trim(); o[k] = (o[k] || 0) + 1; return [k + o[k], x.getBoundingClientRect().top]; }), on = function (x) { return x[1] > 50 && x[1] < window.innerHeight; }; return h.filter(on).concat(h.filter(function (x) { return x[1] <= 50; }).reverse()); }
   var alone = false;   // is the page being drawn by itself?
   function again() {
-    var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight, side = [], key = focusMark(was), mine = nav.token, born = performance.now(), all = U.qsa('.xall', was).map(xname);
+    var was = U.qs('#main'), L = openIn(was), here = location.hash, y = window.scrollY, high = was.offsetHeight, side = [], key = focusMark(was), mine = nav.token, born = performance.now(), all = U.qsa('.xall', was).map(xname), spots = y > 2 ? heads(was) : [];
     nav.inner.forEach(function (p, e) { if (e.isConnected && (p[0] || p[1])) side.push([e, alike(e, was).indexOf(e), p]); }); alone = true; try { render(); } finally { alone = false; }
-    var m = U.qs('#main'); if (m === was || location.hash !== here) return; m.style.minHeight = high + 'px';
+    var m = U.qs('#main'); if (m === was || location.hash !== here) return; m.style.minHeight = high + 'px'; m.style.overflowAnchor = 'none';   // (the browser's own holding on too: it moved a page that had not changed by 70 px or more, and hold() below took that for the reader's finger)
     var back = function () { if (U.qs('#main') !== m || document.querySelector('.modal-bg.open, #nav.open')) return; var N = openIn(m); Object.keys(L).forEach(function (k) { var a = L[k], b = N[k]; if (!b) return; delete L[k]; if (a.on === b.on) return; if (b.v) { if (!a.own) return; var w = b.x.value; b.x.value = a.on; if (b.x.value !== a.on) b.x.value = w; else b.x.dispatchEvent(new Event('change', { bubbles: true })); } else if (b.d) b.x.open = a.on; else if (b.x.className === 'fold-b') setFold(b.x.closest('.card'), a.on); else b.x.click(); });
       if (all.length) U.qsa('[data-xrows]', m).forEach(function (x) { var c = xbox(x), i = all.indexOf(xname(c)); if (i >= 0) { all.splice(i, 1); c.classList.add('xall'); x.remove(); } });
       side = side.filter(function (s) { var x = alike(s[0], m)[s[1]]; if (!x || x.scrollWidth <= x.clientWidth && x.scrollHeight <= x.clientHeight) return true; x.scrollLeft = s[2][0]; x.scrollTop = s[2][1]; });
@@ -564,7 +576,11 @@
       var away = function () { var a = document.activeElement; return a && a !== document.body; }, at = window.scrollY; if (away() || mine !== nav.token || did.at > born) key = null;
       if (key) { focusBack(key, m); if (away()) key = null; if (window.scrollY !== at) window.scrollTo(0, at); }
     };
-    back(); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); [0, 60, 300, 900].forEach(function (ms) { setTimeout(back, ms); }); setTimeout(function () { m.style.minHeight = U.qs('#main').style.minHeight = ''; }, 1000);   // (another page opened in that second is a copy of this one's frame, height included)
+    // (not once the reader has moved the page. A card that comes a moment later is seen before it is painted)
+    var hold = function () { if (!spots.length || U.qs('#main') !== m) return; if (Math.abs(window.scrollY - y) > 2) { spots = []; return; } var N = {}; heads(m).forEach(function (x) { N[x[0]] = x[1]; }); var s = spots.filter(function (x) { return x[0] in N; })[0], d = s ? N[s[0]] - s[1] : 0; if (Math.abs(d) > 2 && Math.abs(d) < window.innerHeight) { window.scrollTo(0, y + d); y = window.scrollY; } };
+    back(); if (Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); y = window.scrollY; hold(); [0, 60, 300, 900].forEach(function (ms) { setTimeout(function () { back(); hold(); }, ms); });
+    var mo = spots.length && window.MutationObserver ? new MutationObserver(function () { requestAnimationFrame(hold); }) : null; if (mo) mo.observe(m, { childList: true, subtree: true });
+    setTimeout(function () { if (mo) mo.disconnect(); [m, U.qs('#main')].forEach(function (x) { x.style.minHeight = x.style.overflowAnchor = ''; }); }, 1000);   // (another page opened in that second is a copy of this one's frame, height included)
   }
   var current = null, OPEN = !!(window.CSS && CSS.supports && CSS.supports('selector(:open)'));   // can a list be asked whether it is open?
   // History entries are numbered (history.state.i) so the app can tell Back / Forward from a new page:
@@ -639,7 +655,7 @@
   }
   // the page about to be left, for Back: its own elements, taken out of the document as they are, so nothing on it has to be
   // remembered one by one. Not when it isn't finished (what it still waits for would never arrive), nor a page with a clock of
-  // its own (the scoreboard, the auction room and the ones to try, the app)
+  // its own (the scoreboard, the auction room and the ones to try, the app; the draft room once it is open: data-moving)
   var MOVING = /^(auction-|app(-|$)|live$|try-rooms$)/, BUSY = /\b(Loading|Simulating|Projecting|Crunching|Counting|Reading|Running|Working|Checking|Writing|Searching|Scoring|Rebuilding|Sizing)\b[^.…]{0,60}…/;
   function stampOf() { var L = DP.league || {}; return [nav.rev, DP.E && DP.E.version, vw(), document.documentElement.dataset.theme, document.documentElement.dataset.scheme, (L.score || {}).asOf, DP.live && DP.live.state, DP.state.team].join('|'); }
   // is a file this page asked for still on its way? One asked for with a player's panel open (dlg) is the panel's: on a slow phone his
@@ -650,7 +666,7 @@
   function keepPage(dlg) {
     var h = nav.here, m = U.qs('#main'), wait = pageFiles(m, dlg); nav.here = null;
     if (m && m._leave) m._leave();   // a view made ready out of sight and never shown goes: half made, it would count as an unfinished page
-    if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current)) return;
+    if (!h || h.hash === location.hash || !m || m._old || MOVING.test(current) || U.qs('[data-moving]', m)) return;
     if (U.working(m) || performance.now() - nav.moved < 300 || wait || BUSY.test(m.textContent)) return;
     var a = document.activeElement; a = a && a !== m && m.contains(a) ? a : nav.from && m.contains(nav.from) ? nav.from : null;
     nav.kept = nav.kept.filter(function (x) { return x.i !== h.i; }).slice(-4).concat({ i: h.i, hash: h.hash, node: m, y: nav.y, inner: nav.inner, focus: a, title: document.title, v: stampOf(), at: Date.now(), tk: ui._tk });
@@ -664,7 +680,7 @@
   // list only matters where it is listed, a deal kept from the Trade Finder's list not on that list, a card opened only on
   // pages of its own kind; what was looked at, or a table's own columns, doesn't
   U.onStore = function (k) {
-    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|toured|newsTop|newlook|went|tradeWith|radarShow|alertTeam|aur_run|aur_also)$/.test(k)) return;
+    if (/^(recent|jump|navOpen|tcols|tviews|tourSeen|toured|newsTop|newlook|went|tradeWith|tradeLast|radarShow|alertTeam|aur_run|aur_also)$/.test(k)) return;
     var only = k === 'favs' || k === 'tabs' ? /^#\/(settings|mypage)/ : k === 'watch' ? /^#\/(home|mypage|radar|alerts)?(\?|$)|^$/ : k === 'cmp' ? /^#\/compare/ : k === 'deals' ? /^#\/(home|team|trade|mypage|settings)?([/?]|$)|^$/ : k === 'folds' ? new RegExp('^#/(settings|' + String(current).replace(/\W/g, '.') + ')([/?]|$)') : null;
     if (only) nav.kept = nav.kept.filter(function (x) { return !only.test(x.hash); }); else nav.rev++;
   };
@@ -841,6 +857,7 @@
     if (parts.length) { fetchPart(parts, h.route, k, at, mv ? was0 : null); return; }
     // the first page of the auction room on this device: its section comes with the site's next start (no room to remember it: the page alone)
     if (DP.AUC_LINK.test(h.route) && DP.auctionQuiet() && U.store.set('aur_link', 1) && !DP.auctionQuiet()) { location.reload(); return; }
+    if (h.route === 'draft-room' && DP.draftQuiet() && U.store.set('dr_link', 1) && !DP.draftQuiet()) { location.reload(); return; }
     var missing = DP.pages[h.route] ? null : h.route;
     // a link to a page that doesn't exist (an old bookmark, a typo) opens the home page with a note, not silently;
     // inside the fantasy app (app-…) its own home
@@ -888,7 +905,7 @@
       page.render(main, h);
     } catch (e) {
       console.error(e);
-      main.innerHTML = '<div class="callout bad"><b>Something went wrong rendering this page.</b><br><span class="small">' + esc(e.message) + '</span></div>';
+      main.innerHTML = '<div class="callout bad"><b>Something went wrong rendering this page.</b><br><span class="small">' + esc(e.message) + '</span> <button type="button" class="btn sm" data-simagain>Try again</button></div>';
     }
     // a link to a page that doesn't exist (an old bookmark, a typo) says so instead of quietly showing the dashboard
     // (fresh-eyes test)
@@ -906,13 +923,13 @@
     // lineups, contracts and standings then miss every move since that date. Not in the auction room, which runs on its own
     // copy taken at setup (the setup page, where the budgets come from HQ's cap sheets, keeps it), and not in the fantasy app
     // (app, app-*), which keeps its own league: its rosters, lineups and standings are the app's, whatever Fantrax's age
-    if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">' + ui.icon('alert') + ' <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API needs a key, and moves made after that aren\'t in here yet. NHL stats, games and projections are ' + (U.buildOld() ? 'from ' + esc(U.builtText()) + '.' : 'current (' + esc(U.builtText()) + ').') + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key).' + (U.buildOld() ? '' : ' NHL stats are current.')) + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
-    if (!NO_NOTE.test(route)) main.insertAdjacentHTML('afterbegin', DP.dataNote());
+    if (U.fxStale() && !/^(auction-(?!setup)|app($|-))/.test(route) && !U.qs('[data-moving]', main)) main.insertAdjacentHTML('afterbegin', '<div class="callout warn small fxstale" role="status">' + ui.icon('alert') + ' <b>Rosters, lineups, contracts and standings are from ' + esc(U.fxText()) + '</b>' + (route === 'home' || route === 'data' ? ', the last time Fantrax answered: Fantrax\'s league API needs a key, and moves made after that aren\'t in here yet. NHL stats, games and projections are ' + (U.buildOld() ? 'from ' + esc(U.builtText()) + '.' : 'current (' + esc(U.builtText()) + ').') + (DP.E.RULES.tradeDeadline && DP.E.now() < new Date(DP.E.RULES.tradeDeadline) ? ' The key is needed before the trade deadline (' + esc(DP.E.deadlineText()) + '): the hometown discount is worked out from the nightly roster record.' : '') : ' (Fantrax now needs an API key).' + (U.buildOld() ? '' : ' NHL stats are current.')) + (route === 'data' ? '' : ' <a href="#/data">What this means for you</a>') + '</div>');
+    if (!NO_NOTE.test(route) && !U.qs('[data-moving]', main)) main.insertAdjacentHTML('afterbegin', DP.dataNote());
     if (missing && /^app(-|$)/.test(missing) && !DP.FX) main.insertAdjacentHTML('afterbegin', '<div class="callout info small" role="status">The prospective fantasy app is put away for now: the league is staying with Fantrax.' + (DP.auctionQuiet() ? '' : ' The <a href="#/auction-room">Auction room</a> is still here.') + '</div>');
     else if (missing && missing !== 'home') main.insertAdjacentHTML('afterbegin', '<div class="callout warn small" role="status">There is no page called “' + esc(missing) + '”, so here is the ' + (fallback === 'app' ? 'app\'s home page' : 'home page') + ' instead. The menu lists every page.</div>');
     if (fm) focusBack(fm, main);
     else if (fromPage) { var h1 = U.qs('h1', main) || main; if (h1 !== main) h1.setAttribute('tabindex', '-1'); try { h1.focus({ preventScroll: true }); } catch (e) { h1.focus(); } }
-    main.insertAdjacentHTML('beforeend', '<div class="foot">Data updated ' + esc(U.builtText()) + (DP.live && DP.live.state === 'ok' ? ', Fantrax live' : U.fxStale() ? ', Fantrax from ' + esc(U.fxText()) : '') + ' · projections are estimates, not facts · <a href="' + (DP.methodOf ? DP.methodOf(route, h.q) : '#/rules?view=methods').replace(/&/g, '&amp;') + '">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page</button>' + (/^auction-/.test(route) && !(route === 'auction-plan' && DP.auctionQuiet()) ? '' : ' <button type="button" class="foot-w" data-wrong="1">Something wrong here?</button>') + '</div>');
+    main.insertAdjacentHTML('beforeend', '<div class="foot">Data updated ' + esc(U.builtText()) + (DP.live && DP.live.state === 'ok' ? ', Fantrax live' : U.fxStale() ? ', Fantrax from ' + esc(U.fxText()) : '') + ' · projections are estimates, not facts · <a href="' + (DP.methodOf ? DP.methodOf(route, h.q) : '#/rules?view=methods').replace(/&/g, '&amp;') + '">methods</a> · <a href="#/data">data</a><br><button type="button" class="foot-w" data-words="1">Words on this page</button>' + (/^auction-/.test(route) && (U.store.get('aur_conn', null) || {}).mode === 'server' && !(route === 'auction-plan' && DP.auctionQuiet()) ? '' : ' <button type="button" class="foot-w" data-wrong="1">Something wrong here?</button>') + '</div>');
     if (top) window.scrollTo(0, 0);
     if (at) goAt(at);
     if (mv && was0 && DP.sayMoved) DP.sayMoved(was0);
@@ -989,8 +1006,9 @@
   }
   // an error in a page's delayed work (a simulation, lazily loaded data) would leave its "Loading…" text up for good:
   // replace it with a message and a reload button instead
-  function stuckError(msg) {
+  function stuckError(msg, run) {
     try {
+      if (run && DP.simNo && !DP.simBusy()) DP.simNo();   // (one of a page's own simulations)
       var box = U.qs('#main .lz');
       if (!box || box.dataset.err || !/(Loading|Simulating|Projecting|Crunching|Counting|Reading)/i.test(box.textContent || '') || box.textContent.length > 200) return;
       box.dataset.err = '1';
@@ -1001,7 +1019,7 @@
   DP.stuckError = stuckError;
   // (not an error in a data file that arrived cut off: the page that asked for it goes on, and says itself what is missing)
   // (nor one that isn't the site's own: a browser extension's, or the browser's note about a box that changed its size twice. Opened from a folder, a browser doesn't say whose an error is)
-  window.addEventListener('error', function (ev) { var f = (ev && ev.filename) || ''; if ((f ? f.indexOf(location.origin + '/') === 0 : location.protocol === 'file:' || !/^Script error/.test(ev.message || '')) && !/\/data\/[^?]*\.js/.test(f) && !/^ResizeObserver/.test(ev.message || '')) stuckError(ev.message); });
+  window.addEventListener('error', function (ev) { var f = (ev && ev.filename) || ''; if ((f ? f.indexOf(location.origin + '/') === 0 : location.protocol === 'file:' || !/^Script error/.test(ev.message || '')) && !/\/data\/[^?]*\.js/.test(f) && !/^ResizeObserver/.test(ev.message || '')) stuckError(ev.message, 1); });
   window.addEventListener('unhandledrejection', function (ev) { stuckError(ev && ev.reason && ev.reason.message); });
   DP.go = function (route, arg, q) { location.hash = U.hash(route, arg, q); };
 
@@ -1009,10 +1027,10 @@
   // extra words people type for a page that aren't in its name
   // (the service worker can hand out an older engine.js, without DP.yr, with this file: the site must still start)
   var yr = function (k) { return DP.yr ? DP.yr(k) : String((parseInt((DP.meta || {}).season, 10) || 2026) + k); };
-  var PAGE_WORDS = { yours: 'color colour scheme schemes theme dark light night mode palette design skin look and feel background accent club team colors nhl customize customise personalize personal own ui custom color blind colorblind blindness deutan protan tritan red green high contrast accessibility menu dashboard team hub player card my page first start page phone tabs change arrange hide', 'try-cards': 'player card design look quick view build your own customize hockey card hat trick pieces', 'team-colors': 'badge logo color survey pick your team colour letters', 'try-rooms': 'auction room formats layouts designs draft room compare feedback vote', app: 'fantasy app replacement prototype league home fantrax alternative', 'app-rules': 'rulebook constitution league rules bylaws cap contracts elc rfa auction bands graduation playoffs deadline app', 'app-team': 'lineup roster set lineup bench minors ir app', 'app-match': 'matchup head to head app', 'app-news': 'news injuries headlines line changes power play hot cold player news app', 'app-season': 'play out the season simulate playoffs bracket champion title draft order app', 'app-players': 'free agents add drop waivers claim app', 'app-trades': 'trade offer propose block app', 'app-league': 'standings schedule bracket app', 'app-moves': 'transactions activity adds drops trades log app', 'app-msgs': 'messages direct message dm chat private talk trade talk managers inbox app', 'app-off': 'offseason center decisions rfa elc re-sign', 'app-auction': 'auction room couchmanagers bid nominate free agent ufa', 'app-draft': 'draft room prospect minor league draft pick clock queue', 'app-commish': 'commissioner settings veto approve waivers app', 'app-lab': 'rules lab what if scoring format categories rotisserie roto all-play matchup wins playoff teams rule change vote commissioner app', 'app-cmtools': 'commissioner tools override edit roster contract salary penalty dead cap waive draft pick move undo log app', 'app-sched': 'schedule maker next season head to head matchups round robin division rivals strength of schedule draw commissioner app', 'app-plan': 'fantrax vs our app pros cons going live', 'app-net': 'league server shared league join code multiplayer every manager online sync commissioner setup app', 'auction-room': 'auction room couchmanagers live bid nominate max bid proxy free agent ufa summer', 'auction-calls': 'contract calls decisions keep let go elc rfa graduates extension re-sign offseason action google sheet paste auction', 'auction-plan': 'auction plan game plan targets target price walk away stop price budget by position who to bid on private my plan', 'auction-market': 'auction market prices estimates inflation money left players left position needs bargains overpays afford', 'auction-board': 'auction draft board tv full screen second monitor big screen watch spectator view only', 'auction-log': 'auction bid history log every bid sold', 'auction-results': 'auction results who won winning bid price years term contract sheet export csv copy google sheets print hometown discount',
+  var PAGE_WORDS = { yours: 'color colour scheme schemes theme dark light night mode palette design skin look and feel background accent club team colors nhl customize customise personalize personal own ui custom color blind colorblind blindness deutan protan tritan red green high contrast accessibility menu dashboard team hub player card my page first start page phone tabs change arrange hide', 'try-cards': 'player card design look quick view build your own customize hockey card hat trick pieces', 'team-colors': 'badge logo crest emblem shield design color survey pick your team colour letters', 'try-rooms': 'auction room formats layouts designs draft room compare feedback vote', app: 'fantasy app replacement prototype league home fantrax alternative', 'app-rules': 'rulebook constitution league rules bylaws cap contracts elc rfa auction bands graduation playoffs deadline app', 'app-team': 'lineup roster set lineup bench minors ir app', 'app-match': 'matchup head to head app', 'app-news': 'news injuries headlines line changes power play hot cold player news app', 'app-season': 'play out the season simulate playoffs bracket champion title draft order app', 'app-players': 'free agents add drop waivers claim app', 'app-trades': 'trade offer propose block app', 'app-league': 'standings schedule bracket app', 'app-moves': 'transactions activity adds drops trades log app', 'app-msgs': 'messages direct message dm chat private talk trade talk managers inbox app', 'app-off': 'offseason center decisions rfa elc re-sign', 'app-auction': 'auction room couchmanagers bid nominate free agent ufa', 'app-draft': 'draft room prospect minor league draft pick clock queue', 'app-commish': 'commissioner settings veto approve waivers app', 'app-lab': 'rules lab what if scoring format categories rotisserie roto all-play matchup wins playoff teams rule change vote commissioner app', 'app-cmtools': 'commissioner tools override edit roster contract salary penalty dead cap waive draft pick move undo log app', 'app-sched': 'schedule maker next season head to head matchups round robin division rivals strength of schedule draw commissioner app', 'app-plan': 'fantrax vs our app pros cons going live', 'app-net': 'league server shared league join code multiplayer every manager online sync commissioner setup app', 'auction-room': 'auction room couchmanagers live bid nominate max bid proxy free agent ufa summer', 'auction-calls': 'contract calls decisions keep let go elc rfa graduates extension re-sign offseason action google sheet paste auction', 'auction-plan': 'auction plan game plan targets target price walk away stop price budget by position who to bid on private my plan', 'auction-market': 'auction market prices estimates inflation money left players left position needs bargains overpays afford', 'auction-board': 'auction draft board tv full screen second monitor big screen watch spectator view only', 'auction-log': 'auction bid history log every bid sold', 'auction-results': 'auction results who won winning bid price years term contract sheet export csv copy google sheets print hometown discount',
     'auction-recap': 'auction recap how it went review story biggest fight best value overpay most bids share picture group chat', 'auction-teams': 'auction budgets money left open spots max bid cap space cap sheet contracts on the books next season room', 'auction-rules': 'auction rules clock overnight pause nominations tokens turns hometown discount contract bands', 'auction-admin': 'auction commissioner pause resume undo bid take down settings passwords backups restore', 'auction-setup': 'auction sign in login password server setup practice room bots', adp: 'adp average draft position fantrax market drafters undervalued overvalued consensus', live: 'score scoreboard games tonight', fa: 'waivers pickups add', cap: 'salary salaries payroll space dead penalties drop dropping a player cost calculator', offseason: 'rfa ufa elc re-sign extension roster planner future contracts expiring ' + yr(1) + ' next season',
     auction: 'bid ufa budget', trade: 'simulator analyzer three team cap space', finder: 'ideas partners targets', history: 'trades log roster moves', picks: 'draft picks', cats: 'categories needs strengths partners',
-    radar: 'prospects news risers fallers rankings', prospects: 'mnr graduation minors pipeline', draft: 'rookie draft board draft day live picks on the clock', mock: 'mock draft', matchup: 'h2h weekly lineup odds try a lineup swap what if', season: 'playoff odds simulation',
+    radar: 'prospects news risers fallers rankings', prospects: 'mnr graduation minors pipeline', draft: 'rookie draft board draft day live picks on the clock', mock: 'mock draft', 'draft-room': 'live draft room prospect draft on the clock queue pick practice draft sign in board tv', matchup: 'h2h weekly lineup odds try a lineup swap what if', season: 'playoff odds simulation',
     standings: 'record seeds playoffs', values: 'trade value chart rankings', windows: 'contender rebuild title odds', preview: 'matchups lineup watch', schedule: 'streaming games off-nights playoffs',
     injuries: 'injury ir depth lines', rules: 'methods how it works model glossary', data: 'updates upload sources freshness', alerts: 'email push notifications calendar reminders', compare: 'versus side by side',
     leaders: 'leaderboards best top', punt: 'punt planner punting strategy give up categories build hits pim ratios re-rank values without categories', draftrace: 'draft race tank tanking lottery first overall pick worst record reverse standings rebuild what a win costs pick value', usage: 'ice time toi minutes usage power play pp time deployment role who plays more', aging: 'aging curves age peak decline old veterans when do players peak how fast decline goals assists hits', power: 'power rankings ranking rank best team weekly movers who is the best',  moves: 'transactions adds drops pickups waivers log moves best pickups got away activity',  tour: 'start here tour help guide new how to getting started what is',  tape: 'tale of the tape compare teams team vs team head to head side by side matchup',  lines: 'line changes power play pp1 promotion demotion scratch depth chart goalie starter', movers: 'market movers value risers fallers stock trend dynasty value history', outlook: 'category outlook heatmap next week categories weak strong thin chance to win each category', rankings: 'rankings hub every ranking consensus compare models best team who is best', elo: 'elo ratings luck schedule luck lucky unlucky all-play results rating model', breakout: 'breakout watch young players rising role promotion sleepers prospects ready', scenarios: 'scenario builder what if pick winners playoff odds scenarios simulate picks', calendar: 'weekly calendar schedule this week days nights back to back who plays when games per day', rater: 'player rater actual production this season z-score best players so far real stats ranking', fixtures: 'season grid schedule fixtures results calendar every week whole season remaining strength of schedule', trophies: 'trophy case badges achievements perfect week blowout heist streak records', feed: 'league feed timeline activity what happened news recent everything moves trades lines', mypage: 'my page build custom dashboard widgets layout personal home customize', path: 'title path what it takes win the title championship odds best trade target add who would help most', stacks: 'nhl team stacks clubs exposure schedule which teams own oilers', scorecard: 'model scorecard accuracy calibration brier how good are the odds predictions upsets favorites', grades: 'gm report cards grades grade report card manager best gm lineup calls waiver wire trades luck', records: 'record book records best week most goals hits streaks blowout history', rivals: 'rivalries head to head all-play matrix standings race who has my number bump chart', form: 'hot cold streaks last 14 days form trending recent', nhlteams: 'nhl standings team stats power play pp% penalty kill pk% wild card division record last 10 streak shots against playoff schedule clubs', pickup: 'pickup planner streaming add drop waivers this week free agent matchup', wjc: 'world juniors wjc u20 junior championship international canada usa sweden finland', scout: 'opponent scouting report lineup tuned matchup swing categories', commish: 'commissioner rules checks cap roster limit goalie minimum ir graduation audit', playoffs: 'playoff picture bracket clinch eliminated magic number seeds schedule', deadline: 'trade deadline buyers sellers rentals hometown discount countdown', luck: 'regression luck shooting percentage hot cold sell high buy low trade targets', shots: 'shot quality expected goals xg high danger chances scoring chances moneypuck finishing gsax goals saved above expected xga corsi on ice xg share', weekly: 'recap newsletter results last week standings movers players of the week', awards: 'wrapped mvp recap season so far season in review year in review pictures champion iron man my year', signing: 'sign drop what-if', team: 'roster my team hub', home: 'dashboard start', players: 'all players stats projections' };
@@ -1100,7 +1118,7 @@
     return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () { return new Promise(function (go) { setTimeout(go, wait || 0); }); })
       .then(function () { return caches.open('dp-v1'); }).then(function (c) {   // (the name in sw.js)
         var L = first ? [location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(function (e) { return e.name.replace(/&try=\d+$/, ''); })) : [];
-        if (!(navigator.connection || {}).saveData) L = L.concat(part('rest'), part('more'), part('about'), part('show'), part('auction'));
+        if (!(navigator.connection || {}).saveData) L = L.concat(part('rest'), part('more'), part('about'), part('show'), part('auction'), DP.draftQuiet() ? [] : part('draftroom'));
         return Promise.all(L.filter(function (u, i) { return u.indexOf(location.origin + '/') === 0 && !/\/api\//.test(u) && L.indexOf(u) === i; }).map(function (u) {
           return c.match(u).then(function (r) { return r || fetch(u, { cache: 'force-cache' }).then(function (x) { return x.ok ? c.put(u, x) : 0; }); }).catch(function () { /* next time */ });
         }));
@@ -1212,12 +1230,13 @@
     if (document.readyState === 'complete') rest(); else window.addEventListener('load', rest);
     // a device that has been in the auction room gets its code once this page is done, before the first tap there
     if (U.store.get('aur_in', null) || U.store.get('aur_conn', null)) setTimeout(function () { DP.loadPart('auction'); }, 4000);
+    if (U.store.get('dr_conn', null)) setTimeout(function () { DP.loadPart('draftroom'); }, 4000);   // (signed in to a draft: its room the same way)
     // offline copy (sw.js): only on the real site, never on file:// or a local server
     if (!DP.STAGING && location.protocol === 'https:') DP.offlineOn(8000);
     // the preview copy says what it is, with a way back to the live site
     if (DP.STAGING) document.body.insertAdjacentHTML('afterbegin', '<div class="staging-bar" role="note">Preview: the next version of Dynasty Puck HQ, for review. Your settings here are separate. <a href="../">Live site →</a></div>');
     // (not on the auction room's pages: they say themselves when the auction server can't be reached)
-    var offMsg = function () { if (/^#\/auction-/.test(location.hash)) return; U.toast('Offline: showing the copy saved on this device (data from ' + U.builtText() + ')', 6000); };
+    var offMsg = function () { if (/^#\/(auction-|draft-room)/.test(location.hash)) return; U.toast('Offline: showing the copy saved on this device (data from ' + U.builtText() + ')', 6000); };
     if (navigator.onLine === false) offMsg();
     window.addEventListener('offline', offMsg);
     window.addEventListener('online', function () { U.toast('Back online', 2000); ['rest', 'more'].forEach(function (k) { if (CODE[k] && CODE[k].lost) DP.loadPart(k); }); });

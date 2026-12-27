@@ -261,7 +261,7 @@
     if (!signed && s === 'ELC ext') return td('c-re', U.m(c) + '<span>ELC ext</span>', '1-year ELC extension, then UFA');
     if (!signed && /^RFA/.test(s)) return td('c-re', U.m(c) + '<span>re-sign</span>', 'Re-signed as an RFA (' + s.replace('RFA ', '') + ' deal): planned, not signed yet');
     var off = y === 0 ? E.offCap(r.p) : null;
-    return td('c-con' + (off ? ' c-off' : ''), U.m(c) + (off ? '<span>' + (off === 'IR' ? 'IR' : 'minors') + '</span>' : ''), off ? 'Off the ' + DP.sy(0) + ' cap while in ' + (off === 'IR' ? 'an IR' : 'a Minors') + ' slot' : 'Under contract');
+    return td('c-con' + (off ? ' c-off' : ''), U.sal(c) + (off ? '<span>' + (off === 'IR' ? 'IR' : 'minors') + '</span>' : ''), off ? 'Off the ' + DP.sy(0) + ' cap while in ' + (off === 'IR' ? 'an IR' : 'a Minors') + ' slot' : 'Under contract');
   }
   // the calls due next summer, one box each as on the auction room's Contract calls page, with the cap space every choice leaves
   var UP = { rfaInit: 'RFA deal up', rfa: 'RFA deal up', elcUp: 'Entry-level deal up' };
@@ -277,7 +277,7 @@
         // "3 yrs, $4.0M", short enough for a phone
         var say = function (o) { return o[0] === '0' ? 'Let go' : (ch.up === 'elcUp' && o[0] === '1' ? '1 more ELC year' : count(+o[0], 'yr')) + ', ' + U.m(cost(o)); }, hq = ch.opts.filter(function (o) { return o[0] === ch.model; })[0];
         return '<div class="aur-call' + (ch.made ? '' : ' todo') + '"><div><b>' + ui.plink(p) + '</b> <span class="faint small">' + [p.fd ? 'F/D' : p.pos, p.nt || p.t, p.age ? 'age ' + Math.floor(U.ageNow(p)) : ''].filter(Boolean).map(esc).join(' · ') + '</span><br><span class="small muted">' +
-          (gr ? (gr.status === 'graduated' ? 'Graduated prospect' : 'Prospect due to graduate, ' + gr.cgp + ' of ' + gr.thr + ' games') : (UP[ch.up] || 'Deal up') + ', makes ' + U.m(p.sal26)) + (a ? ' · auction ~' + U.m(a.mid) + (E.htdTeam(p) === t ? ', ' + U.m(E.htdPrice(a.mid)) + ' for ' + (mine ? 'you' : 'this team') + U.htdQ(p) : '') + (hq && hq[0] !== '0' && DP.cheaperBack(p, cost(hq), t) ? ', ' + DP.cheaperBack(p, cost(hq), t) : '') : '') + '</span></div>' +
+          (gr ? (gr.status === 'graduated' ? 'Graduated prospect' : 'Prospect due to graduate, ' + gr.cgp + ' of ' + gr.thr + ' games') : (UP[ch.up] || 'Deal up') + ', makes ' + U.sal(p.sal26)) + (a ? ' · auction ~' + U.m(a.mid) + (E.htdTeam(p) === t ? ', ' + U.m(E.htdPrice(a.mid)) + ' for ' + (mine ? 'you' : 'this team') + U.htdQ(p) : '') + (hq && hq[0] !== '0' && DP.cheaperBack(p, cost(hq), t) ? ', ' + DP.cheaperBack(p, cost(hq), t) : '') : '') + '</span></div>' +
           (r.pl && r.pl.r ? '<p class="small u-m0">Made in the auction room: <b>' + esc(ch.opts.filter(function (o) { return o[0] === ch.cur; }).map(say)[0] || 'done') + '</b></p>' :
             '<select class="plsel' + (ch.cur !== ch.model ? ' chg' : '') + '" data-plan="' + esc(p.id) + '" data-kind="' + ch.kind + '" data-y="1" data-model="' + esc(ch.model) + '" aria-label="Your call on ' + esc(p.n) + '"><option value=""' + (ch.made ? '' : ' selected') + '>' + (ch.made ? 'Not decided' : 'To decide') + (hq ? ' (★ ' + esc(say(hq)) + ')' : '') + '</option>' + ch.opts.map(function (o) { return '<option value="' + o[0] + '"' + (ch.made && o[0] === ch.cur ? ' selected' : '') + '>' + esc(say(o)) + ' · leaves ' + fm(M.space + cents(now) - cents(cost(o))) + (o[0] === ch.model ? ' ★' : '') + '</option>'; }).join('') + '</select>') + '</div>';
       }).join('') + '</div>';
@@ -286,7 +286,7 @@
       var htd = gone.some(function (r) { return E.htdTeam(r.p) === t; }), who = mine ? 'you' : 'this team';
       h += '<div class="u-mt pl-gone"><p class="small"><b>' + (L.length ? 'Also leaving' : 'Leaving') + ':</b> ' + U.m(E.sum(gone.map(function (r) { return r.cost[0] || 0; })), 1) + ' of salary in all. Their contracts and rights end, so there\'s no call to make now, but ' + who + ' can win them back in the auction like any other team' + (htd ? ', and ' + (mine ? 'pay ' : 'pays ') + U.rule('htd') + ' less than the winning bid with the hometown discount' + U.htdIf(1) : '') + '.</p><ul class="list-plain small">' + gone.map(function (r, i) {
         var a = E.auctionPrice(r.p, 1), own = E.htdTeam(r.p) === t;
-        return '<li' + (i >= 5 ? ' class="xrow"' : '') + '>' + ui.plink(r.p) + ' <span class="faint">makes ' + U.m(r.cost[0] || 0) + '</span><span class="pl-back">' + (a ? who + (mine ? ' pay' : ' pays') + ' about <b>' + U.m(own ? E.htdPrice(a.mid) : a.mid) + '</b>' + (own ? ' <span class="faint">with the discount</span>' + U.htdQ(r.p) : '') : '<span class="faint">no price estimate yet</span>') + '</span></li>';
+        return '<li' + (i >= 5 ? ' class="xrow"' : '') + '>' + ui.plink(r.p) + ' <span class="faint">makes ' + U.sal(r.cost[0] || 0) + '</span><span class="pl-back">' + (a ? who + (mine ? ' pay' : ' pays') + ' about <b>' + U.m(own ? E.htdPrice(a.mid) : a.mid) + '</b>' + (own ? ' <span class="faint">with the discount</span>' + U.htdQ(r.p) : '') : '<span class="faint">no price estimate yet</span>') + '</span></li>';
       }).join('') + '</ul>' + ui.xmore2(gone.length, 5, 5, 'players') + '<p class="small u-mb0"><a href="' + here(t, 'auction') + '">Win someone back →</a></p></div>';
     }
     if (L.some(function (r) { return r.ch.made && !r.pl.r; })) h += '<p class="u-m0"><button type="button" class="btn sm ghost" id="pl-reset">Back to the site\'s picks</button></p>';
@@ -324,7 +324,7 @@
         var p = r.p; if (r.tg) { h += '<tr><td>' + ui.pcell(p, { pos: 1, av: false }) + '</td><td class="nw small muted">auction target</td><td class="nw">' + next(r) + '</td>' + Y.map(function (_, y) { return cell(r, y); }).join('') + '</tr>'; return; }
         var gr = p.ct === 'MNR' ? E.graduation(p) : null, deal = DP.dealText(p);
         h += '<tr><td>' + ui.pcell(p, { pos: 1, av: false }) + '</td>' +
-          '<td class="nw">' + ui.pill(p.ct) + ' ' + (p.ct === 'MNR' ? '<span class="small muted">' + gr.cgp + '/' + gr.thr + ' GP</span>' : '<span class="pl-now">' + U.m(p.sal26) + '</span>') + (deal ? (function () { var left = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) + 1; return left > 0 ? ' <span class="faint small nw" title="' + esc(deal + '; ' + left + ' season' + (left > 1 ? 's' : '') + ' left, this one included') + '">' + left + ' yr' + (left > 1 ? 's' : '') + ' left</span>' : ''; })() : '') + (DP.fsTag ? DP.fsTag(p) : '') + '</td>' +
+          '<td class="nw">' + ui.pill(p.ct) + ' ' + (p.ct === 'MNR' ? '<span class="small muted">' + gr.cgp + '/' + gr.thr + ' GP</span>' : '<span class="pl-now">' + U.sal(p.sal26) + '</span>') + (deal ? (function () { var left = p.cy.map(function (x) { return typeof x === 'number'; }).lastIndexOf(true) + 1; return left > 0 ? ' <span class="faint small nw" title="' + esc(deal + '; ' + left + ' season' + (left > 1 ? 's' : '') + ' left, this one included') + '">' + left + ' yr' + (left > 1 ? 's' : '') + ' left</span>' : ''; })() : '') + (DP.fsTag ? DP.fsTag(p) : '') + '</td>' +
           '<td class="nw">' +
           next(r) + '</td>' +
           Y.map(function (_, y) { return cell(r, y); }).join('') + '</tr>';
@@ -426,7 +426,7 @@
       rowCls: function (x) { return x.p.gm === me ? 'mine' : ''; },
       cols: [{ k: 'n', l: 'Player', v: function (x) { return x.p.n; }, f: function (x) { return ui.pcell(x.p); } },
         { k: 'gm', l: 'GM', v: function (x) { return x.p.gm; }, f: function (x) { return U.teamLabel(x.p.gm); } },
-        { k: 'now', l: 'Now', cls: 'cw-m', v: function (x) { return x.p.sal26; }, f: function (x) { var d = DP.dealText(x.p); return ui.pill(x.p.ct) + ' ' + (x.p.ct === 'MNR' ? '' : U.m(x.p.sal26)) + (d ? '<br><span class="faint small">' + esc(d) + '</span>' : ''); }, csv: function (x) { return x.p.ct + ' ' + x.p.sal26; } },
+        { k: 'now', l: 'Now', cls: 'cw-m', v: function (x) { return x.p.sal26; }, f: function (x) { var d = DP.dealText(x.p); return ui.pill(x.p.ct) + ' ' + (x.p.ct === 'MNR' ? '' : U.sal(x.p.sal26)) + (d ? '<br><span class="faint small">' + esc(d) + '</span>' : ''); }, csv: function (x) { return x.p.ct + ' ' + x.p.sal26; } },
         { k: 'ev', l: 'Event', cls: 'cw-m', v: function (x) { return EVENT[x.e.type]; }, f: function (x) { return '<span class="pk ' + ({ ufa: 'c-ufa', rfa: 'c-re', elcup: 'c-elc', sign: 'c-mnr' })[x.e.type] + '">' + esc(EVENT[x.e.type]) + '</span>' + (x.e.d && x.e.d.why === 'age' ? ' <span class="faint small">' + U.rule('age') + '+</span>' : ''); } },
         { k: 'age', l: 'Age that June 30', cls: 'num', v: function (x) { return E.ageJune30(x.p, s); }, f: function (x) { return U.fmt(E.ageJune30(x.p, s), 1); } },
         { k: 'war', l: 'WAR ' + Y[s].slice(2), cls: 'num', v: function (x) { return x.p.yWar ? x.p.yWar[s] : null; }, f: function (x) { return x.p.yWar ? U.fmt(x.p.yWar[s], 1) : '–'; } },

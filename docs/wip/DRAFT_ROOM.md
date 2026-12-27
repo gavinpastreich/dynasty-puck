@@ -15,9 +15,15 @@ goes on where you were, and "Skip to my pick" saves the waiting. In practice you
 node tools/auction-server/server.js --room draft --site
 ```
 
-It prints an address (port 8811 unless `--port` says otherwise) and a **setup key**. Open `<address>/#/draft-room`, then "For the commissioner: set the league's draft up": type the key and
-choose the rules. You get a password for each team, shown once, and a link to send. Tick "A try-out" to have the computer pick for teams nobody is signed in to.
+It prints an address (port 8811 unless `--port` says otherwise) and a **setup key**. Open `<address>/#/draft-room`. As long as there is no draft on it the form "For the commissioner: set the league's draft up" stands open by itself, with the number of
+rounds and picks it will have: type the key and choose the rules. You get a password for each team, shown once, and a link to send: under the list, a press on a team's name copies what to send that team, the link with its own password. Tick "A try-out" to have the computer pick for teams nobody is signed in to: every room then says "Try-out", and More, "Start the try-out over" begins it anew with the same passwords.
 Everything is kept in the folder `draft-data` (`--dir` for another one).
+
+**From somebody's own computer, for the days a draft takes.** [`../DRAFT_AT_HOME.md`](../DRAFT_AT_HOME.md) has every step for somebody who isn't a programmer: `node tools/auction-server/home.js --draft`, or `start-draft-at-home.bat` on Windows. It is the
+auction's program for a home PC with the draft's room behind it: an address that stays, copies elsewhere, a restart that costs nobody a turn, and the auction beside it on the same computer.
+
+**Another draft in the place of the one on a server** (the real one after a try-out). Start the server with `--new-setup-key` and open `#/draft-room?server=<the address>&key=<the new key>` signed in as the commissioner: the form has the key in it and asks for START OVER.
+The one before is kept in the backups. (`home.js` prints that link.)
 
 **With the auction's passwords.** Add `--passwords-from <the auction's folder>` to the line above (or set `AUCTION_PASSWORDS_FROM`). The setup form then offers
 "The ones the teams have in the auction". Only the scrambled form of each password (its hash) is copied, once, at that moment; nothing is printed or shown, and the auction's folder is only read.
@@ -76,7 +82,7 @@ The rehearsal with 15 browsers and 42 picks passed too (a change was on half of 
 **The mega test, later that day.** 295 random drafts with every kind of move, legal and not, agree move by move with a second set of books written from the rules below. A draft without a time limit ran over four made-up days on the
 real server, with teams asleep, phones away, two restarts and a restored backup: every message came once, to the right team, and none in quiet hours. 14 managers drafted on bad lines, and a team tried to be another one.
 Found and repaired: a player who could be picked twice after the list of players was brought up to date, an ended draft a team could open again by taking its pick back, a queue that picked while it was being put in order, a pick on its way that
-nobody was told about, and tabs pushed off a phone's screen by a long pause reason. **Never tried:** a real host, a real phone, Safari.
+nobody was told about, and tabs pushed off a phone's screen by a long pause reason. **Never tried:** a real phone in somebody's hand, and the address Tailscale makes. (Since then: Safari's engine, the pages in Apple's iPhone simulator, and the program for a home computer on GitHub's own Windows and Mac.)
 
 ## What is built
 
@@ -87,16 +93,24 @@ nobody was told about, and tabs pushed off a phone's screen by a long pause reas
 | Messages with the page closed | `tools/auction-server/draft-alerts.js`: what is said and when. Sending it is the auction's `alerts.js` |
 | The bell: sound, notification, email, quiet hours | `assets/js/pages-draftbell.js` |
 | The page: practice, the league's draft, the board, the TV | `assets/js/pages-draftroom.js` |
+| At home | `tools/auction-server/home.js --draft`, `start-draft-at-home.bat`: the auction's program, with the draft's folder, port, address and words |
 | Hosting | `tools/auction-server/deploy`: `docker-compose.draft.yml`, `Caddyfile.draft`, `setup-vps.sh --draft` |
 | Tests | "The tests" below |
 
 What a manager sees: who is on the clock and how many picks until theirs; the players with search, position and sorting; a queue; their picks; the history with a
-chat; the board. When it is their turn: "You're on the clock", a Pick button beside every player, and the first of the queue one press away. A pick asks once more.
+chat; the board, where a press on a pick that isn't made yet starts an offer for it. When it is their turn: "You're on the clock", a Pick button beside every player, and the first of the queue one press away. A pick asks once more.
 On other pages of the site a message says it is their turn, and the browser tab says "Your pick".
+
+**Looked for and not on the list.** The page says why: the team that has him already, the pick he went at, or that he plays another position than the one pressed. Only then can somebody new be typed in,
+with a first and a last name (that is the page's; the rule is the one below, "The rules, exactly").
+
+**Messages.** A number on History counts what the others wrote since it was last on the screen of that device.
+
+**The link to watch** (More, for the commissioner) opens the board for a TV; on a phone it opens the room at its board.
 
 **Short visits.** Without a time limit most visits are a look: whose turn it is, how many picks until yours. The room also says what happened since this device was last here ("Since you were
 here, Thu 7:52 AM: 6 picks"), with the last of them and who of your queue went to whom. The history has the day beside the time. Your own pick can be taken back from the top of the page for as long
-as the rules allow it, not only for the few seconds after it.
+as the rules allow it, not only for the few seconds after it, and from the window of the player you took. Once something came after it, that window says that only the commissioner can change it.
 
 **A pick on its way.** Until the server has answered, the room says "Sending: ... It counts once it is on the board". When no answer comes it says that it doesn't know, asks the server, and then says
 which it was: it counts, or it never arrived and won't any more.
@@ -127,13 +141,30 @@ that was left when it went away, and the commissioner lets it go on, as in the a
 **Refused moves** (More, for the commissioner): what somebody tried, when, and the reason they were given. Changes to a private queue are never on it.
 
 **For the commissioner, under More**: "Bring the list of players up to date" says what would change before it does; "I run this draft too" gives a device that is signed in as a team the
-commissioner's buttons as well (it asks for the commissioner's password); a pause can say why or until when.
+commissioner's buttons as well (it asks for the commissioner's password; on a phone this menu is the button beside the bell); a pause can say why or until when.
+"Start the draft" asks once, and names who is on the clock and who comes after. A press on a pick of the board opens what can be done with it: make it, put that team on the clock now, nobody makes this pick, trade it, or offer a trade for it. Each of
+these says what it did, with Undo beside it.
 
 **Results** (More, or the end of the draft): round, pick, team and player, in the order somebody types them in on Fantrax, to copy or as a file; also as text for the chat, as a longer file, and the history.
 Nothing is sent to Fantrax. Who follows on the **Draft day** tab and is signed in to the room finds "Take over the picks from the draft room" there: the room's order, trades and picks take the place
 of what that device had, with Undo. Practice drafts are not offered.
 
 **A practice draft that is lost** (the browser's data was cleared, a private window) is said once at the way in, instead of starting over silently.
+
+**Side by side.** "Compare" puts two or three players next to each other: from the list (on a phone the button beside the sort), from the queue ("Compare the first three") and from a player's card. A line for each fact the site has:
+position, birthday and age, size, shoots or catches, country, NHL club, NHL draft, the rankings in the scouting files, club and league, this season and last, the scouts' word for the style (not for goalies: theirs is a forecast), and your own note.
+When it is your turn a Pick button stands under each name, and it asks once more like every pick. When somebody else takes one of them, that place says who and at which pick, and the button is gone. Left out on purpose:
+the site's own longer notes, ceilings and comparisons with NHL players, because they are opinions about fantasy use.
+
+**Offer a trade** (More, "My picks", or a press on a pick of the board, by keyboard too: another team's pick starts as the one you want, your own as the one you give): the other team, the picks each side gives, a line if you like; a sentence under
+the ticks says what the offer is. The other team finds it at the top of the room, on every other page of the site as a message, and by its alerts if it has them on.
+It says yes, no, or "Change it and send back"; until then you can take it back. **Changed and sent back**: the same form with both sides ticked as they were offered. Sending it answers the first offer and makes the new one in one move, so there is
+never a moment with both open or with neither, and the first team gets one message, not two. If it can't be sent (a pick was made meanwhile, say) the first offer stays as it was. After a yes the two teams read "Agreed with ..., not made yet", and the commissioner gets one button, "Enter the trade", at the top of the room and by the alerts. The setup form has "A trade two teams agree on in the room waits for the
+commissioner's OK": on unless it is switched off, and fixed once the draft has started. Before a pick or a skip that would end an offer the question says so. The exact rules are below, "Offers between two teams".
+
+- Offers are for picks of this draft only: the room knows no later ones. A trade with players or later picks goes through Fantrax, and the commissioner enters this draft's picks as before.
+- In a practice draft and for the computer's teams of a try-out the computer says no to every offer after a moment, and the page says so before you send one.
+- The board for a TV and the view-only link have nothing of an offer. The history has the finished trade only.
 
 **Facts only.** NHL draft slot (Tankathon's ranking for the coming class, the real pick for players already drafted), position, NHL club, team and league, birth month,
 size, country, this season's line. No value, grade or projection of ours in the room. A player's page on the site, which has them, is a link away.
@@ -181,14 +212,33 @@ A second set of books (`tools/test/draft_books.js`) is written from this list an
 - The newest change first, one at a time. A team only its own pick (also one its queue made) as long as nothing came after it, if the rules allow it: not one the commissioner entered, not in a
   pause, not once the commissioner has ended the draft. The commissioner any change to the picks.
 - After the last pick of a draft that is over by itself nobody comes any more: its team can take it back for 10 minutes from the moment it was made, after that only the commissioner. The page says until when.
-- A pick taken back puts the player on the list again and in the queues he was in, at his old place, and switches off "Pick from my queue" for the team that is then up, or it would take him again.
+- A pick taken back puts the player on the list again and in the queues he was in, at his old place (also somebody the commissioner had put at a pick in another one's place), and switches off "Pick from my queue" for the team that is then up, or it would take him again.
+
+**Offers between two teams**
+
+- A team offers another one a trade of this draft's picks: any that aren't made or given up, also the one on the clock and one that was skipped. At least one pick, 60 at most, and one side may give nothing.
+  The draft may be waiting to start, running or paused, not over. A line can be written with it (200 characters). A team has 20 offers of its own open at most, and never the same one twice at the same time.
+- Until the other team answers, the one that made it can take it back. The other team says yes or no, once.
+- **Or it sends it back changed**: a new offer of its own to the same team, with every rule above, and the first one is over as answered, in one move. If the new one is refused for any reason nothing has changed. Exactly the same picks are refused: that is a yes.
+  In a pause and before the start too, like any offer; not after a yes. The other team can do the same again, as often as the two like. Only the two teams learn of it, the commissioner not.
+- A yes goes to the commissioner, who enters the trade or says no. Entered, it is the commissioner's own trade of picks in everything: the clock, the history, the way back. The commissioner can switch this step off, only before
+  the draft starts: then the yes is the trade. In a pause that yes is refused, because it would change the board.
+- **After a yes the picks are promised** until the commissioner has answered. Nobody can give a promised pick, neither in a new offer nor by saying yes to another one. The two teams' own other offers that give one of them end with
+  the yes. Offers that ask one of them for such a pick stay, and can be answered once the commissioner has.
+- **An offer ends by itself**, before the yes or after it, as soon as one of its picks is made, given up, skipped (unless it was skipped already when it was offered), traded or at another place after a change of the order,
+  and when the draft is over or put back from a backup. It stays over, also when that is taken back.
+- Nothing waits for an offer: not the clock, not a queue that picks by itself, not the team that is up. Whoever makes a pick that is in an offer ends the offer.
+- Only the two teams see an offer, and the commissioner from the yes on. Nobody else learns that there is one: not from the history, not from the reason for a refused move, not from what the server sends. The history has the
+  trade. A team whose offer ended because the other one agreed on something else is told only that it is no longer open.
+- A trade taken back gives the picks back and stands beside the offer. The offer doesn't open again.
+- Of the offers that are over each team sees its last ten.
 
 **The commissioner**
 
 - **Skip**: others go first, the pick can be made later. **Give up**: nobody makes it. **Open again** undoes either.
-- **Clear a pick**: the player is free again. The pick is still to be made and holds nobody up.
-- **Another player at a pick** that was made: the turn doesn't change.
-- **Trade picks**: any that aren't made or given up, also the one on the clock. The team that gets it starts with the full time.
+- **Clear a pick**: the player is free again. The pick is still to be made and holds nobody up. After the end this opens the draft again (**Open again** too); taken back, the draft is over as before.
+- **Another player at a pick** that was made: the turn doesn't change. After the end the draft stays over, also when that change is taken back.
+- **Trade picks**: any that aren't made or given up, also the one on the clock. The team that gets it starts with the full time. It ends every offer that had one of them.
 - **Another order**: only while no pick is made. The way back is empty after it.
 - **End** the draft at any time; **go on** as long as a pick is still to be made.
 - **A newer list of players**: who was picked or typed in stays, one person is never on it twice (the same name, and the same birthday when both have one), queues follow somebody to their new number.
@@ -213,7 +263,7 @@ One machine runs both rooms. **Nothing of this is online, and the parts marked b
 
 ## The tests
 
-All of them: `node tools/test/all.js draft`. On staging GitHub runs them with every push that touches the room (`.github/workflows/draft-checks.yml`), as one mark on the commit, "Draft room". One alone: `node tools/test/<name>`; the ones with a browser need Playwright (`NODE_PATH=$(npm root -g)`). `PORT=` moves them to other ports.
+All of them: `node tools/test/all.js draft`. On staging GitHub runs them with every push that touches the room (`.github/workflows/draft-checks.yml`), as one mark on the commit, "Draft room", and the four that open the pages once more in Safari's and Firefox's engines ("Draft room, webkit" and "Draft room, firefox"; a phone's own push service isn't in any of them). Those two have no notifications there and no sound: `draftroom_check.js` sets up the email instead and gives the page a stand-in for the sound (`quiet_audio.js`); `DP_NO_PUSH=1 DP_NO_AUDIO=1` takes the same way in Chromium. One alone: `node tools/test/<name>`; the ones with a browser need Playwright (`NODE_PATH=$(npm root -g)`). `PORT=` moves them to other ports.
 
 | Check | What it does |
 | --- | --- |
@@ -222,11 +272,21 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 | `check_draft_days.js` | no time limit, 42 picks over about four days on the real server with a clock the test moves: teams asleep, phones away, two restarts, a restored backup, a team that never answers and the commissioner who hears of it, every message counted |
 | `check_draft_server.js` | 14 teams, a crash in the middle, the auction's passwords, an outage |
 | `check_draft_alerts.js` | what is sent, to stand-ins: the teams' messages and the commissioner's own |
+| `check_draft_home.js` | the draft at home beside the auction on one computer: first start, passwords, a dead server, a power cut, a long stop with and without a time per pick, no internet, the wrong address, a second computer and back, a try-out replaced |
 | `check_draft_deploy.js` | the hosting files, without a running Docker |
 | `draftroom_check.js` | browser: practice on a laptop and a phone, then a real server with three browsers and a TV |
+| `draft_trade_check.js` | browser: players side by side, offers of picks from the form and from the board, one changed and sent back, on a laptop and on phones 390 and 320 wide, by keyboard, then on a real server with two teams, a third one, the commissioner and a TV |
 | `draft_drill.js` | browser: 15 of them draft all 3 rounds |
-| `draft_network_check.js` | browser: 14 managers on bad lines, two tabs, a phone that slept, a pick against the commissioner's, a visit after a day |
+| `draft_network_check.js` | browser: 14 managers on bad lines, two tabs, a phone that slept, a pick against the commissioner's, a visit after a day, two teams or two tabs in one browser, answers that come too late or never |
 | `draft_mischief_check.js` | a team that tries to be another one or the commissioner, odd and endless texts |
+
+## The paper for the commissioner
+
+[`../DRAFT_FOR_THE_COMMISSIONER.pdf`](../DRAFT_FOR_THE_COMMISSIONER.pdf), four pages: what the room is, five minutes alone, what a manager and the commissioner do, a list to try with others, and the questions below in short.
+`python3 tools/guide/build_draft_commissioner.py` makes it (about 3 minutes, ports 8967 and 8968). `tools/guide/shoot_draft.js` does every step the paper names, on a phone and a laptop and with three people on a server of its own, takes the
+pictures on the way and stops at the first step that doesn't work as written. The text is `tools/guide/draft_commissioner.html`. `check_docs.js` looks for each button it names in the room's code, and compares its questions with the ones below:
+a question added or moved here goes into the paper too. The build stops when a rule the paper calls "Now" has another value in the room. After the room has gone live the paper has to be built once more: its link and its square code open the
+test version until then.
 
 ## Questions for the league
 
@@ -238,11 +298,14 @@ All of them: `node tools/test/all.js draft`. On staging GitHub runs them with ev
 6. **May a team take its own pick back** before the next one is made, or only the commissioner?
 7. **How many rounds, and does the order stay the same in each round?** Now: 3 rounds, the same order (as on the Draft day tab).
 8. **When is it**, and is the auction's server up by then? One machine can run both.
+9. **Does a trade two teams agree on in the room need the commissioner's OK?** Now: yes, one press. It can be switched off before the start; then the other team's yes makes the trade at once.
+10. **Are picks promised after a yes?** Now: yes. Until the commissioner has answered, neither team can give them to somebody else, and nobody can take a yes back. The team can still use the pick, which ends the trade.
 
 ## Not built yet
 
 - A rehearsal over HTTPS as the auction had, with the hosting files for two rooms on a real machine. With it goes a real message to a real phone: so far everything was sent to stand-ins only.
 - Results straight into Fantrax. Somebody types them in.
+- An offer can't be changed by the team that made it: it takes it back and makes another one. No offers between three teams.
 - Before the real one: an evening with the whole league as a try-out, a phone that sleeps for hours, and Safari (only Chromium was tried).
 
 # The first design (December 23, 2026), for a board that is only a copy

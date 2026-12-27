@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Bad days for the auction server's machine (tools/auction-server/server.js), about a minute:
+/* Bad days for the auction server's machine (tools/auction-server/server.js), about two minutes:
    - killed (SIGKILL) at every single file operation of a bid, a lot closing, a restore from the page, a setup and a test
      started over, and at
      random moments under traffic: back at once, every answered move there exactly once, the same move sent again counted
@@ -9,11 +9,12 @@
    - the data folder copied to another machine while it runs; only the backups folder left of the old machine;
    - the machine's clock jumping an hour or seconds ahead or back, the whole machine frozen for a while or for seconds;
    - two servers on one data folder;
+   - a server at home whose internet, or whose address, is gone for a while (--check-address); a Windows PC's habits;
    - a move sent again after a restore and a restart: counted once if the auction has it, not at all if it was taken back.
    Usage: node tools/test/check_auction_crash.js   (ten ports from PORT, 8941 by default; ONLY=disk runs one part) */
 'use strict';
-const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os');
-const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js'));
+const path = require('path'), fs = require('fs'), cp = require('child_process'), os = require('os'), http = require('http');
+const A = require(path.join(__dirname, '..', '..', 'assets', 'js', 'auction-core.js')), W = require('./windows.js');
 const SERVER = path.join(__dirname, '..', 'auction-server', 'server.js'), FAULT = path.join(__dirname, 'auction_fault.js');
 const PORT = +(process.env.PORT || 8941), ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'dp-crash-'));
 const ONLY = process.env.ONLY || '';
@@ -26,10 +27,10 @@ const copyDir = (a, b) => { fs.cpSync(a, b, { recursive: true }); return b; };
 
 // one server on one folder: started, killed, sent faults (auction_fault.js)
 function server(dir, o) {
-  const at = path.relative(ROOT, dir).split(path.sep)[0], port = (o && o.port) || PORT + ['points', 'random', 'disk', 'files', 'move', 'clock'].indexOf(at === 'again' ? 'random' : at), s = { dir, out: '', port, url: 'http://127.0.0.1:' + port };
+  const at = path.relative(ROOT, dir).split(path.sep)[0], port = (o && o.port) || PORT + ['points', 'random', 'disk', 'files', 'move', 'clock', 'contact'].indexOf(at === 'again' ? 'random' : at), s = { dir, out: '', port, url: 'http://127.0.0.1:' + port };
   s.start = async (x) => {
     x = x || {}; s.out = '';
-    s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', '100', '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'],
+    s.p = cp.spawn(process.execPath, ['-r', FAULT, SERVER, '--port', String(s.port), '--dir', dir, '--tick-ms', String(x.tick || 100), '--down-pause-secs', String(x.pause || 60), '--backup-every-ms', String(x.bk || 600000), '--no-alerts'].concat(x.args || [], x.more || []),
       { stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: Object.assign({}, process.env, { FAULT_DIR: dir, FAULT_AT_START: JSON.stringify(x.fault || {}) }, x.env || {}) });
     s.p.stdout.on('data', (d) => { s.out += d; }); s.p.stderr.on('data', (d) => { s.out += d; }); s.p.on('error', () => {});
     const p = s.p; p.gone = new Promise((r) => p.once('exit', (c, sg) => { p.dead = sg || c || 'exit'; r(p.dead); }));
@@ -206,10 +207,25 @@ const parts = {
     await s.start(); const lt = mid(), q1 = await s.call('POST', '/api/moved', s.tok.T4, { mid: lt }); await s.kill(); await s.start();
     const lr = await s.act('T4', { type: 'chat', text: 'an hour late' }, lt), q2 = await s.call('POST', '/api/moved', s.tok.T4, { mid: lt });
     ok(q1.ok && !q1.known && !lr.ok && /too late/.test(lr.err) && !q2.known && !q2.done && !(await chats('an hour late')), 'a move that was crossed out stays out after a restart: ' + JSON.stringify([lr.ok, lr.err, q2.known])); await s.kill();
+    // ...with 4,000 others crossed out since, and when the machine stopped in the middle of writing one; and the file doesn't grow for ever
+    const LF = path.join(s.dir, 'late.jsonl'), more = (n) => fs.appendFileSync(LF, Array.from({ length: n }, (x, i) => JSON.stringify({ k: 'other-' + i, at: Date.now() }) + '\n').join('')), late = async (m, t) => { const r = await s.act('T4', { type: 'chat', text: t }, m); return !r.ok && /too late/.test(r.err) && !(await chats(t)); };
+    more(4000); fs.appendFileSync(LF, '{"k":"cut off he'); await s.start(); ok(await late(lt, 'a day late'), '...also with 4,000 others crossed out since'); const l2 = mid(); await s.call('POST', '/api/moved', s.tok.T4, { mid: l2 }); await s.kill();
+    await s.start(); ok(await late(l2, 'after a cut'), 'a move crossed out after a stop in the middle of writing one stays out as well'); await s.kill();
+    more(20000); const size = fs.statSync(LF).size; await s.start(); const l3 = mid(); await s.call('POST', '/api/moved', s.tok.T4, { mid: l3 }); await s.kill();
+    ok(fs.statSync(LF).size < size / 4, 'a long list of crossed-out moves is cut to the last ones at a start: ' + size + ' -> ' + fs.statSync(LF).size + ' bytes'); await s.start(); ok(await late(l3, 'after the trim'), '...and still works'); await s.kill();
     // a folder from before the server kept this file: it starts, and the moves in its records count once
     fs.rmSync(path.join(s.dir, 'moves.json'), { force: true }); await s.start(); const n = mid(); await s.act('T4', { type: 'chat', text: 'an older folder' }, n); await s.kill(); fs.rmSync(path.join(s.dir, 'moves.json'), { force: true });
     await s.start(); ok((await s.act('T4', { type: 'chat', text: 'an older folder' }, n)).ok && (await chats('an older folder')) === 1, 'a folder without moves.json starts, and a move in its records counts once'); await s.kill();
     fs.writeFileSync(path.join(s.dir, 'moves.json'), '{"moves":'); ok((await s.start()) && (await s.act('T4', { type: 'chat', text: 'an older folder' }, n)).ok && (await chats('an older folder')) === 1, '...and so does one with a damaged moves.json'); await s.kill();
+    // --pause-at-start (a test night's new address): paused after a stop of a second, the clocks as they stood; without it the auction runs on
+    await s.start(); if ((await s.view(s.cm)).paused) await s.act('cm', { type: 'cm.resume' }); const left = (v, at) => v.lots.map((l) => l.ends - at), v0 = await s.view(s.cm), t0 = Date.now(); await s.kill(); await s.start({ more: ['--pause-at-start'] });
+    const v1 = await s.view(s.cm), d1 = v1.paused && v0.lots.map((l) => (v1.lots.find((x) => x.id === l.id) || {}).ends - v1.paused.at - (l.ends - t0)); ok(!v0.paused && v1.paused && d1.length && d1.every((x) => Math.abs(x) < 3000), '--pause-at-start: a stop of a moment pauses it, every clock as it stood: ' + JSON.stringify([!!v1.paused, d1]));
+    ok((await s.act('cm', { type: 'cm.resume' })).ok, '...the commissioner goes on'); await s.kill(); await s.start(); ok(!(await s.view(s.cm)).paused, '...and without the flag a stop of a moment pauses nothing');
+    // --new-setup-key on a running auction: nothing changes until somebody uses it, and it works once
+    await s.kill(); await s.start({ more: ['--new-setup-key'] }); await until(() => /NEW SETUP KEY.*?: \S+/.test(s.out)); const nk = (/NEW SETUP KEY.*?: (\S+)/.exec(s.out) || [])[1], v2 = await s.view(s.cm), su = (tok, x) => s.call('POST', '/api/setup', tok, Object.assign({ key: nk, setup: Object.assign(doc(), { id: 'the next one' }), commishPassword: 'commish-pass-9' }, x));
+    ok(nk && v2.lots.length === v0.lots.length && !v2.paused, '--new-setup-key: the auction goes on as it was'); const no = [await su(null, { confirm: 'START OVER' }), await su(s.tok.T1, { confirm: 'START OVER' }), await su(s.cm)], r1 = await su(s.cm, { confirm: 'START OVER' }); ok(no.map((x) => x.http).join() === '403,403,409', '...the key alone replaces nothing, nor a manager with it, nor the commissioner without the two words: ' + no.map((x) => x.http));
+    ok(r1.ok && (await s.call('GET', '/api/me', s.cm)).http === 401 && (await s.call('GET', '/api/state', r1.token)).view.id === 'the next one', '...with START OVER there is a new auction, and the old sign-ins are out: ' + (r1.err || 'ok')); ok(fs.readdirSync(path.join(s.dir, 'backups')).some((x) => { try { return J(path.join(s.dir, 'backups', x)).id === 'crash'; } catch (e) { return false; } }), '...the old one is in the backups');
+    await s.kill(); ok(s.verify(), '...and the new one stands: ' + s.said);
   },
   // ---------------------------------------------------------------- the disk
   async disk() {
@@ -268,6 +284,35 @@ const parts = {
     }
     await z.kill(); ok(z.verify(), '...and the records rebuild it: ' + z.said);
   },
+  // ---------------------------------------------------------------- at home: the internet is gone, the server isn't (--check-address)
+  async contact() {
+    const front = PORT + 7, world = PORT + 8; let mode = '', up = null, w = null;   // front: what makes the public address; world: something out there that answers
+    const F = http.createServer((q, r) => {
+      if (mode === 'gone') return q.socket.destroy(); if (mode === 'other') return r.end('{"server":"dynasty-puck-auction"}');
+      const o = http.request({ host: '127.0.0.1', port: PORT + 6, path: q.url, method: q.method, headers: Object.assign({}, q.headers, { 'x-forwarded-for': q.headers['x-from'] || '100.101.102.103' }) }, (x) => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }); o.on('error', () => q.socket.destroy()); q.pipe(o);
+    }); await new Promise((r) => F.listen(front, '127.0.0.1', r));
+    const net = (on) => new Promise((r) => { if (on) { w = require('net').createServer((c) => { c.on('error', () => {}); c.resume(); }).listen(world, '127.0.0.1', r); } else { w.close(); r(); } }); await net(true);
+    const args = ['--host', '127.0.0.1', '--trust-proxy', '--check-address', 'http://127.0.0.1:' + front, '--check-outside', '127.0.0.1:' + world], opt = { pause: 5, args };
+    const s = await auction('contact', null, opt), away = async () => (await s.call('GET', '/api/status')).away, lot = async (id) => (await s.view(s.cm)).lots.find((l) => l.id === id), clock = (id, secs) => s.act('cm', { type: 'cm.clock', lot: id, secs });
+    await clock('L1', 2); const t1 = Date.now(); ok(await until(async () => !(await lot('L1')), 8000) && Date.now() - t1 < 4500, 'with the internet there, a player is sold when his clock runs out (' + (Date.now() - t1) + ' ms after 2 s were set)');
+    await clock('L2', 3); const t2 = Date.now(); await net(false); ok(!!await until(away, 12000) && /NOBODY CAN REACH THE ROOM since .*: this computer has no internet/.test(s.out), 'the internet is gone, though the computer still reaches its own address: the window says so: ' + s.out.slice(-200));
+    await sleep(6000); const r = await s.act('cm', { type: 'cm.clock', lot: 'L3', secs: 9 }); ok(!!await lot('L2') && !r.ok && /no contact/.test(r.err), '...nobody is sold, and nothing counts that the others couldn\'t see: ' + r.err);
+    await net(true); let v = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 9000), L = v && v.lots.find((l) => l.id === 'L2');
+    ok(v && /had no internet for \d+ seconds/.test(v.paused.why) && L && L.ends > v.paused.at && v.paused.at < t2 + 3000 && v.paused.back > v.paused.at + 5000, '...back: paused from the moment it went, and he has the time he had left: ' + (v && v.paused.why)); ok(!(await away()), '...and the status says all is well');
+    // the computer restarts while the internet is gone: still from the moment it went
+    await s.act('cm', { type: 'cm.resume' }); await clock('L2', 3); const t3 = Date.now(); mode = 'gone'; ok(!!await until(away, 12000) && /the internet is there, but \S+ doesn't lead here/.test(s.out) && /signed in\? Until it's back/.test(s.out), 'only the address is gone: that is what it says, as a sentence: ' + s.out.slice(-250)); await sleep(3000); await s.kill(); await s.start(opt); await sleep(2500);
+    ok(!!await lot('L2'), 'restarted meanwhile: he still isn\'t sold'); mode = ''; v = await until(async () => { const x = await s.view(s.cm); return x.paused && x; }, 9000); L = v && v.lots.find((l) => l.id === 'L2');
+    ok(v && L && L.ends > v.paused.at && v.paused.at < t3 + 3000, '...and he has his time, from before both');
+    // somebody out there gets through: that is contact enough, whatever the look says
+    await s.act('cm', { type: 'cm.resume' }); await net(false); const iv = setInterval(() => fetch('http://127.0.0.1:' + front + '/api/hello', { headers: { 'x-from': '203.0.113.9' } }).catch(() => {}), 300); await sleep(700); await clock('L3', 2); ok(!!await until(async () => !(await lot('L3')), 9000) && !(await s.view(s.cm)).paused, 'a visitor gets through while the look outside fails: the auction goes on'); clearInterval(iv); await net(true);
+    await until(async () => !(await away()), 9000); mode = 'other'; await clock('L4', 1); ok(!!await until(() => /leads to another computer that runs an auction room/.test(s.out), 9000) && !!await lot('L4'), 'the address leads to another computer\'s room: it says so, and sells nobody');
+    mode = ''; await until(async () => (await s.view(s.cm)).paused || !(await lot('L4')), 9000); await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said); F.closeAllConnections(); F.close(); w.close();
+    // a Windows PC: a file another program has open for a moment, and no `sh` for the copy command
+    const log = path.join(ROOT, 'contact', 'cmd.txt'), shell = path.join(ROOT, 'contact', 'cmd'); if (!W.WIN) fs.writeFileSync(shell, '#!/bin/sh\necho "$@" "$AUCTION_BACKUP" >> "' + log + '"\n', { mode: 0o755 });   // (its stand-in; on Windows its own)
+    await s.start({ fault: { win: 1 }, args: ['--backup-cmd', W.WIN ? 'echo copy it %AUCTION_BACKUP%>> "' + log + '"' : 'copy it'], env: W.WIN ? {} : { comspec: shell } }); await s.act('cm', { type: 'cm.resume' }); await s.msg({ busy: 4 }); await s.act('T1', { type: 'max', pid: 'p44', amt: 200 }); const pw = await s.call('POST', '/api/team-password', s.cm, { team: 'T4' });
+    ok(pw.ok && !/not saved/.test(s.out), 'a file that is busy for a moment is saved a moment later: ' + (s.out.match(/.*not saved.*/) || ['no complaint'])[0]);
+    const bk = (await s.call('POST', '/api/backup-now', s.cm)).file; ok(!!await until(() => fs.existsSync(log) && fs.readFileSync(log, 'utf8').includes(bk), 4000) && /copy it/.test(fs.readFileSync(log, 'utf8')), 'the copy command runs in the PC\'s own shell'); await s.kill();
+  },
   // ---------------------------------------------------------------- files damaged on the disk
   async files() {
     const s = await auction('files'); await s.act('T1', { type: 'bid', lot: 'L1', amt: 150 }); await s.act('T3', { type: 'max', pid: 'p2', amt: 900 });
@@ -297,6 +342,8 @@ const parts = {
     // state.json gone and a record in the middle damaged: as it was just before that one, and the records start again from there
     await each('state.json gone, a record damaged', (d) => { fs.unlinkSync(st(d)); const l = fs.readFileSync(rc(d), 'utf8').trim().split('\n'); l[l.length - 2] = l[l.length - 2].slice(0, 40); fs.writeFileSync(rc(d), l.join('\n') + '\n'); }, async (r) => {
       const v = await r.view(s.cm), log = (await r.call('GET', '/api/log?after=0', s.cm)).log; ok(v && v.lots.find((l) => l.id === 'L1').bid === 150 && !log.some((e) => e.x === 'since the backup'), 'state.json gone and a record damaged: the auction as it was just before that record');
+      ok(v && v.paused && /^A damaged file cost the last 2 changes/.test(v.paused.why) && v.v > want.v && v.rid !== want.rid, '...paused, saying what is gone, and every open room starts over: ' + JSON.stringify(v && [v.paused, v.v, want.v, v.rid]));
+      { const x = await r.call('POST', '/api/act', s.cm, { a: { type: 'cm.resume', minSecs: 60 } }), w = await r.view(s.cm); ok(x.ok && !w.paused, '...until the commissioner resumes: ' + x.err); }
       ok((await r.call('POST', '/api/act', s.tok.T1, { a: { type: 'chat', text: 'on we go' } })).ok, '...and it goes on'); await r.kill(); ok(r.verify(), '...and verifies: ' + r.said);
     });
     await each('alive empty', (d) => fs.writeFileSync(path.join(d, 'alive'), ''), (r) => same(r, 'alive empty'));
@@ -328,11 +375,22 @@ const parts = {
     // and with one backup file only, no sign-ins: a way in for the commissioner, then for the teams
     const d4 = path.join(ROOT, 'move', 'm4'), one = path.join(ROOT, 'one.json'), f1 = fs.readdirSync(path.join(s.dir, 'backups')).filter((x) => /^auction-/.test(x)).pop();
     fs.mkdirSync(d4); fs.copyFileSync(path.join(s.dir, 'backups', f1), one); const e = server(d4); ok(e.run('--restore', one) === 0, 'a restore from one file on a new machine'); e.pre = e.said; await e.start(); await wayIn(e, 'one backup file on a new machine'); await e.kill();
+    // the new machine's server was started once before the copies were put in (what anybody does first): its own files, with nobody in them, don't
+    // hide the copied sign-ins and alerts (until 2026-12-26 all fourteen teams needed a new password)
+    const d5 = path.join(ROOT, 'move', 'm5'); fs.mkdirSync(d5); const n = server(d5); await n.start(); const k5 = (/SETUP KEY: (\S+)/.exec(n.out) || [])[1]; await n.kill('SIGTERM'); copyDir(path.join(s.dir, 'backups'), path.join(d5, 'backups'));
+    fs.writeFileSync(path.join(d5, 'backups', 'alerts-copy.json'), JSON.stringify({ teams: { T1: { want: ['p9'] } } })); await n.start();
+    ok(k5 && (await n.view(s.tok.T1)) && (await n.call('POST', '/api/login', null, { team: 'T2', password: s.pw.T2 })).ok && !/COMMISSIONER PASSWORD/.test(n.out), 'a new machine started once before the backups were copied in: every sign-in and password is there: ' + n.out.slice(0, 300));
+    ok(J(path.join(d5, 'alerts.json')).teams.T1.want[0] === 'p9', '...and what each team had set for its alerts'); await n.kill();
     // --restore while the server runs on that folder would be undone by it: refused
     await s.start(); const rc = s.run('--restore', 'latest'); ok(rc !== 0 && /running/i.test(s.said), 'a restore while the server is running is refused (' + s.said.slice(0, 140) + ')');
+    // (with players running out meanwhile: only the first one sells them. It looks at its clocks every 3 seconds here, so the second one would be there before it)
+    await s.kill(); await s.start({ tick: 3000 }); await s.act('cm', { type: 'cm.resume' }); const upNow = (await s.view(s.cm)).lots; for (let i = 0; i < upNow.length; i++) await s.act('cm', { type: 'cm.clock', lot: upNow[i].id, secs: 2 + i });
     const twin = server(s.dir, { port: PORT + 9 }); await twin.start(); const gone = await Promise.race([twin.p.gone, sleep(30000)]);
     ok(gone && /another/i.test(twin.out), 'a second server on the same folder stops itself: ' + twin.out.slice(-160)); await twin.kill();
+    await until(async () => !(await s.view(s.cm)).lots.length, 15000);
     ok((await s.act('T1', { type: 'chat', text: 'still me' })).ok, '...the first one carries on'); await s.kill();
+    ok(s.verify(), '...and it changed nothing in the first one\'s records (' + upNow.length + ' players were sold meanwhile): ' + s.said);
+    await s.start(); ok((await s.call('GET', '/api/log?after=0', s.cm)).log.filter((e) => e.x === 'still me').length === 1, '...whose last move counts once after its next start'); await s.kill();
     // the folder may hold the backups of a test held there earlier, a newer one even: never into the real auction
     const bk = path.join(s.dir, 'backups'), T = JSON.parse(fs.readFileSync(path.join(bk, f1), 'utf8')); T.settings.test = true; fs.writeFileSync(path.join(bk, 'auction-2099-01-01T00-00-00-v9.json'), JSON.stringify(T));
     ok(s.run('--restore', 'auction-2099-01-01T00-00-00-v9.json') !== 0 && /test auction/.test(s.said), 'a test auction\'s backup is refused in the real one: ' + s.said.slice(0, 140));
@@ -340,6 +398,7 @@ const parts = {
   },
   // ---------------------------------------------------------------- the machine's clock, a frozen machine
   async clock() {
+    const ice = await W.freezer();   // (ready before the clocks are short)
     const s = await auction('clock', null, { pause: 5 }); const T0 = Date.now(); await s.act('cm', { type: 'cm.clock', lot: 'L1', secs: 1800 }); await sleep(250);
     const left = (v) => Math.round((v.lots.find((l) => l.id === 'L1').ends - (v.paused ? v.paused.at : v.now)) / 1000);
     // what a 30-minute clock has left by now: 1800 s less, at most, the real seconds since (a busy machine takes its time)
@@ -359,26 +418,33 @@ const parts = {
     // would be sold, rightly, before anything is frozen (2026-12-23)
     const quick = async (secs) => { let t; for (let i = 0; i < 5; i++) { t = Date.now(); await s.act('cm', { type: 'cm.clock', lot: 'L2', secs }); if (Date.now() - t < secs * 300) break; await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 }); } return t; };
     // frozen (a laptop asleep, a machine moved by its host): as after an outage
-    const f0 = await quick(10), f1 = Date.now(); s.p.kill('SIGSTOP'); await sleep(6500); s.p.kill('SIGCONT'); const f2 = Date.now(); await sleep(400); v = await s.view(s.cm);
+    const f0 = await quick(10), f1 = Date.now(); await ice.stop(s.p); await sleep(6500); await ice.go(s.p); const f2 = Date.now(); await sleep(400); v = await s.view(s.cm);
     const sold = v.done[0] ? ', sold ' + (v.done[0].soldAt - f0) + ' ms after the clock was set; frozen from ' + (f1 - f0) + ' to ' + (f2 - f0) : '';
     ok(v.paused && v.paused.back && v.done.length === 0, 'frozen for 6.5 s with a 5 s limit: paused at the moment it froze (' + (v.paused && v.paused.why) + ')' + sold);
     await s.kill(); ok(s.verify(), 'the records rebuild it: ' + s.said);
     // seconds, not minutes, with a live evening's clocks (a rented machine moved by its host, its clock set right): nobody could
     // bid meanwhile, so nobody is sold in it. As after a restart: the clocks go straight on, at least 15 s on each
     await s.start({ pause: 60 }); await s.act('cm', { type: 'cm.resume' });
-    for (const [what, go, says] of [['frozen for 6 s', async () => { s.p.kill('SIGSTOP'); await sleep(6000); s.p.kill('SIGCONT'); }, /was away for \d+ seconds: the clocks stood still meanwhile$/],
+    for (const [what, go, says] of [['frozen for 6 s', async () => { await ice.stop(s.p); await sleep(6000); await ice.go(s.p); }, /was away for \d+ seconds: the clocks stood still meanwhile$/],
       ['the clock 20 s ahead at once', () => s.msg({ skew: 20e3 }), /'s clock jumped ahead \d+ seconds: the clocks stood still meanwhile$/]]) {
-      const n0 = (await s.view(s.cm)).done.length; await quick(5); await go(); await sleep(400); v = await s.view(s.cm);
+      const n0 = (await s.view(s.cm)).done.length, q0 = await quick(5), q1 = Date.now(); await go(); const q2 = Date.now(); await sleep(400); v = await s.view(s.cm); const q3 = Date.now();
       const L = v.lots.find((l) => l.id === 'L2'), lg = (await s.call('GET', '/api/log?after=0', s.cm)).log, e = lg.filter((x) => x.k === 'pause').pop(), back = lg.filter((x) => x.k === 'resume').pop();
-      ok(L && L.ends - back.at > 14900 && v.done.length === n0 && !v.paused && says.test(e.x), what + ' with 5 s on a player: he isn\'t sold, and the clocks go on (' + (L ? Math.round((L.ends - back.at) / 1000) + ' s left when they did' : 'sold') + '; ' + e.x + ')');
+      ok(L && L.ends - back.at > 14900 && v.done.length === n0 && !v.paused && says.test(e.x), what + ' with 5 s on a player: he isn\'t sold, and the clocks go on (' + (L ? Math.round((L.ends - back.at) / 1000) + ' s left when they did' : 'sold') + '; ' + e.x + ')') || console.log('  (ms after the clock was set: answered ' + (q1 - q0) + ', done ' + (q2 - q0) + ', looked ' + (q3 - q0) + '; ' + v.lots.map((x) => x.id + ' ' + (x.ends - q0)).join(', ') + '; ' + lg.slice(-9).map((x) => (x.at - q0) + ' ' + x.k + ' ' + (x.lot || x.pid || '')).join(', ') + ')');
       await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 });
     }
     // the same for a turn: long clocks on the players up, seconds on the team whose turn it is to put one up
     { const tr = async (t) => (await s.act('cm', { type: 'cm.turn', team: t })).ok, n0 = Date.now(), set = (await s.act('cm', { type: 'cm.settings', patch: { nomMode: 'turns', nomSecs: 10 }, force: true })).ok && await tr('T3');
-      s.p.kill('SIGSTOP'); await sleep(11e3); s.p.kill('SIGCONT'); await sleep(400); v = await s.view(s.cm); const back = (await s.call('GET', '/api/log?after=0', s.cm)).log.filter((x) => x.k === 'resume').pop();
+      await ice.stop(s.p); await sleep(11e3); await ice.go(s.p); ice.end(); await sleep(400); v = await s.view(s.cm); const back = (await s.call('GET', '/api/log?after=0', s.cm)).log.filter((x) => x.k === 'resume').pop();
       ok(set && v.turn && v.order[v.turn.i] === 'T3' && back.at > n0 && v.turn.ends - back.at > 9900, 'frozen for 11 s with 10 s on a turn: the team still has it, all of it: ' + JSON.stringify([set, v.turn && v.order[v.turn.i], v.turn && Math.round((v.turn.ends - back.at) / 1000)]));
       await s.act('cm', { type: 'cm.settings', patch: { nomMode: 'tokens', nomSecs: 0 }, force: true }); }
     await s.msg({ skew: 0 }); await sleep(300); await s.kill(); ok(s.verify(), 'the records rebuild it after those: ' + s.said);
+    // killed hard and started again on another machine (`alive` names a process nobody can ask about): for 11 seconds it sells nobody by itself, in case the
+    // other one still runs. Nobody loses by it: a bid in that time counts and brings the clocks back, and one after a clock's end is refused as ever
+    { await s.start({ pause: 60 }); await s.act('cm', { type: 'cm.resume' }); const f = path.join(s.dir, 'alive'), at = Date.now(); while (Date.now() - parseFloat(fs.readFileSync(f, 'utf8')) > 9000 && Date.now() - at < 15000) await sleep(100);
+      await quick(6); await s.kill(); const k0 = Date.now(); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/ \d+@.*$/, ' 7@another-machine')); await sleep(4000); await s.start({ pause: 60 }); await sleep(3000);
+      const seen = (await s.call('POST', '/api/since', s.tok.T2, { tag: '', seq: 0 })).view.lots.find((l) => l.id === 'L2'), b = await s.act('T2', { type: 'bid', lot: 'L2', amt: seen.bid + 10 }); v = await s.view(s.cm); const L = v.lots.find((l) => l.id === 'L2');
+      ok(Date.now() - k0 > 6500 && b.ok && L && L.by === 'T2' && L.ends - v.now > 13000, 'back on another machine with his clock run out meanwhile: he isn\'t sold, a bid counts and his clock runs again: ' + JSON.stringify([b.err || 'ok', L && Math.round((L.ends - v.now) / 1000)]));
+      await s.act('cm', { type: 'cm.clock', lot: 'L2', secs: 1800 }); await s.act('cm', { type: 'cm.pause' }); await s.kill(); ok(s.verify(), 'the records rebuild it after that: ' + s.said); }
     // the clock was changed while the server was down
     await s.start({ pause: 5 }); await s.act('cm', { type: 'cm.resume' }); await s.kill(); await s.start({ pause: 5, fault: { skew: -3600e3 } }); v = await s.view(s.cm);
     ok(v.paused && /clock/.test(v.paused.why) && left(v) > 1700, 'started with the clock an hour behind: paused, nothing gains or loses an hour (' + left(v) + ' s)'); await s.kill();
@@ -403,6 +469,7 @@ async function wayIn(r, name) {
     console.log('  ' + k + ': done (' + ((Date.now() - t0) / 1000).toFixed(1) + ' s)' + (fail === f0 ? '' : ', with failures above'));
   };
   await Promise.all([one('points'), one('clock'), one('move').then(() => one('disk')), one('files').then(() => one('random')).then(() => one('again'))]);   // (most of it is waiting)
+  await one('contact');   // (alone: its stand-in for the outside world lives in this process, which the others hold up for seconds)
   fs.rmSync(ROOT, { recursive: true, force: true });
   console.log((fail ? '❌' : '✅') + ' auction server, bad days: ' + pass + ' checks passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

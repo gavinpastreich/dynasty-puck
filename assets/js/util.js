@@ -34,6 +34,8 @@
     var a = Math.abs(x).toFixed(d);
     return (x < 0 && +a > 0 ? '-$' : '$') + a + 'M';
   };
+  // a salary somebody signed for, to the cent he signed it: $10.85M stood as $10.8M (a hometown discount takes 10% off, so many have two decimals)
+  U.sal = function (x) { return U.m(x, Math.abs(x) >= 10 && Math.abs(x * 10 - Math.round(x * 10)) > 1e-6 ? 2 : undefined); };
   U.sm = function (x, d) { return (x > 0 ? '+' : '') + U.m(x, d); };
   U.usd = function (x) { return '$' + +(+x).toFixed(2) + 'M'; };   // money in a sentence: $1M, $1.5M, $1.75M
   // the league's own numbers in a sentence, from its settings (config/league.json), so that a changed rule changes the words too.
@@ -210,6 +212,9 @@
   DP.auctionQuiet = function () { return !DP.STAGING && (DP.meta || {}).auctionRoom !== 'menu' && !DP.U.store.get('aur_link', null); };
   // the arrangement everybody's auction room opens in ("auctionLayout" in config/league.json, a layout from "Build your room"): { l: its code, n: names }, or null
   DP.leagueRoom = function () { var x = (DP.meta || {}).auctionLayout; return x && x.l ? x : null; };
+  // The draft room (#/draft-room) by the same rule, with a setting of its own ("draftRoom" in config/league.json): "link" or, once the league
+  // may see it, "menu". Until then: not in the menu, the search or What's new, and no word of it on Draft day. docs/wip/DRAFT_ROOM.md
+  DP.draftQuiet = function () { return !DP.STAGING && (DP.meta || {}).draftRoom !== 'menu' && !DP.U.store.get('dr_link', null); };
   var PFX = DP.STAGING ? 'dps_' : 'dp_';
   U.store = {
     // (def a list or a set of names, and something else is kept there, by an older version say: def. It stopped the whole site, or a page, for good)
@@ -234,11 +239,11 @@
 
   // Who tried the preview (/staging/) before it became the live site: what they chose or wrote there and never on the live site
   // (tags and notes, saved views, the look) comes along, once. Nothing the live site already keeps is touched
-  // (aur_link stays behind: the preview's menu has the auction room for everybody, so having been in it there isn't having been sent a link: DP.auctionQuiet)
+  // (aur_link and dr_link stay behind: the preview's menu has the auction room and the draft room for everybody, so having been in one there isn't having been sent a link: DP.auctionQuiet)
   if (!DP.STAGING) try {
     if (localStorage.getItem('dp_previewIn') === null) {
       var pv = []; for (var pi = 0; pi < localStorage.length; pi++) if (localStorage.key(pi).slice(0, 4) === 'dps_') pv.push(localStorage.key(pi).slice(4));
-      pv.forEach(function (k) { if (k !== 'aur_link' && localStorage.getItem('dp_' + k) === null) localStorage.setItem('dp_' + k, localStorage.getItem('dps_' + k)); });
+      pv.forEach(function (k) { if (k !== 'aur_link' && k !== 'dr_link' && localStorage.getItem('dp_' + k) === null) localStorage.setItem('dp_' + k, localStorage.getItem('dps_' + k)); });
       if (pv.length) { localStorage.setItem('dp_previewIn', '1'); if (window.dpLook) window.dpLook(); }
     }
   } catch (e) { /* storage off or full */ }
@@ -297,7 +302,7 @@
   // team colors and badge letters come from config/league.json (teams[].color / .abbr); a team without one gets a neutral grey
   var tstyle = null, tfor = null;
   function ts(code) {
-    if (back && back[code]) return { color: back[code].c, abbr: back[code].a, name: back[code].n };
+    if (back && back[code]) return { color: back[code].c, abbr: back[code].a, name: back[code].n, badge: back[code].b };
     if (!tstyle || tfor !== DP.meta) { tstyle = {}; tfor = DP.meta; ((DP.meta && DP.meta.gms) || []).forEach(function (g) { tstyle[g.code] = g; }); }
     return tstyle[code] || {};
   }
@@ -314,11 +319,30 @@
     var w = String(g.name || code || '?').replace(/[^A-Za-z ]/g, ' ').trim().split(/\s+/);
     return (w.length > 1 ? w.map(function (x) { return x[0]; }).join('') : w[0].slice(0, 2)).slice(0, 3).toUpperCase();
   };
+  // a team's own badge: its code in config/league.json (teams[].badge, read by badge.js), or null: then the small square below. The device of
+  // somebody who tries theirs out (pages-colors.js; 'mybadge': {t: team, b: code, was: the settings' one at that time}) shows that one until
+  // the settings have another one
+  var trying, BG = {};
+  U.tryBadge = function (v) {
+    if (v === undefined) { if (trying === undefined) { var k = U.store.get('mybadge', null); trying = k && typeof k === 'object' && typeof k.b === 'string' ? k : null; } return trying; }
+    trying = v; if (v) return U.store.set('mybadge', v); U.store.del('mybadge'); return true;
+  };
+  U.badgeAgain = function () { trying = undefined; };   // (what is kept has changed under it: a setup from another device)
+  U.badgeCode = function (code) { var b = ts(code).badge; return typeof b === 'string' ? b : ''; };
+  U.badgeOf = function (code) {
+    var B = window.BADGE, b = U.badgeCode(code), m = !back && U.tryBadge(); if (m && m.t === code && (m.was || '') === b) b = m.b;
+    if (!b || !B) return null; if (!Object.prototype.hasOwnProperty.call(BG, b)) BG[b] = B.read(b); return BG[b];
+  };
   // the small square "logo": the team color with its letters. size: '' (22px), 'sm' (18px), 'lg' (40px)
   U.teamBadge = function (code, size) {
     if (!code) return '';
+    var own = U.badgeOf(code); if (own) return U.drawnBadge(own, size, U.teamAbbr(code));
     return '<span class="tbadge' + (size ? ' ' + size : '') + '" style="--tc:' + U.teamColor(code) + '" aria-hidden="true">' + esc(U.teamAbbr(code)) + '</span>';
   };
+  // a drawn one in the same place: its letters stay underneath, unseen, so that it takes the room and stands on the line as the square does
+  U.drawnBadge = function (b, size, under) { return '<span class="tbadge drawn' + (size ? ' ' + size : '') + '" aria-hidden="true"><i>' + esc(under || b.l || 'AA') + '</i>' + window.BADGE.svg(b, !/l/.test(size || '')) + '</span>'; };
+  // a team of an auction ({t, abbr, color}, as it stood when that was set up): its own badge only while it is the same team in the same color
+  U.roomBadge = function (x, size) { var b = x && x.t && x.color === U.teamColor(x.t) && U.badgeOf(x.t); return b ? U.drawnBadge(b, size, x.abbr) : ''; };
   U.teamLabel = function (code) {
     if (!code) return '<span class="muted">FA</span>';
     var n = U.teamName(code);
@@ -395,7 +419,8 @@
     }
     if (!t) return;
     t.style.bottom = t.style.top = '';
-    var up = t.offsetHeight ? Math.round(t.getBoundingClientRect().bottom - free) : 0;
+    var up = t.offsetHeight ? Math.round(t.getBoundingClientRect().bottom - free) : 0, off = vv && vv.scale < 1.05 ? vv.offsetTop : 0;
+    if (t.offsetHeight && t.getBoundingClientRect().top < off) { t.style.top = off + 6 + 'px'; t.style.bottom = 'auto'; return; }   // (one at the top of the page, which an iPhone's keyboard has moved out of sight)
     if (up > 0) { t.style.bottom = (parseFloat(getComputedStyle(t).bottom) || 0) + up + 10 + 'px'; t.style.top = 'auto'; }
   }
   // (scroll: an iPhone moves the visual viewport to the field after the keyboard is up)
@@ -498,7 +523,7 @@
   // when the published data was built (the build stamps UTC), in the reader's own time zone: "Nov 12, 8:33 PM"
   U.builtText = function () {
     var d = new Date(String(DP.meta.built).slice(0, 16) + ':00Z');
-    return isNaN(d) ? String(DP.meta.built).replace('T', ' ') : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return isNaN(d) ? String(DP.meta.built).replace('T', ' ') : U.tie(d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }));
   };
   // hours since the last refresh (over 30: a night was missed, or this is an old saved copy)
   U.buildLag = function () { var b = new Date(String(DP.meta.built).slice(0, 16) + ':00Z'); return isNaN(b) ? 0 : Math.max(0, (DP.E.now() - b) / 36e5); };
@@ -507,7 +532,7 @@
   // Since Dec 16, 2026 Fantrax's API needs a key; without one the build keeps that snapshot while everything else
   // (NHL stats, games, projections) stays current, so the two dates can drift apart
   U.fxDate = function () { var f = ((DP.league || {}).fantrax || {}).fetched, d = f ? new Date(f) : null; return d && !isNaN(d) ? d : null; };
-  U.fxText = function () { var d = U.fxDate(); return d ? d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+  U.fxText = function () { var d = U.fxDate(); return d ? U.tie(d.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : ''; };
   // a fantasy week by name (w = one of E.weeks): "Week 14", "Playoffs round 2", "Playoff final"; form 'in' = inside a sentence
   // ("the playoff final"), 'sh' = short ("Playoffs R2")
   U.wk = function (w, form) {
@@ -586,14 +611,17 @@
   U.leagueTime = function (d, o) {
     var own = U.store.get('zone', '') === 'own';
     o = Object.assign({ hour: 'numeric', minute: '2-digit' }, o || {}, own ? { timeZoneName: 'short' } : { timeZone: 'America/New_York' });
-    return d.toLocaleString('en-US', o) + (own ? '' : ' ET');
+    return U.tie(d.toLocaleString('en-US', o) + (own ? '' : ' ET'));
   };
+  // a clock time stays in one piece, with its AM or PM and its zone ("11:59" at the end of a line, "PM ET" on the next). Every clock time on a page goes through here
+  // ("7:00 PM" and "your time" can part: in one piece they ran off the side of a phone with very large letters)
+  U.tie = function (s) { return String(s).replace(/(\d|M|m\.)[ \u202f](?=[A-Z]{2,5}\b|[ap]\.m\.)/g, '$1\u00a0').replace(/your time/g, 'your\u00a0time'); };
   // the same moment on the reader's own clock, ", 11:00 AM your time", for a device on another zone while league times are in ET
   // (a manager in Denver read "2:00 PM ET" and had to work it out); '' where both are the same
   U.ownTime = function (d) {
     if (U.store.get('zone', '') === 'own') return '';
     var o = { weekday: 'short', hour: 'numeric', minute: '2-digit' }, own = d.toLocaleString('en-US', o), et = d.toLocaleString('en-US', Object.assign({ timeZone: 'America/New_York' }, o));
-    return own === et ? '' : ', ' + (own.split(' ')[0] === et.split(' ')[0] ? own.slice(own.indexOf(' ') + 1) : own) + ' your time';
+    return own === et ? '' : ', ' + U.tie((own.split(' ')[0] === et.split(' ')[0] ? own.slice(own.indexOf(' ') + 1) : own) + ' your time');
   };
   U.fxStale = function () { return U.fxLag() > 30 && !(DP.live && DP.live.state === 'ok'); };
   // a data file, as a script tag: fetched once however many cards ask for it while it is on its way; then done(), there or not

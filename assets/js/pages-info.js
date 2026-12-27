@@ -108,11 +108,30 @@
 
   // ------------------------------------------------------------ Data & updates
   var OV_KEY = 'overrides_v1';
+  // the uploaded files as they are kept, and only what is whole: something odd in there (edited by hand, left by an older version) counts as not
+  // there. A team nobody has, or half a schedule, stopped the site
+  function kept() {
+    var obj = function (x) { return !!x && typeof x === 'object' && !Array.isArray(x); }, num = function (x) { return typeof x === 'number' && isFinite(x); }, v = U.store.get(OV_KEY, null), out = { players: {}, what: [], when: '' }, gms = {};
+    if (!obj(v)) return out;
+    (DP.meta.gms || []).forEach(function (g) { gms[g.code] = 1; });
+    DP.players.forEach(function (p) {
+      var o = obj(v.players) && v.players[p.id], q = {}, arr = function (k) { if (Array.isArray(o[k]) && p[k] && o[k].length === p[k].length && o[k].every(num)) q[k] = o[k]; };
+      if (!obj(o)) return;
+      if (o.gm === null || gms[o.gm] === 1) q.gm = o.gm;
+      if (o.wv === 0 || o.wv === 1) q.wv = o.wv;
+      if (typeof o.ct === 'string' && /^[A-Z0-9]{2,5}$/.test(o.ct)) q.ct = o.ct;
+      if (num(o.sal) && o.sal >= 0) q.sal = o.sal;
+      arr('s25'); arr('p26'); if (Object.keys(q).length) out.players[p.id] = q;
+    });
+    if (Array.isArray(v.h2h) && v.h2h.length >= 50 && v.h2h.every(function (g) { return Array.isArray(g) && num(g[0]) && gms[g[1]] === 1 && gms[g[2]] === 1; })) out.h2h = v.h2h;
+    out.what = (Array.isArray(v.what) ? v.what : []).filter(function (x) { return typeof x === 'string'; }); if (typeof v.when === 'string') out.when = v.when;
+    return out;
+  }
   DP.applyOverrides = function () {
-    var ov = U.store.get(OV_KEY, null), E = DP.E;
-    if (!ov) return false;
+    var ov = kept(), E = DP.E;
+    if (!ov.h2h && !Object.keys(ov.players).length) return false;
     var byId = {}; DP.players.forEach(function (p) { byId[p.id] = p; });
-    Object.keys(ov.players || {}).forEach(function (id) {
+    Object.keys(ov.players).forEach(function (id) {
       var o = ov.players[id], p = byId[id];
       if (!p) return;
       if (o.gm !== undefined) p.gm = o.gm || null;
@@ -226,6 +245,11 @@
   // What changed on the site, newest first: [date, title, what it does, route to open]. The Dashboard shows the
   // entries a visitor hasn't dismissed yet; the full list lives on Data & Updates. The older ones: pages-about.js
   DP.NEWS = [
+    ['2026-12-26', 'Goalies, and who starts tonight', 'Over 21 NHL seasons the best goalies fell back toward the average, and the site carried a big season on for years. Their later seasons now start closer to an average starter: some stars lose value, some young goalies gain, and this season\'s numbers stay the same. A regular who is hurt early keeps a future. And the live odds count the starter Daily Faceoff lists for tonight before he is confirmed.', 'values'],
+    ['2026-12-26', 'A player\'s card as a picture', 'Tap a name, then "Save as a picture" at the bottom of the card, and send it to the group chat.', 'players'],
+    ['2026-12-26', 'Auction room: show the commissioner around', 'Whoever runs the auction has a tour too: the rules before the start, a pause, one player\'s clock, a wrong bid, a wrong sale, a manager who isn\'t there. Nine short steps on a practice auction, so nothing you press counts. “Show me around” is at the top of the Commissioner page.', 'auction-admin?show=1'],
+    ['2026-12-26', 'Auction room: show me around', 'The auction room has a tour of its own: how to bid, the max that bids for you, what you can still spend, putting a player up. It runs on a practice auction, so you try each thing as you read about it, and nothing counts. Search for “how do I bid”, or press “Show me around” on the auction room\'s first page.', 'auction-room?show=1'],
+    ['2026-12-26', 'Your team\'s colors, and five small things', 'Make it yours has a scheme made from your own team\'s color. A player named under "What needs me today" opens his card. The Trade Machine offers the last deal you had open. The bars on the Weekly Matchup and the lines of the Aging Curves have their names beside them, so nobody needs the colors to read them. The lineup card on the Weekly Matchup leads on to Fantrax. And The Weekly says who won a week the way the league counts it: more categories than the other team.', 'yours'],
     ['2026-12-25', 'Show me around', 'A tour of the whole site on its real pages, with your own team: what each part of the menu is for, one line a page, in two or three minutes. The same as a video, without sound. Both are in the menu, at the top until you have seen the tour once, then next to the league guide.', 'tour?show=1'],
     ['2026-12-25', 'Make it yours', 'The palette at the top right changes the colors of the whole site on every page: dark or light, 90 color schemes with your NHL club\'s among them, and four that are easier to tell apart for color-blind eyes. Behind it is a page with pictures of everything else you can change: your own colors, the menu, the Dashboard, the player card, the tabs on your phone. Only you see it.', 'yours'],
     ['2026-12-24', 'A trade, the hour it is made', 'As soon as Fantrax has a trade it is in the League Feed, on the players\' pages and under Past trades with what each side is worth, cap space included. Until now it took until the next morning.', 'feed'],
@@ -255,18 +279,13 @@
     ['2026-12-23', 'The new version in five lines', 'For everybody who knew the site before: the shorter menu, what comes first on the Dashboard, what a tap on a player does, the buttons above the tables, and the search. With a list of every page that has another name or place. The search box knows the old names too.', 'tour?at=tour-went'],
     ['2026-12-23', 'A star keeps what you see', 'Tap the ☆ next to a page\'s title. On another view, another team or a table with your filters, it asks for a name and keeps exactly that: "Free goalies", "Gators\' cap". It waits at the top of the menu, and Settings can put it in the bar at the bottom of a phone.', 'settings?at=set-favs'],
     ['2026-12-23', 'Your Dashboard and Team Hub, your order', 'At the foot of the Dashboard and of each view of the Team Hub, "Arrange this page" lets you move the cards and hide the ones you never read. On the Team Hub it counts for every team\'s page. One tap brings everything back. What needs you today always stays first. The Team Hub also opens faster now, and under Settings the site can open on a view you starred.', 'home?arrange=1'],
-    ['2026-12-23', 'A trade in short', 'The Trade Machine now opens its answer with one card: a line per team saying whether the deal helps and why, with value, category wins this season, projected finish and cap space side by side. And a trade partner only fits when both sides have something the other needs.', 'trade'],
-    ['2026-12-23', 'Deals you\'re working on', '"Keep this deal" under a trade\'s answer puts it on a list on the Trade Machine: what it is worth to you now against the day you kept it, and what has happened since, like a player who went to another team. The to-do list on the Dashboard says when one can\'t be made any more. Only you see it.', 'trade'],
-    ['2026-12-23', 'Your auction plan on paper', '"Print this plan" on My plan: your players in order with your target and your stop, room to write who got them and for how much, your budget by position, and who else is in the pool, on one page for up to 19 players. For the day the phone dies or the wifi does.', 'auction-plan'],
-    ['2026-12-23', 'A player\'s page, shorter on a phone', 'The cards after his games start as a heading and a line that says what is inside, like the team he is worth most to. Tap one open and it is open on every player\'s page from then on. The same goes for every closed card on the site: what you open stays open on your phone.', 'players'],
-    ['2026-12-23', 'Ready for the trade deadline', 'The Deadline page opens with your own side of it: what to buy for this season\'s race, or what your veterans could bring. The Trade Machine counts Active and Bench spots and names the cheapest player to drop, and every trade in the league has its own address: tap it in the feed, on a player\'s page or on My Page and see what it is worth today.', 'deadline'],
-    ['2026-12-23', 'The site knows what time of year it is', 'In the playoffs the Dashboard, the matchup and the standings go by the round and the bracket. After the season they turn to what comes next: the draft, the contracts and the auction, with your team\'s next step on top.', 'home'],
-    ['2026-12-23', 'Standings with this week\'s score', 'Fantrax adds a week to the standings hours after its last game. Until then the Standings show a second column with the week\'s score added, so you know on Sunday night where you are.', 'standings'],
-    ['2026-12-23', 'Colors and pictures', 'Green and red look much the same to many color-blind people: under Settings, "Good and bad" can be blue and red, on every page. And the photos of players can be initials, or names only: less to load, and more room in a table on a phone.', 'settings'],
-    ['2026-12-23', 'Compare in a tap or two', 'Players, Compare offers the players you looked at last and the ones you watch, then players like the first one. A last name is enough, and a list somebody sent you stays whole when you add to it.', 'compare']
+    ['2026-12-23', 'A trade in short', 'The Trade Machine now opens its answer with one card: a line per team saying whether the deal helps and why, with value, category wins this season, projected finish and cap space side by side. And a trade partner only fits when both sides have something the other needs.', 'trade']
   ];
-  // (the auction room's stay out while it is only there by a link: DP.auctionQuiet in util.js)
-  DP.news = function () { return DP.auctionQuiet() ? DP.NEWS.filter(function (x) { return !DP.AUC_LINK.test((x[3] || '').split(/[?\/]/)[0]) && !/auction room/i.test(x[1] + x[2]); }) : DP.NEWS; };
+  // (the auction room's stay out while it is only there by a link: DP.auctionQuiet in util.js; the draft room's the same way: DP.draftQuiet)
+  DP.news = function () {
+    var a = DP.auctionQuiet(), d = DP.draftQuiet(), to = function (x) { return (x[3] || '').split(/[?\/]/)[0]; };
+    return a || d ? DP.NEWS.filter(function (x) { return !(a && (DP.AUC_LINK.test(to(x)) || /auction room/i.test(x[1] + x[2]))) && !(d && to(x) === 'draft-room'); }) : DP.NEWS;
+  };
   DP.newsHtml = function (since, max, from) { // the newest `since` entries (all when not a number), at most `max` of them, skipping the first `from`
     var day = function (d) { return U.date(new Date(d + 'T12:00:00Z')); };
     var N = DP.news(); return N.slice(0, typeof since === 'number' ? since : N.length).slice(from || 0).slice(0, max || 99).map(function (x) {
@@ -279,7 +298,8 @@
     if (top === '*') return '';
     if (top === null && U.store.get('newsSeen', '')) top = 'Traded cap space'; // dismissed back when a date was stored
     if (top === null && DP.newHere && DP.newHere()) { U.store.set('newsTop', DP.news()[0][1]); return ''; }   // somebody new: what comes after today is news, what is here isn't
-    var i = top === null ? -1 : DP.news().findIndex(function (x) { return x[1] === top; });
+    // (its place among all of them: the one put away may be one this visitor doesn't see here, like the auction room's after a look at the preview)
+    var at = top === null ? -1 : DP.NEWS.findIndex(function (x) { return x[1] === top; }), i = at < 0 ? -1 : DP.news().filter(function (x) { return DP.NEWS.indexOf(x) < at; }).length;
     var items = DP.newsHtml(i < 0 ? null : i, 3);
     if (!items) return '';
     return '<div class="callout" id="newscard"><div style="display:flex;gap:8px;align-items:baseline"><b>New on the site</b><span class="u-right nw"><a class="small" href="#/data">all updates</a> <button class="btn sm" data-act="news-seen">Got it</button></span></div><ul class="u-ul u-mts small">' + items + '</ul></div>';
@@ -329,7 +349,7 @@
       function ingest(rows, kind) {
         if (!rows.length || !rows[0].ID) throw new Error('not a Fantrax player export (no ID column)');
         var goalie = rows[0].W !== undefined && rows[0]['Pt-D'] === undefined;
-        var ov2 = U.store.get(OV_KEY, null) || { players: {}, what: [], when: '' };
+        var ov2 = kept();
         var byId = {}; DP.players.forEach(function (p) { byId[p.id] = p; });
         var n = 0, rosterChanges = 0;
         rows.forEach(function (r) {
@@ -366,7 +386,7 @@
         });
         var log2 = U.qs('#sch-log', el);
         if (games.length < 50) { log2.innerHTML = '<span class="bad">Only ' + games.length + ' matchups recognized. Check the format.</span>'; return; }
-        var ov3 = U.store.get(OV_KEY, null) || { players: {}, what: [], when: '' };
+        var ov3 = kept();
         ov3.h2h = games; ov3.what = U.uniq(ov3.what.concat(['H2H schedule'])); ov3.when = new Date().toLocaleString();
         U.store.set(OV_KEY, ov3); DP.applyOverrides(); DP._ts = null;
         log2.innerHTML = '<span class="good">✓ ' + games.length + ' matchups applied.</span>';

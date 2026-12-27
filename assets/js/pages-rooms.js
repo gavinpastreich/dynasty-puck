@@ -101,7 +101,7 @@
     pay: function (pid, bid) { return A.payFor(X.S, X.me, pid, bid); }, home: function (pid) { return A.htdTeam(X.S, pid) === X.me && X.S.settings.htdPct > 0; },
     team: function (t) { return A.team(X.S, t) || { t: t, name: t, abbr: t }; },
     tn: function (t) { return t === X.me ? 'You' : esc(c.team(t).name); },
-    badge: function (t) { var x = c.team(t); return '<span class="tbadge sm" style="--tc:' + esc(x.color || '#555') + '" title="' + esc(x.name) + '" aria-hidden="true">' + esc(x.abbr) + '</span>'; },
+    badge: function (t) { var x = c.team(t); return U.roomBadge(Object.assign({ t: t }, x), 'sm').replace('<span ', '<span title="' + esc(x.name) + '" ') || '<span class="tbadge sm" style="--tc:' + esc(x.color || '#555') + '" title="' + esc(x.name) + '" aria-hidden="true">' + esc(x.abbr) + '</span>'; },
     who: function (t, short) { return '<span class="rm-who">' + c.badge(t) + ' <span>' + (short && t !== X.me ? esc(c.team(t).abbr) : c.tn(t)) + '</span></span>'; },
     // on this player you lead ('lead'), were outbid ('out'), or neither ('')
     at: function (L) { return L.by === X.me ? 'lead' : X.S.log.some(function (e) { return e.l === L.id && e.t === X.me && (e.k === 'bid' || e.k === 'auto' || e.k === 'open'); }) ? 'out' : ''; },

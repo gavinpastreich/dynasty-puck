@@ -130,7 +130,7 @@
   // the matchups people remember
   CARD.moments = function (y) {
     var E = y.E, games = [], rows = [], score = function (s) { return s.W + '-' + s.L + (s.T ? '-' + s.T : ''); };
-    y.W.forEach(function (w) { w.games.forEach(function (g) { var a = g.sa.W >= g.sb.W; games.push({ w: w, g: g, win: a ? g.a : g.b, lose: a ? g.b : g.a, s: a ? g.sa : g.sb, m: Math.abs(g.sa.W - g.sb.W) }); }); });
+    y.W.forEach(function (w) { w.games.forEach(function (g) { var a = g.sa.W >= g.sb.W; games.push({ w: w, g: g, win: a ? g.a : g.b, lose: a ? g.b : g.a, s: E.seat(g, a ? g.a : g.b), m: Math.abs(g.sa.W - g.sb.W) }); }); });
     // the closest: won by the fewest categories, and of those the one whose narrowest category was the narrowest. A matchup
     // Fantrax scored differently from the categories rebuilt here is left out: which category decided it isn't certain
     var dec = games.filter(function (x) { return x.m > 0 && !x.g.off; }), lo = dec.length ? Math.min.apply(null, dec.map(function (x) { return x.m; })) : 0, hair = null;
@@ -153,7 +153,7 @@
     y.W.forEach(function (w) { var g = game(w, t); if (g && g.me.W > g.me.L) { if (!n++) a = w.n; if (n >= best.n) best = { t: t, n: n, a: a, b: w.n }; } else n = 0; });
     return best;
   }
-  function game(w, t) { var g = w.games.filter(function (x) { return x.a === t || x.b === t; })[0]; return g ? { me: g.a === t ? g.sa : g.sb, opp: g.a === t ? g.b : g.a } : null; }
+  function game(w, t) { var g = w.games.filter(function (x) { return x.a === t || x.b === t; })[0]; return g ? { me: DP.E.seat(g, t), opp: g.a === t ? g.b : g.a } : null; }
   // when the team let the best pickup go ("Best pickup: Gabriel Landeskog" to a manager who had dropped him in the same month)
   function left(a) { var g = DP.pickupGone(a); return g ? ' ' + g.charAt(0).toUpperCase() + g.slice(1) + '.' : ''; }
   // value gained since the pickup plus 0.6 for each week in the lineup: the order of the Moves view of the League Feed
@@ -376,7 +376,7 @@
   function allSeasons(list) {
     var E = DP.E, L = list.filter(function (b) { return b.season !== DP.sy(0); }).slice().sort(function (a, b) { return a.season < b.season ? 1 : -1; }), y = base(); if (!y.n) return L;
     var T = {}, fin = y.champ && E.poPairs(E.NW - 1)[0], sc = fin && E.poScore(fin[0], fin[1], E.NW - 1), up = fin && fin[0] !== y.champ;
-    E.teams.forEach(function (t) { T[t] = { n: tn(t), c: U.teamColor(t), a: U.teamAbbr(t) }; });
+    E.teams.forEach(function (t) { T[t] = { n: tn(t), c: U.teamColor(t), a: U.teamAbbr(t), b: U.badgeCode(t) || undefined }; });
     return [{ season: DP.sy(0), now: 1, weeks: y.n, done: y.champ ? 2 : y.seeds ? 1 : 0, teams: T, champion: y.champ || null, runnerUp: fin ? fin[up ? 0 : 1] : null, final: sc ? (up ? [sc[1], sc[0]] : sc) : null, seeds: y.seeds ? y.seeds.slice(0, (DP.meta.playoffs || {}).teams || 8) : null,
       table: y.table.map(function (r) { return [r.t, r.W, r.L, r.T]; }), records: DP.recordData().cats.filter(function (x) { return x.best; }).map(function (x) { return [E.CATS[x.c].k, x.best.v, [x.best.t, x.best.n], x.best.tied.map(function (o) { return [o.t, o.n]; })]; }) }].concat(L);
   }

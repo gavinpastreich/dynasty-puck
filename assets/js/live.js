@@ -1,5 +1,5 @@
 /* Dynasty Puck HQ - live Fantrax sync.
- * Each visit reads the freshest Fantrax rosters (for the next lineup lock) and standings and applies whatever changed
+ * Each visit (and a tab looked at again after half an hour) reads the freshest Fantrax rosters (for the next lineup lock) and standings and applies whatever changed
  * since the nightly build: owners, contracts, salaries, lineup slots, and each team's own cap (traded cap space).
  * Values and sims recompute only when ownership, contracts or a team's cap changed.
  * Fantrax's API needs a key since Dec 16, 2026, and a key in a public page would be anyone's, so the page never calls
@@ -40,7 +40,7 @@
   function chip() {
     var fp = U.qs('#fx-live'); if (fp) fp.innerHTML = live.panel();   // the Data page's copy of the panel follows the state
     var b = U.qs('#livebtn'); if (!b) return;
-    var st = live.state, t = live.at ? live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    var st = live.state, t = live.at ? U.tie(live.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) : '';
     var n = live.lines().length;
     // Fantrax data days old (no key): the chip shows its date, on a phone too, where the other labels hide (fourth HQ
     // usability test: a bare dot said nothing)
@@ -69,7 +69,7 @@
   function owe(p, gm) {
     var a = DP.E && DP.E.deadCap && p.cy ? DP.E.deadCap(p) : [], L = DP.league.penalties = DP.league.penalties || [];
     if (!a.some(function (v) { return v > 0; }) || L.some(function (x) { return x.gm === gm && x.n === p.n; })) return;
-    L.push({ gm: gm, n: p.n, amt: a.map(function (v) { return Math.round(v * 1e3) / 1e3; }), src: 'dropped since the nightly update', live: p.id, ct: p.ct, note: p.ct + ' ' + U.m(p.sal / 1e6) + ' dropped' });
+    L.push({ gm: gm, n: p.n, amt: a.map(function (v) { return Math.round(v * 1e3) / 1e3; }), src: 'dropped since the nightly update', live: p.id, ct: p.ct, note: p.ct + ' ' + U.sal(p.sal / 1e6) + ' dropped' });
   }
   // back on a team with that same contract (the drop was undone, or a claim took it over): nobody pays
   function forgive(p, ct) { DP.league.penalties = (DP.league.penalties || []).filter(function (x) { return x.live !== p.id || x.ct !== ct; }); }
@@ -156,7 +156,8 @@
     // request that can only answer 404 (a console error on every visit)
     if (!FX.keyed) { live.state = 'nightly'; live.why = 'nokey'; chip(); return; }
     var had = live.state === 'ok', run = live.run = (live.run || 0) + 1;   // had: newer rosters read earlier on this visit
-    live.state = 'loading'; chip();
+    live.asked = Date.now(); if (!had || force) { live.state = 'loading'; chip(); }
+    var stay = function (why) { if (had) live.state = 'ok'; else { live.state = 'nightly'; live.why = why; } chip(); };   // (nothing to use this time: what was read before is still on the page)
     var E = DP.E, lw = E.lockWeek(), period = lw === null ? E.NW : lw + 1;
     getFx(url).then(function (fx) {
       if (run !== live.run) return;   // asked again, or switched off meanwhile
@@ -164,9 +165,10 @@
       // passed since (the job catches up within half an hour on a game day): stay on the nightly data
       var at = fx && Date.parse(fx.at), built = Date.parse(FX.fetched || '') || 0;
       live.fxAt = at ? new Date(at) : null;
-      if (!fx || !fx.rosters || !at) { live.state = 'nightly'; live.why = 'none'; chip(); return; }
-      if (at <= built) { live.state = 'nightly'; live.why = 'older'; chip(); return; }
-      if (fx.period && +fx.period !== period) { live.state = 'nightly'; live.why = 'period'; chip(); return; }
+      if (!fx || !fx.rosters || !at) return stay('none');
+      if (at <= built || (had && at <= +live.at)) return stay('older');
+      if (fx.period && +fx.period !== period) return stay('period');
+      var st0 = live.standings || DP.league.standings || [];
       var res = [fx, fx.standings];
       var r = live.apply(res[0]);
       if (!(fx.picksAt && !(Date.parse(fx.picksAt) > built))) live.picks(fx, r.changes);   // (carried over from an earlier read, like the standings below: only when newer than the build's)
@@ -184,7 +186,7 @@
       // show its date like any other old Fantrax copy instead of "Live"
       if (Date.now() - at > OLD_MS) { FX.fetched = fx.at; live.state = 'nightly'; live.why = 'stale'; }
       var stChanged = live.standings && JSON.stringify(live.standings.map(function (x) { return [x.t, x.W, x.L, x.T]; })) !==
-        JSON.stringify((DP.league.standings || []).map(function (x) { return [x.t, x.W, x.L, x.T]; }));
+        JSON.stringify(st0.map(function (x) { return [x.t, x.W, x.L, x.T]; }));
       if (r.changes.length) live.log();
       if (r.changes.length || stChanged) E.init();
       if (r.changes.length || stChanged || r.slots) DP._ts = null;   // (a player on or off IR changes a team's cap space without a change of roster: DP.teamSummary)
@@ -194,17 +196,24 @@
         // the auction room runs on its own server: drawing the page again would only empty a sign-in or setup form being
         // filled in (the CI's manager check met the sign-in form gone for a moment, Dec 23, 2026)
         if (/^auction-/.test(route)) { if (DP.AU && DP.AU.fresh) DP.AU.fresh(); }
+        else if (route === 'draft-room') { /* the same: its list is its own, and the setup form may be half filled in */ }
         else { var box = U.page; DP.getSim(function () { if (U.page === box) DP.renderSoon(); }); }   // the season simulated with the new rosters first, in slices (a page that needs it would do it in one piece); not under a dialog or while something is typed: right after. A page opened meanwhile has them already
       }
       var told = r.changes.length && live.lines().length;   // (a trade is one change, not one for every player in it)
       if (told) U.toast('Fantrax: ' + told + ' change' + (told > 1 ? 's' : '') + ' since the nightly update');
     }).catch(function (e) {
-      if (run !== live.run) return;
-      if (had) { live.state = 'ok'; chip(); U.toast('Newer rosters couldn\'t be read just now.'); return; }
+      if (run !== live.run) return; live.asked = Date.now() - live.every + 12e4;   // (again in two minutes, not in half an hour)
+      if (had) { live.state = 'ok'; chip(); if (force) U.toast('Newer rosters couldn\'t be read just now.'); return; }
       live.state = 'fail'; live.err = e && e.message; chip();
       if (window.console) console.info('Latest Fantrax rosters unavailable:', e && e.message);
     });
   };
+
+  // A tab left open: they are read again when somebody looks at it after half an hour. Not in the auction and draft rooms, which have a server of their own
+  live.every = 18e5;
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && live.asked && Date.now() - live.asked >= live.every && navigator.onLine !== false && !/^(auction-|draft-room)/.test(U.parseHash().route || '')) live.start();
+  });
 
   live.describe = function (c) {
     if (c.type === 'cap' && c.of) return '<span class="pos">$</span> ' + U.m(c.amt, 1) + ' of cap space: ' + esc(U.teamName(c.from)) + ' → ' + esc(U.teamName(c.to));

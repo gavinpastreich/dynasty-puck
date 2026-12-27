@@ -11,7 +11,7 @@ const PAGE = words(`window document localStorage sessionStorage navigator locati
   cancelAnimationFrame requestIdleCallback getComputedStyle matchMedia fetch URL URLSearchParams Blob File FileReader Image CustomEvent Event KeyboardEvent MouseEvent MutationObserver History
   IntersectionObserver ResizeObserver performance console innerWidth innerHeight scrollY scrollX scrollTo addEventListener removeEventListener Notification caches self crypto btoa atob TextEncoder
   TextDecoder EventSource AbortController Response Request Headers CSS Element HTMLElement Node screen visualViewport CompressionStream DecompressionStream queueMicrotask ClipboardItem getSelection
-  BroadcastChannel PublicKeyCredential clients registration skipWaiting DPA`);
+  BroadcastChannel PublicKeyCredential clients registration skipWaiting DPA DPD`);
 const MORE = words(`DOMParser confirm prompt NodeFilter SVGElement DP StorageEvent PushManager DOMException EventTarget Navigator Document PerformanceObserver Storage
   axe scrollBy HTMLAnchorElement HTMLInputElement HashChangeEvent MessageChannel PointerEvent Touch TouchEvent _t`);   // (only the app that is put away asks with the browser's own boxes; the checks' page functions)
 const NODE = words(`require module exports process console Buffer __dirname __filename global globalThis setTimeout clearTimeout setInterval clearInterval setImmediate URL URLSearchParams fetch
@@ -24,7 +24,7 @@ const lint = (files, globals, unused, sourceType) => files.forEach((f) => {
     // (two functions of one name in one place: the later one is used everywhere, also by the code written for the first. A `var` said twice is fine)
     .filter((m) => m.ruleId === 'no-redeclare' ? /\bfunction $/.test(src.split('\n')[m.line - 1].slice(0, m.column - 1)) : m.ruleId || m.fatal).forEach((m) => fail(f + ':' + m.line + '  ' + m.message));
 });
-const APP = /\/parked\/|\/fx[-\w]*\.js$|\/pages-fantasy/, site = list('assets/js', true), both = site.filter((f) => /auction-(core|bots)\.js$|\/paint\.js$|fx-/.test(f));
+const APP = /\/parked\/|\/fx[-\w]*\.js$|\/pages-fantasy/, site = list('assets/js', true), both = site.filter((f) => /auction-(core|bots)\.js$|draft-core\.js$|\/(paint|badge)\.js$|fx-/.test(f));
 lint(site.filter((f) => !APP.test(f) && !both.includes(f)).concat('sw.js'), PAGE, true);
 lint(both, Object.assign({}, PAGE, NODE, MORE), false); lint(site.filter((f) => APP.test(f) && !both.includes(f)), Object.assign({}, PAGE, MORE), false);   // (used by the server too; the app that is put away)
 const tools = list('tools', true); lint(tools, Object.assign({}, PAGE, NODE, MORE), false, 'commonjs');   // (a browser check's page functions use the page's names)
@@ -69,7 +69,7 @@ code.filter(([f]) => !APP.test(f)).forEach(([f, s]) => Object.keys(OF).forEach((
 // A tap that the whole document listens for goes by a mark on the button (data-…). The same mark written by another file sets it off as well: on
 // 2026-12-24 "your turn" in the auction room (data-turn) also turned over a player's card that wasn't there. Marks used from several files on purpose:
 {
-  const SHARED = ['data-myteam', 'data-act', 'data-pid', 'data-remind', 'data-spot', 'data-report', 'data-flowbtn', 'data-watch', 'data-cmp', 'data-wrong', 'data-tip', 'data-words'], live = code.filter(([f]) => !APP.test(f)); let marks = 0;
+  const SHARED = ['data-myteam', 'data-act', 'data-pid', 'data-spot', 'data-report', 'data-flowbtn', 'data-watch', 'data-cmp', 'data-wrong', 'data-tip', 'data-words'], live = code.filter(([f]) => !APP.test(f)); let marks = 0;
   live.forEach(([f, s]) => { for (const m of s.matchAll(/document\.addEventListener\('(?:click|change|input|pointerdown|keydown|submit)', function \(\w*\) \{([\s\S]*?)\n {2}\}/g)) new Set([...m[1].matchAll(/(?:closest|matches)\('\[(data-[\w-]+)\]'\)/g)].map((x) => x[1])).forEach((d) => {
     marks++; if (!SHARED.includes(d)) live.filter(([g, t]) => g !== f && new RegExp('[ \'"]' + d + '(?:=|")').test(t)).forEach(([g]) => fail(g + '  writes ' + d + ', which ' + f + ' listens for on the whole page: give it another name'));
   }); });
