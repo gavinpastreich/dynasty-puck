@@ -20,7 +20,7 @@
 
 | Decision | Where | By when |
 | --- | --- | --- |
-| **More team logos** | [2026-12-26-more-team-logos](2026-12-26-more-team-logos/README.md): 102 drawings, logos without a frame, twelve made for each team (23), two minutes | Any time |
+| More team logos (your yes of December 27) | [2026-12-26-more-team-logos](2026-12-26-more-team-logos/README.md): 102 drawings, logos without a frame, twelve made for each team (23). Next: the message to the league | Done |
 | What came on the live site that evening (your yes) | [2026-12-26-new-on-staging](2026-12-26-new-on-staging/README.md): 17 to 22, three model changes among them | Done |
 | What to look at first | [2026-12-25-what-to-look-at-first.md](2026-12-25-what-to-look-at-first.md): two things left, 3 and 10 minutes | Any time |
 | The colors, and what each manager can change, in pictures | [2026-12-25-colors-and-your-own-look](2026-12-25-colors-and-your-own-look/README.md): two minutes, on the phone too | Any time |

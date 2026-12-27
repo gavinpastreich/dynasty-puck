@@ -1,7 +1,7 @@
 # Work log: Dynasty Puck HQ
 
 What was built since September 26, 2026, step by step, how it was tested, and every commit by date. The short version, with what needs a decision, is [WORK_SUMMARY.md](WORK_SUMMARY.md).
-**Last updated:** Dec 27, 2026, 02:26 UTC.
+**Last updated:** Dec 27, 2026, 16:20 UTC.
 
 ## The live site, step by step
 
@@ -4885,18 +4885,28 @@ Live site (`main`), 281:
 
 ### Sun Dec 27, 2026
 
-Live site (`main`), 9:
+Live site (`main`), 23:
 
 - What's new: goalies' later seasons and tonight's starter, a card as a picture
 - What's new: the six oldest of the newest entries move to the list behind it
 - Team colors: picking another team works, and a link to a badge opens on its own team
+- More team logos: a hundred drawings, logos without a frame, letters on a ribbon, a sweater, and twelve made for each team
 - The check of a part that couldn't be loaded says what is on the page when it goes wrong
+- Merge staging: the Team colors fix and the check that says more
 - Test night's check: the commissioner's bid is above what any computer team would pay
 - The new site goes live
 - What pointed at the preview points at the live site
 - 17 to 22 are live: documents, the folder with more team logos (decision 23), and the test night's check bids enough
 - The draft room's paper for the commissioner opens the live site; the test night's check doesn't fall over a page that closes
-
-Staging only, 1:
-
-- More team logos: a hundred drawings, logos without a frame, letters on a ribbon, a sweater, and twelve made for each team
+- Merge main: 17 to 22 are live
+- Merge the team logos: 102 drawings, twelve shapes, logos without a frame, letters on a ribbon, twelve made for each team
+- Work summary: 17 to 22 are live, more team logos on staging
+- The check of the tables knows a row that isn't in the CSV and a value from a change
+- The check of the tables knows a row that isn't in the CSV and a value from a change; progress log
+- The check of a page that stays where it is measures the text under the reader's eye
+- The check of a page that stays where it is measures the text under the reader's eye
+- Merge main: summary, log and the corrected checks
+- A filter tapped far down a page leaves the page where it is in Firefox
+- Bring the live branch's fix into staging
+- Bring this morning's data into staging
+- The new site goes live
