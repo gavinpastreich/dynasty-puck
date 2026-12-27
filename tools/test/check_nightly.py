@@ -249,7 +249,9 @@ if yaml:
     for name, w in W.items():
         ids = set()
         for job, j in w["jobs"].items():
-            ok("timeout-minutes" in j or name == "live-score.yml", f"{name}, {job}: a time limit")
+            # (or on each step that runs something: a job that runs into its own limit counts as cancelled, docs/BUILD_NOTES.md "The home programs")
+            ran = [x for x in j.get("steps", []) if "run" in x]
+            ok("timeout-minutes" in j or name == "live-score.yml" or ran and all("timeout-minutes" in x for x in ran), f"{name}, {job}: a time limit")
             for s in j["steps"]:
                 ids.add(s.get("id"))
                 if "run" in s:

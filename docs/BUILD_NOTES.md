@@ -6459,3 +6459,9 @@ Three days of a slow auction played by touch, on a real server with the other te
 - **A tap into a field that has the cursor gives no click** in iOS: it places the cursor. The bid box puts the cursor into the amount when it opens, so that tap says nothing about the page.
 - **On a scrolled page the driver's finger lands too high, by the scroll**, and what it types arrives in no field. The check scrolls up before it taps, and writes from inside what didn't arrive. A real phone's keyboard is still to be tried by hand: it never came up in the simulator.
 - **A check that runs while a World Juniors game is on sees another Home** (moredata_check.js went red at 1 PM Eastern on December 26): the tournament's log is asked for at once, and with it data/more.js. What a check holds back itself must not keep it waiting: `domcontentloaded`, not `load`.
+
+## A filter tapped far down a page (December 27, 2026)
+- **What is drawn again after a tap stays at its scroll position, and the browser must not correct that.** `render()` puts the same page in again; the Draft Center's tables fill a moment later (90 px between "Your picks" and the class), and Firefox's scroll
+  anchoring moved the page by 54 px for it. `overflow-anchor` is now off for that second, as `again()` already did for a page that redraws itself. Off only there: a new page, an address with `at=` and a kept page (Back) are left alone.
+- quick_check.js measured it all along, but its limit was in the way of the real thing: `eye` is how far the text under the reader's eye moved, and that is what has to stay under 45 px. A bigger limit for the scroll alone had made the check pass and the fault stay.
+- check_nightly.py wants a time limit on every job, or on each of its steps that runs something: a job that reaches its own limit is a cancelled run.
