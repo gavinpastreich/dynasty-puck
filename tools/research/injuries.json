@@ -523,19 +523,6 @@
    "holdout": false
   },
   {
-   "name": "Kevin Fiala",
-   "team": "LAK",
-   "pos": "F",
-   "status": "DTD",
-   "injury": "personal",
-   "ret": "",
-   "detail": "Fiala (personal) will return to the lineup on Saturday.",
-   "date": "2026-12-26",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Yakov Trenin",
    "team": "MIN",
    "pos": "F",
@@ -1154,7 +1141,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-26",
+   "date": "2026-12-27",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "holdout": false
@@ -1231,8 +1218,8 @@
    "status": "DTD",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Andersson (lower-body) will not play Tuesday in Anaheim.",
-   "date": "2026-12-22",
+   "detail": "Andersson (lower-body) will remain out on Saturday.",
+   "date": "2026-12-26",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/vegas-golden-knights/line-combinations",
    "holdout": false
