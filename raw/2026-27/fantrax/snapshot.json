@@ -346,7 +346,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2026-12-28T12:45:59+00:00",
+"fetched": "2026-12-28T14:17:22+00:00",
 "keyed": true,
 "league": {
 "end": "2027-04-10",
@@ -4937,14 +4937,14 @@
 "gm": "mcianfra",
 "pos": "F",
 "sal": 1000000,
-"slot": "R"
+"slot": "A"
 },
 "02ybl": {
 "ct": "FA",
 "gm": "mcianfra",
 "pos": "F",
 "sal": 1000000,
-"slot": "A"
+"slot": "R"
 },
 "02ybn": {
 "ct": "BID",
