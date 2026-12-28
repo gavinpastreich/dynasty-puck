@@ -346,7 +346,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2026-12-28T04:05:18+00:00",
+"fetched": "2026-12-28T12:45:59+00:00",
 "keyed": true,
 "league": {
 "end": "2027-04-10",
@@ -704,6 +704,11 @@
 "n": "Gostisbehere, Shayne",
 "pos": "D",
 "t": "CAR"
+},
+"02nqb": {
+"n": "Parayko, Colton",
+"pos": "D",
+"t": "STL"
 },
 "02o7l": {
 "n": "Slavin, Jaccob",
@@ -4843,6 +4848,13 @@
 "sal": 3700000,
 "slot": "A"
 },
+"02nqb": {
+"ct": "FA",
+"gm": "BHHC",
+"pos": "D",
+"sal": 1000000,
+"slot": "A"
+},
 "02o7l": {
 "ct": "FA",
 "gm": "ROO",
@@ -5387,7 +5399,7 @@
 "gm": "nbracken",
 "pos": "D",
 "sal": 1000000,
-"slot": "A"
+"slot": "R"
 },
 "03rmx": {
 "ct": "BID",
@@ -5415,7 +5427,7 @@
 "gm": "BHHC",
 "pos": "F",
 "sal": 3300000,
-"slot": "R"
+"slot": "IR"
 },
 "03wky": {
 "ct": "FA",
@@ -5835,7 +5847,7 @@
 "gm": "nbracken",
 "pos": "F",
 "sal": 4000000,
-"slot": "R"
+"slot": "A"
 },
 "04mv1": {
 "ct": "MNR",
@@ -6255,7 +6267,7 @@
 "gm": "nbracken",
 "pos": "D",
 "sal": 10000000,
-"slot": "R"
+"slot": "A"
 },
 "059e1": {
 "ct": "RFA1",
@@ -7060,14 +7072,14 @@
 "gm": "nbracken",
 "pos": "F",
 "sal": 1500000,
-"slot": "A"
+"slot": "R"
 },
 "060hp": {
 "ct": "BID",
 "gm": "BHHC",
 "pos": "D",
 "sal": 2700000,
-"slot": "A"
+"slot": "R"
 },
 "060hq": {
 "ct": "MNR",

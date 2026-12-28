@@ -16,19 +16,6 @@
    "holdout": false
   },
   {
-   "name": "Lukas Dostal",
-   "team": "ANA",
-   "pos": "G",
-   "status": "DTD",
-   "injury": "",
-   "ret": "",
-   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-28",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/anaheim-ducks/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Tim Washe",
    "team": "ANA",
    "pos": "F",
@@ -58,7 +45,7 @@
    "name": "Ville Husso",
    "team": "ANA",
    "pos": "G",
-   "status": "Game-time decision",
+   "status": "DTD",
    "injury": "lower-body",
    "ret": "",
    "detail": "Husso (lower-body) left Sunday's game vs. Colorado and did not return.",

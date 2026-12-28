@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-28T04:08+00:00",
+"fetched": "2026-12-28T12:52+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -6196,6 +6196,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-28",
+"k": [],
+"s": "NHL.com",
+"t": "Gavin McKenna Watch: No. 1 pick in 2026 Draft scoreless in past six",
+"u": "https://www.nhl.com/news/gavin-mckenna-watch-1st-pick-in-2026-draft-scoreless-in-past-six-games",
+"w": 2
+},
+{
 "d": "2026-12-27",
 "k": [],
 "s": "The Leafs Nation (TOR)",
@@ -6281,14 +6289,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Anson Carter believes Leafs made right call picking McKenna over Stenberg: Leafs Morning Take",
 "u": "https://theleafsnation.com/news/anson-carter-believes-leafs-made-right-call-picking-mckenna-over-stenberg-leafs-morning-take",
-"w": 2
-},
-{
-"d": "2026-12-15",
-"k": [],
-"s": "Maple Leafs Hot Stove (TOR)",
-"t": "Jim Hiller on whether he’s considered moving McKenna next to Matthews as a starting line: “That’s in our back pocket, for sure”",
-"u": "https://mapleleafshotstove.com/2026/12/15/jim-hiller-on-whether-hes-considered-moving-mckenna-next-to-matthews-as-a-starting-line/",
 "w": 2
 }
 ],
@@ -6748,6 +6748,14 @@
 ],
 "n8486104": [
 {
+"d": "2026-12-28",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Oliver Suvanto records fifth point in two games, wins more faceoffs than entire German team in Finland’s 5-2 victory at World Juniors",
+"u": "https://russianmachineneverbreaks.com/2026/12/28/oliver-suvanto-five-points-faceoff-wins-finland-germany-world-juniors/",
+"w": 2
+},
+{
 "d": "2026-12-27",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -6999,7 +7007,7 @@
 },
 "sources": [
 {
-"n": 63,
+"n": 64,
 "name": "NHL.com stories by player",
 "note": "489 players asked",
 "ok": true,
@@ -7022,7 +7030,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -7057,7 +7065,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7127,14 +7135,14 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
 {
 "n": 25,
 "name": "Maple Leafs Hot Stove (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://mapleleafshotstove.com/feed/"
 },
@@ -7148,7 +7156,7 @@
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -7162,14 +7170,14 @@
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
