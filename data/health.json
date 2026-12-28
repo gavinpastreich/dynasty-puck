@@ -1,5 +1,10 @@
 {
  "problems": {
+  "checks:check_depthlog": {
+   "runs": 1,
+   "say": "check_depthlog.py: FAIL no top-six / bottom shuffles",
+   "since": "2026-12-28T20:54Z"
+  },
   "checks:check_season": {
    "runs": 3,
    "say": "check_season.js: FAIL luck meter: expected category points add up to 91 matchups × 15 | FAIL the Weekly has the same places",
