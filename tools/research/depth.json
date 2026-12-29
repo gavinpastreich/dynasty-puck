@@ -441,8 +441,8 @@
     "Alexander Nikishin"
    ],
    "goalies": [
-    "Pyotr Kochetkov",
-    "Brandon Bussi"
+    "Brandon Bussi",
+    "Pyotr Kochetkov"
    ],
    "pos": {
     "William Carrier": "F",
@@ -463,8 +463,8 @@
     "Sean Walker": "D",
     "Shayne Gostisbehere": "D",
     "Alexander Nikishin": "D",
-    "Pyotr Kochetkov": "G",
-    "Brandon Bussi": "G"
+    "Brandon Bussi": "G",
+    "Pyotr Kochetkov": "G"
    }
   },
   "CHI": {
@@ -623,8 +623,8 @@
     "Brent Burns"
    ],
    "goalies": [
-    "Scott Wedgewood",
-    "Ilya Nabokov"
+    "Ilya Nabokov",
+    "Scott Wedgewood"
    ],
    "pos": {
     "Artturi Lehkonen": "F",
@@ -645,8 +645,8 @@
     "Sam Malinski": "D",
     "Noah Juulsen": "D",
     "Brent Burns": "D",
-    "Scott Wedgewood": "G",
     "Ilya Nabokov": "G",
+    "Scott Wedgewood": "G",
     "Mackenzie Blackwood": "G",
     "Logan O'Connor": "F"
    }
@@ -902,8 +902,8 @@
     "Anton Johansson"
    ],
    "goalies": [
-    "Michal Postava",
-    "Daniil Tarasov"
+    "Daniil Tarasov",
+    "Michal Postava"
    ],
    "pos": {
     "Alex DeBrincat": "F",
@@ -924,8 +924,8 @@
     "Justin Faulk": "D",
     "William Wallinder": "D",
     "Anton Johansson": "D",
-    "Michal Postava": "G",
     "Daniil Tarasov": "G",
+    "Michal Postava": "G",
     "Ben Chiarot": "D",
     "Mason Appleton": "F",
     "Viktor Arvidsson": "F"
@@ -1362,8 +1362,8 @@
     "Alexandre Carrier"
    ],
    "goalies": [
-    "Jacob Fowler",
-    "Jakub Dobes"
+    "Jakub Dobes",
+    "Jacob Fowler"
    ],
    "pos": {
     "Cole Caufield": "F",
@@ -1384,8 +1384,8 @@
     "David Reinbacher": "D",
     "Arber Xhekaj": "D",
     "Alexandre Carrier": "D",
-    "Jacob Fowler": "G",
     "Jakub Dobes": "G",
+    "Jacob Fowler": "G",
     "Ivan Demidov": "F",
     "Juraj Slafkovsky": "F",
     "Dylan Larkin": "F"
@@ -1546,8 +1546,8 @@
     "Brenden Dillon"
    ],
    "goalies": [
-    "Jake Allen",
-    "Connor Hellebuyck"
+    "Connor Hellebuyck",
+    "Jake Allen"
    ],
    "pos": {
     "Timo Meier": "F",
@@ -1568,8 +1568,8 @@
     "Dougie Hamilton": "D",
     "Declan Chisholm": "D",
     "Brenden Dillon": "D",
-    "Jake Allen": "G",
     "Connor Hellebuyck": "G",
+    "Jake Allen": "G",
     "Johnathan Kovacevic": "D",
     "Brett Pesce": "D",
     "Cody Glass": "F"
@@ -1919,8 +1919,8 @@
     "Cam York"
    ],
    "goalies": [
-    "Joseph Woll",
-    "Dan Vladar"
+    "Dan Vladar",
+    "Joseph Woll"
    ],
    "pos": {
     "Trevor Zegras": "F",
@@ -1941,8 +1941,8 @@
     "Jamie Drysdale": "D",
     "Nick Seeler": "D",
     "Cam York": "D",
-    "Joseph Woll": "G",
     "Dan Vladar": "G",
+    "Joseph Woll": "G",
     "Owen Tippett": "F"
    }
   },
@@ -2104,8 +2104,8 @@
     "Michael Kesselring"
    ],
    "goalies": [
-    "Alex Nedeljkovic",
-    "Eric Comrie"
+    "Eric Comrie",
+    "Alex Nedeljkovic"
    ],
    "pos": {
     "Ivar Stenberg": "F",
@@ -2126,8 +2126,8 @@
     "Jacob Trouba": "D",
     "Dmitry Orlov": "D",
     "Michael Kesselring": "D",
-    "Alex Nedeljkovic": "G",
     "Eric Comrie": "G",
+    "Alex Nedeljkovic": "G",
     "Yaroslav Askarov": "G",
     "Zack Ostapchuk": "F",
     "Michael Misa": "F"
@@ -2197,8 +2197,8 @@
     "Cale Fleury"
    ],
    "goalies": [
-    "Philipp Grubauer",
-    "Joey Daccord"
+    "Joey Daccord",
+    "Philipp Grubauer"
    ],
    "pos": {
     "Kaapo Kakko": "F",
@@ -2219,8 +2219,8 @@
     "Adam Larsson": "D",
     "Ryan Lindgren": "D",
     "Cale Fleury": "D",
-    "Philipp Grubauer": "G",
     "Joey Daccord": "G",
+    "Philipp Grubauer": "G",
     "Berkly Catton": "F",
     "Ryker Evans": "D"
    }
@@ -2379,8 +2379,8 @@
     "Maxwell Crozier"
    ],
    "goalies": [
-    "Andrei Vasilevskiy",
-    "Dennis Hildeby"
+    "Dennis Hildeby",
+    "Andrei Vasilevskiy"
    ],
    "pos": {
     "Anthony Cirelli": "F",
@@ -2401,8 +2401,8 @@
     "Erik Cernak": "D",
     "J.J. Moser": "D",
     "Maxwell Crozier": "D",
-    "Andrei Vasilevskiy": "G",
     "Dennis Hildeby": "G",
+    "Andrei Vasilevskiy": "G",
     "Pontus Holmberg": "F",
     "Conor Geekie": "F",
     "Emil Lilleberg": "D",
@@ -2753,8 +2753,8 @@
     "Dylan Coghlan"
    ],
    "goalies": [
-    "Carter Hart",
-    "Adin Hill"
+    "Adin Hill",
+    "Carter Hart"
    ],
    "pos": {
     "Ivan Barbashev": "F",
@@ -2775,8 +2775,8 @@
     "Noah Hanifin": "D",
     "Parker Wotherspoon": "D",
     "Dylan Coghlan": "D",
-    "Carter Hart": "G",
     "Adin Hill": "G",
+    "Carter Hart": "G",
     "Brett Howden": "F",
     "Victor Olofsson": "F",
     "Rasmus Andersson": "D"
