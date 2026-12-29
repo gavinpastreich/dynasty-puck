@@ -6,7 +6,7 @@
    "since": "2026-12-28T20:54Z"
   },
   "checks:check_gate": {
-   "runs": 2,
+   "runs": 3,
    "say": "check_gate.js: FAIL the World Juniors log before the first game: fine",
    "since": "2026-12-29T12:10Z"
   },
