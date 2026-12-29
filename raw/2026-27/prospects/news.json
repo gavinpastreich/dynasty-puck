@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-29T05:39+00:00",
+"fetched": "2026-12-29T12:08+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -3174,6 +3174,14 @@
 ],
 "n8484768": [
 {
+"d": "2026-12-29",
+"k": [],
+"s": "Dobber Hockey",
+"t": "Ramblings: Updates on Parekh, Kulich, and Hagel; Nedeljkovic Blanks Jets; Aho Scores 20th Goal; Raymond and Kasper Double Dip, and More – December 29",
+"u": "https://dobberhockey.com/2026/12/29/ramblings-updates-on-parekh-kulich-and-hagel-nedeljkovic-blanks-jets-aho-scores-20th-goal-raymond-and-kasper-double-dip-and-more-december-29/",
+"w": 2
+},
+{
 "d": "2026-12-28",
 "k": [],
 "s": "Flames Nation (CGY)",
@@ -5808,6 +5816,14 @@
 ],
 "n8486032": [
 {
+"d": "2026-12-28",
+"k": [],
+"s": "USCHO (college)",
+"t": "WORLD JUNIORS: Cullen’s late goal lifts USA past Slovakia",
+"u": "https://www.uscho.com/2026/12/28/world-juniors-cullens-late-goal-lifts-usa-past-slovakia/",
+"w": 2
+},
+{
 "d": "2026-12-26",
 "k": [],
 "s": "NHL.com (team site)",
@@ -6220,6 +6236,14 @@
 "w": 2
 },
 {
+"d": "2026-12-29",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Gerard Gallant draws comparisons between Gavin McKenna and Mitch Marner",
+"u": "https://editorinleaf.com/gerard-gallant-draws-comparisons-between-gavin-mckenna-and-mitch-marner?utm_source=RSS",
+"w": 2
+},
+{
 "d": "2026-12-28",
 "k": [],
 "s": "NHL.com",
@@ -6297,14 +6321,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Maple Leafs’ Jim Hiller explains why Gavin McKenna received limited ice time in 3rd period vs. Wild",
 "u": "https://theleafsnation.com/news/toronto-maple-leafs-jim-hiller-explains-why-gavin-mckenna-limited-ice-time-wild",
-"w": 2
-},
-{
-"d": "2026-12-16",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Jim Hiller's explanation for Gavin McKenna's limited ice time is unbelievable",
-"u": "https://editorinleaf.com/jim-hiller-s-explanation-for-gavin-mckenna-s-limited-ice-time-is-unbelievable?utm_source=RSS",
 "w": 2
 }
 ],
@@ -7048,7 +7064,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -7062,7 +7078,7 @@
 {
 "n": 20,
 "name": "USCHO (college)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.uscho.com/feed/"
 },
@@ -7097,7 +7113,7 @@
 {
 "n": 10,
 "name": "Mile High Hockey (COL)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.milehighhockey.com/rss/index.xml"
 },
@@ -7132,7 +7148,7 @@
 {
 "n": 87,
 "name": "Editor in Leaf (TOR)",
-"note": "2 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
@@ -7153,28 +7169,28 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "4 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "3 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
@@ -7202,7 +7218,7 @@
 {
 "n": 10,
 "name": "Dobber Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dobberhockey.com/feed/"
 },

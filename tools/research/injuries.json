@@ -138,9 +138,9 @@
    "pos": "F",
    "status": "DTD",
    "injury": "lower-body",
-   "ret": "",
-   "detail": "Norris (lower-body) missed practice on Sunday and is expected to miss some time.",
-   "date": "2026-12-27",
+   "ret": "Months",
+   "detail": "Norris (lower-body) will be out for at least a month.",
+   "date": "2026-12-29",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
