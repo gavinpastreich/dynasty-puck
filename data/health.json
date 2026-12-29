@@ -1,7 +1,7 @@
 {
  "problems": {
   "checks:check_depthlog": {
-   "runs": 1,
+   "runs": 2,
    "say": "check_depthlog.py: FAIL no top-six / bottom shuffles",
    "since": "2026-12-28T20:54Z"
   },
