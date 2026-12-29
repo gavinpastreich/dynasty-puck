@@ -1,9 +1,14 @@
 {
  "problems": {
   "checks:check_depthlog": {
-   "runs": 2,
+   "runs": 3,
    "say": "check_depthlog.py: FAIL no top-six / bottom shuffles",
    "since": "2026-12-28T20:54Z"
+  },
+  "checks:check_gate": {
+   "runs": 1,
+   "say": "check_gate.js: FAIL the World Juniors log before the first game: fine",
+   "since": "2026-12-29T12:10Z"
   },
   "checks:check_season": {
    "runs": 3,
