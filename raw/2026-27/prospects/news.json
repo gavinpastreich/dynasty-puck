@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-30T12:53+00:00",
+"fetched": "2026-12-30T17:42+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -1879,6 +1879,14 @@
 "w": 2
 },
 {
+"d": "2026-12-30",
+"k": [],
+"s": "Pensburgh (PIT)",
+"t": "Sergei Murashov is still going to require a lot of patience",
+"u": "https://www.pensburgh.com/analysis/85059/sergei-murashov-is-still-going-to-require-a-lot-of-patience",
+"w": 2
+},
+{
 "d": "2026-12-18",
 "k": [],
 "s": "Pensburgh (PIT)",
@@ -3126,6 +3134,16 @@
 ],
 "n8484759": [
 {
+"d": "2026-12-30",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Senators Loan Carter Yakemchuk",
+"u": "https://www.prohockeyrumors.com/2026/12/senators-assign-carter-yakemchuk.html",
+"w": 2
+},
+{
 "d": "2026-12-14",
 "k": [],
 "s": "Pro Hockey Rumors",
@@ -3591,6 +3609,14 @@
 }
 ],
 "n8484799": [
+{
+"d": "2026-12-30",
+"k": [],
+"s": "Daily Faceoff",
+"t": "Former NHLer Dan Renouf suspended for hit on top Red Wings prospect Michael Hage during Spengler Cup",
+"u": "https://www.dailyfaceoff.com/news/former-nhl-detroit-red-wings-dan-renouf-suspended-hit-top-prospect-michael-hage-during-spengler-cup",
+"w": 2
+},
 {
 "d": "2026-11-28",
 "k": [],
@@ -4553,6 +4579,14 @@
 "w": 2
 },
 {
+"d": "2026-12-30",
+"k": [],
+"s": "Daily Faceoff",
+"t": "‘He’s unbelievable’: Flames’ Cole Reschny has finally come alive at the World Juniors",
+"u": "https://www.dailyfaceoff.com/news/cole-reschny-erupts-canada-world-juniors-norway-cootes-zhilkin-desnoyers-martin",
+"w": 2
+},
+{
 "d": "2026-12-29",
 "k": [],
 "s": "The Win Column (CGY)",
@@ -4632,14 +4666,6 @@
 "s": "Daily Faceoff",
 "t": "Cole Reschny named Canada’s captain for 2027 World Juniors",
 "u": "https://www.dailyfaceoff.com/news/cole-reschny-named-canada-captain-2027-world-juniors",
-"w": 2
-},
-{
-"d": "2026-12-17",
-"k": [],
-"s": "Flames Nation (CGY)",
-"t": "Flames prospect Cole Reschny named captain of Canada’s national junior team",
-"u": "https://flamesnation.ca/news/calgary-flames-prospect-cole-reschny-named-team-canada-captain-2027-world-juniors",
 "w": 2
 }
 ],
@@ -6272,6 +6298,22 @@
 "w": 2
 },
 {
+"d": "2026-12-30",
+"k": [],
+"s": "Editor in Leaf (TOR)",
+"t": "Craig Berube believes Gavin McKenna shouldn't be in the NHL",
+"u": "https://editorinleaf.com/craig-berube-believes-gavin-mckenna-shouldn-t-be-in-the-nhl?utm_source=RSS",
+"w": 2
+},
+{
+"d": "2026-12-30",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Gavin McKenna says Gerard Gallant told him to just play his game in win vs. Ducks",
+"u": "https://theleafsnation.com/news/gavin-mckenna-says-gerard-gallant-told-him-just-play-game",
+"w": 2
+},
+{
 "d": "2026-12-29",
 "k": [],
 "s": "NHL.com",
@@ -6341,22 +6383,6 @@
 "s": "Editor in Leaf (TOR)",
 "t": "Gavin McKenna’s rookie season is drawing comparisons to Sidney Crosby",
 "u": "https://editorinleaf.com/gavin-mckenna-s-rookie-season-is-drawing-comparisons-to-sidney-crosby?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-22",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Alex Ovechkin and Gavin McKenna swap jerseys and exchange sticks after first meeting in NHL",
-"u": "https://russianmachineneverbreaks.com/2026/12/21/alex-ovechkin-gavin-mckenna-jersey-swap-stick-exchange-first-nhl-meeting/",
-"w": 2
-},
-{
-"d": "2026-12-21",
-"k": [],
-"s": "NHL.com",
-"t": "Gavin McKenna Watch: No. 1 pick in 2026 Draft looks to end point drought",
-"u": "https://www.nhl.com/news/gavin-mckenna-watch-first-pick-looks-to-end-point-drought",
 "w": 2
 }
 ],
@@ -6986,6 +7012,14 @@
 {
 "d": "2026-12-30",
 "k": [],
+"s": "Daily Faceoff",
+"t": "Is Maple Leafs prospect Patriks Plūmiņš the next Latvian goalie star?",
+"u": "https://www.dailyfaceoff.com/news/toronto-maple-leafs-patriks-plumins-latvia-goalie-world-juniors-2027",
+"w": 2
+},
+{
+"d": "2026-12-30",
+"k": [],
 "s": "Last Word on Hockey",
 "t": "World Junior Championship Predictions: Team Norway vs Team Latvia – December 30",
 "u": "https://lastwordonsports.com/hockey/2026/12/30/world-junior-championship-predictions-nor-lat/",
@@ -7126,7 +7160,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -7147,7 +7181,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7161,7 +7195,7 @@
 {
 "n": 10,
 "name": "Pensburgh (PIT)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.pensburgh.com/rss/index.xml"
 },
@@ -7210,14 +7244,14 @@
 {
 "n": 87,
 "name": "Editor in Leaf (TOR)",
-"note": "1 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://editorinleaf.com/feed"
 },
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -7301,7 +7335,7 @@
 {
 "n": 9,
 "name": "Last Word on Hockey",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
