@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-30T12:22+00:00",
+"fetched": "2026-12-30T12:53+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -6984,6 +6984,14 @@
 ],
 "n8486253": [
 {
+"d": "2026-12-30",
+"k": [],
+"s": "Last Word on Hockey",
+"t": "World Junior Championship Predictions: Team Norway vs Team Latvia – December 30",
+"u": "https://lastwordonsports.com/hockey/2026/12/30/world-junior-championship-predictions-nor-lat/",
+"w": 1
+},
+{
 "d": "2026-12-28",
 "k": [],
 "s": "The Leafs Nation (TOR)",
@@ -7293,7 +7301,7 @@
 {
 "n": 9,
 "name": "Last Word on Hockey",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
@@ -7314,7 +7322,7 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
