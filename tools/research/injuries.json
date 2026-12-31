@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "note": "Everybody Daily Faceoff's team pages list as hurt, on injured reserve or a game-time decision, read every night. Expected return: from the latest news about him, when it says.",
  "items": [
   {
@@ -120,13 +120,13 @@
    "holdout": false
   },
   {
-   "name": "Jason Zucker",
+   "name": "Jack Quinn",
    "team": "BUF",
    "pos": "F",
    "status": "DTD",
-   "injury": "upper body",
-   "ret": "",
-   "detail": "Zucker (upper body) will return in Florida on Wednesday.",
+   "injury": "undisclosed",
+   "ret": "Day-to-day",
+   "detail": "Quinn (undisclosed) is out vs. Florida on Wednesday and is considered day-to-day.",
    "date": "2026-12-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
@@ -136,7 +136,7 @@
    "name": "Josh Norris",
    "team": "BUF",
    "pos": "F",
-   "status": "DTD",
+   "status": "OUT",
    "injury": "lower-body",
    "ret": "Months",
    "detail": "Norris (lower-body) will be out for at least a month.",
@@ -180,19 +180,6 @@
    "ret": "",
    "detail": "Ostlund (undisclosed) has a chance to travel on Buffalo's upcoming road trip.",
    "date": "2026-12-29",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Ukko-Pekka Luukkonen",
-   "team": "BUF",
-   "pos": "G",
-   "status": "DTD",
-   "injury": "",
-   "ret": "",
-   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -484,6 +471,19 @@
    "holdout": false
   },
   {
+   "name": "Quinton Byfield",
+   "team": "LAK",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-31",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Yakov Trenin",
    "team": "MIN",
    "pos": "F",
@@ -507,6 +507,19 @@
    "date": "2026-12-28",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/minnesota-wild/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Alexandre Texier",
+   "team": "MTL",
+   "pos": "F",
+   "status": "Game-time decision",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2026-12-30",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
    "holdout": false
   },
   {
@@ -566,9 +579,9 @@
    "team": "NJD",
    "pos": "D",
    "status": "DTD",
-   "injury": "undisclosed",
+   "injury": "concussion",
    "ret": "",
-   "detail": "Silaev (undisclosed) left Tuesday’s game vs Utah and did not return.",
+   "detail": "Silaev (concussion) has been placed on IR.",
    "date": "2026-12-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
@@ -692,19 +705,6 @@
    "holdout": false
   },
   {
-   "name": "Ryan Pulock",
-   "team": "NYI",
-   "pos": "D",
-   "status": "IR",
-   "injury": "shoulder",
-   "ret": "",
-   "detail": "Pulock (shoulder) has been activated off IR.",
-   "date": "2026-12-29",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Alberts Smits",
    "team": "NYR",
    "pos": "",
@@ -749,9 +749,9 @@
    "pos": "",
    "status": "IR",
    "injury": "lower-body",
-   "ret": "Months",
-   "detail": "Veleno (lower-body) will be placed on LTIR and is expected to miss 3-to-3.5 months.",
-   "date": "2026-10-10",
+   "ret": "",
+   "detail": "Veleno (lower-body) has a chance to return vs. Dallas on Thursday.",
+   "date": "2026-12-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-rangers/line-combinations",
    "holdout": false
@@ -985,7 +985,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "holdout": false
@@ -1115,7 +1115,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
@@ -1311,19 +1311,6 @@
    "ret": "",
    "detail": "Jenner (finger) is expected to be out for 3-4 weeks.",
    "date": "2026-12-18",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Jordan Kyrou",
-   "team": "WSH",
-   "pos": "F",
-   "status": "DTD",
-   "injury": "upper-body",
-   "ret": "Day-to-day",
-   "detail": "Kyrou (upper-body) will travel on Washington's road trip but is still considered day-to-day.",
-   "date": "2026-12-29",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
    "holdout": false
