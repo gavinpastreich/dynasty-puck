@@ -99,7 +99,7 @@
   "BOS": {
    "team": "Boston Bruins",
    "updated": "2026-12-31",
-   "source": "Russ Macias",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
    "pp1": [
     "JJ Peterka",
@@ -109,11 +109,11 @@
     "Charlie McAvoy"
    ],
    "pp2": [
-    "Matthew Poitras",
+    "James Hagens",
     "Fraser Minten",
     "Casey Mittelstadt",
-    "Mason Lohrei",
-    "James Hagens"
+    "David Pastrnak",
+    "Mason Lohrei"
    ],
    "pk1": [
     "Pavel Zacha",
@@ -128,12 +128,12 @@
     "Connor Clifton"
    ],
    "f1": [
-    "Morgan Geekie",
+    "JJ Peterka",
     "Pavel Zacha",
     "David Pastrnak"
    ],
    "f2": [
-    "JJ Peterka",
+    "Morgan Geekie",
     "Matthew Poitras",
     "Marat Khusnutdinov"
    ],
@@ -163,10 +163,10 @@
     "Michael DiPietro"
    ],
    "pos": {
-    "Morgan Geekie": "F",
+    "JJ Peterka": "F",
     "Pavel Zacha": "F",
     "David Pastrnak": "F",
-    "JJ Peterka": "F",
+    "Morgan Geekie": "F",
     "Matthew Poitras": "F",
     "Marat Khusnutdinov": "F",
     "Casey Mittelstadt": "F",
@@ -741,7 +741,7 @@
   },
   "DAL": {
    "team": "Dallas Stars",
-   "updated": "2026-12-30",
+   "updated": "2026-12-31",
    "source": "Last Game (2026-12-29)",
    "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
    "pp1": [
@@ -802,8 +802,7 @@
     "Tyler Myers"
    ],
    "goalies": [
-    "Jake Oettinger",
-    "Brandon Halverson"
+    "Jake Oettinger"
    ],
    "pos": {
     "Joel Kiviranta": "F",
@@ -824,7 +823,6 @@
     "Lian Bichsel": "D",
     "Tyler Myers": "D",
     "Jake Oettinger": "G",
-    "Brandon Halverson": "G",
     "Kyle Capobianco": "D",
     "Mikko Rantanen": "F",
     "Tyler Seguin": "F",
@@ -927,8 +925,8 @@
   },
   "EDM": {
    "team": "Edmonton Oilers",
-   "updated": "2026-12-30",
-   "source": "Bob Stauffer",
+   "updated": "2026-12-31",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/edmonton-oilers/line-combinations",
    "pp1": [
     "Justin Brazeau",
@@ -1111,7 +1109,7 @@
   "LAK": {
    "team": "Los Angeles Kings",
    "updated": "2026-12-31",
-   "source": "Zach Dooley",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/los-angeles-kings/line-combinations",
    "pp1": [
     "Kevin Fiala",
@@ -2129,7 +2127,7 @@
   "SEA": {
    "team": "Seattle Kraken",
    "updated": "2026-12-31",
-   "source": "Seattle Kraken",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/seattle-kraken/line-combinations",
    "pp1": [
     "Jordan Eberle",
@@ -2408,7 +2406,7 @@
   "TOR": {
    "team": "Toronto Maple Leafs",
    "updated": "2026-12-31",
-   "source": "David Alter",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "pp1": [
     "Kirill Marchenko",
@@ -2418,7 +2416,7 @@
     "Auston Matthews"
    ],
    "pp2": [
-    "Nick Paul",
+    "Dakota Joshua",
     "John Tavares",
     "Easton Cowan",
     "Jack Roslovic",
@@ -2590,7 +2588,7 @@
   "VAN": {
    "team": "Vancouver Canucks",
    "updated": "2026-12-31",
-   "source": "Brendan Batchelor",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/vancouver-canucks/line-combinations",
    "pp1": [
     "Jonathan Lekkerimaki",
@@ -2600,11 +2598,11 @@
     "Liam Ohgren"
    ],
    "pp2": [
-    "Paul Cotter",
+    "Drew O'Connor",
     "Linus Karlsson",
-    "Jacob Quillan",
+    "Trey Fix-Wolansky",
     "Tom Willander",
-    "Trey Fix-Wolansky"
+    "Kirill Kudryavtsev"
    ],
    "pk1": [
     "Ty Mueller",

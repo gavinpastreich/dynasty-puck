@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-31T13:10+00:00",
+"fetched": "2026-12-31T17:55+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -4535,6 +4535,16 @@
 "w": 1
 }
 ],
+"n8485367": [
+{
+"d": "2026-12-31",
+"k": [],
+"s": "Daily Faceoff",
+"t": "An ode to Adam Benák, one of international junior hockey’s all-time greats",
+"u": "https://www.dailyfaceoff.com/news/adam-benak-czechia-minnesota-wild-scouting-report-nhl-world-juniors-hlinka-gretzky-best-ever",
+"w": 2
+}
+],
 "n8485369": [
 {
 "d": "2026-12-26",
@@ -5410,6 +5420,18 @@
 "s": "Pro Hockey Rumors",
 "t": "Will Horcoff To Miss 2027 World Juniors",
 "u": "https://www.prohockeyrumors.com/2026/12/will-horcoff-to-miss-2027-world-juniors.html",
+"w": 2
+}
+],
+"n8485442": [
+{
+"d": "2026-12-31",
+"k": [
+"contract"
+],
+"s": "Daily Faceoff",
+"t": "Hurricanes sign Kurban Limatov to entry-level contract",
+"u": "https://www.dailyfaceoff.com/news/carolina-hurricanes-sign-kurban-limatov-three-year-entry-level-contract-nhl-news-russia-dynamo-moscow",
 "w": 2
 }
 ],
@@ -6350,6 +6372,14 @@
 ],
 "n8486067": [
 {
+"d": "2026-12-31",
+"k": [],
+"s": "The Leafs Nation (TOR)",
+"t": "Top Leafs stories of 2026: Jim Hiller’s horrid mismanagement of Gavin McKenna",
+"u": "https://theleafsnation.com/news/top-toronto-maple-leafs-stories-2026-jim-hiller-mismanagement-gavin-mckenna",
+"w": 2
+},
+{
 "d": "2026-12-30",
 "k": [],
 "s": "Maple Leafs Hot Stove (TOR)",
@@ -6435,14 +6465,6 @@
 "s": "Editor in Leaf (TOR)",
 "t": "One alarming statistic from Gavin McKenna's rookie season",
 "u": "https://editorinleaf.com/one-alarming-statistic-from-gavin-mckenna-s-rookie-season-01mar7d3hdbe?utm_source=RSS",
-"w": 2
-},
-{
-"d": "2026-12-23",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "Gavin McKenna’s rookie season is drawing comparisons to Sidney Crosby",
-"u": "https://editorinleaf.com/gavin-mckenna-s-rookie-season-is-drawing-comparisons-to-sidney-crosby?utm_source=RSS",
 "w": 2
 }
 ],
@@ -7226,7 +7248,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -7238,10 +7260,10 @@
 "url": "https://www.mckeenshockey.com/feed/"
 },
 {
-"n": 20,
+"n": 0,
 "name": "USCHO (college)",
-"note": "0 new matches",
-"ok": true,
+"note": "The read operation timed out",
+"ok": false,
 "url": "https://www.uscho.com/feed/"
 },
 {
@@ -7317,7 +7339,7 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -7406,7 +7428,7 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 11,
+"n": 0,
 "name": "ESPN NHL",
 "note": "0 new matches",
 "ok": true,
