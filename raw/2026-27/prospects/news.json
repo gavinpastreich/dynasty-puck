@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-31T06:01+00:00",
+"fetched": "2026-12-31T12:48+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -5612,6 +5612,16 @@
 "w": 1
 }
 ],
+"n8486023": [
+{
+"d": "2026-12-30",
+"k": [],
+"s": "ESPN NHL",
+"t": "Latvia, Slovakia use close wins to secure quarterfinal spots at world juniors",
+"u": "https://www.espn.com/olympics/hockey/story/_/id/50925137/latvia-slovakia-win-world-junior-hockey-quarterfinals",
+"w": 1
+}
+],
 "n8486024": [
 {
 "d": "2026-12-17",
@@ -5903,6 +5913,14 @@
 }
 ],
 "n8486032": [
+{
+"d": "2026-12-30",
+"k": [],
+"s": "ESPN NHL",
+"t": "Kvasnicka's OT goal carries U.S. past Finland in world junior hockey",
+"u": "https://www.espn.com/olympics/hockey/story/_/id/50914675/jacob-kvasnicka-scores-ot-lift-us-finland-world-junior-hockey",
+"w": 1
+},
 {
 "d": "2026-12-28",
 "k": [],
@@ -7194,21 +7212,21 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 8,
+"n": 0,
 "name": "The Hockey Writers",
-"note": "0 new matches",
-"ok": true,
+"note": "HTTP Error 403: Forbidden",
+"ok": false,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -7229,7 +7247,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7264,7 +7282,7 @@
 {
 "n": 10,
 "name": "Lighthouse Hockey (NYI)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.lighthousehockey.com/rss/index.xml"
 },
@@ -7313,14 +7331,14 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "8 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "5 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
@@ -7341,7 +7359,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "3 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -7388,9 +7406,9 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 11,
 "name": "ESPN NHL",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.espn.com/espn/rss/nhl/news"
 },
