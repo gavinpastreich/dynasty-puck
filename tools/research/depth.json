@@ -191,8 +191,8 @@
   },
   "BUF": {
    "team": "Buffalo Sabres",
-   "updated": "2026-12-30",
-   "source": "Mike Harrington",
+   "updated": "2026-12-31",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "pp1": [
     "Tage Thompson",
@@ -1020,8 +1020,8 @@
   },
   "FLA": {
    "team": "Florida Panthers",
-   "updated": "2026-12-30",
-   "source": "Jameson Olive",
+   "updated": "2026-12-31",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/florida-panthers/line-combinations",
    "pp1": [
     "Brady Tkachuk",
@@ -1031,11 +1031,11 @@
     "Matthew Tkachuk"
    ],
    "pp2": [
-    "Sam Bennett",
+    "Carter Verhaeghe",
     "Anton Lundell",
     "Brad Marchand",
     "Aaron Ekblad",
-    "Carter Verhaeghe"
+    "Uvis Balinskis"
    ],
    "pk1": [
     "Aleksander Barkov",
@@ -1572,18 +1572,18 @@
   },
   "NYI": {
    "team": "New York Islanders",
-   "updated": "2026-12-30",
-   "source": "Stefen Rosner",
+   "updated": "2026-12-31",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "pp1": [
     "Simon Holmstrom",
     "Mathew Barzal",
-    "Ondrej Palat",
+    "Jean-Gabriel Pageau",
     "Matias Maccelli",
     "Matthew Schaefer"
    ],
    "pp2": [
-    "Victor Eklund",
+    "Ondrej Palat",
     "Brayden Schenn",
     "Emil Heineman",
     "Quinn Finley",
@@ -1609,10 +1609,10 @@
    "f2": [
     "Emil Heineman",
     "Brayden Schenn",
-    "Victor Eklund"
+    "Matias Maccelli"
    ],
    "f3": [
-    "Matias Maccelli",
+    "Victor Eklund",
     "Jean-Gabriel Pageau",
     "Quinn Finley"
    ],
@@ -1643,8 +1643,8 @@
     "Ondrej Palat": "F",
     "Emil Heineman": "F",
     "Brayden Schenn": "F",
-    "Victor Eklund": "F",
     "Matias Maccelli": "F",
+    "Victor Eklund": "F",
     "Jean-Gabriel Pageau": "F",
     "Quinn Finley": "F",
     "Kyle MacLean": "F",
@@ -1728,8 +1728,8 @@
     "Sean Durzi"
    ],
    "goalies": [
-    "Dylan Garand",
-    "Joonas Korpisalo"
+    "Joonas Korpisalo",
+    "Dylan Garand"
    ],
    "pos": {
     "Gabriel Perreault": "F",
@@ -1750,8 +1750,8 @@
     "Scott Morrow": "D",
     "Matthew Robertson": "D",
     "Sean Durzi": "D",
-    "Dylan Garand": "G",
     "Joonas Korpisalo": "G",
+    "Dylan Garand": "G",
     "Igor Shesterkin": "G",
     "Eeli Tolvanen": "F",
     "Oliver Bjorkstrand": "F"
@@ -2372,8 +2372,8 @@
     "Maxwell Crozier"
    ],
    "goalies": [
-    "Dennis Hildeby",
-    "Andrei Vasilevskiy"
+    "Andrei Vasilevskiy",
+    "Dennis Hildeby"
    ],
    "pos": {
     "Jake Guentzel": "F",
@@ -2394,8 +2394,8 @@
     "Erik Cernak": "D",
     "Victor Hedman": "D",
     "Maxwell Crozier": "D",
-    "Dennis Hildeby": "G",
     "Andrei Vasilevskiy": "G",
+    "Dennis Hildeby": "G",
     "Pontus Holmberg": "F",
     "Conor Geekie": "F",
     "Emil Lilleberg": "D",
@@ -2747,8 +2747,8 @@
     "Dylan Coghlan"
    ],
    "goalies": [
-    "Adin Hill",
-    "Carter Hart"
+    "Carter Hart",
+    "Adin Hill"
    ],
    "pos": {
     "Trevor Connelly": "F",
@@ -2769,8 +2769,8 @@
     "Noah Hanifin": "D",
     "Parker Wotherspoon": "D",
     "Dylan Coghlan": "D",
-    "Adin Hill": "G",
     "Carter Hart": "G",
+    "Adin Hill": "G",
     "Brett Howden": "F",
     "Victor Olofsson": "F",
     "Rasmus Andersson": "D"
@@ -2778,8 +2778,8 @@
   },
   "WSH": {
    "team": "Washington Capitals",
-   "updated": "2026-12-30",
-   "source": "Sammi Silber",
+   "updated": "2026-12-31",
+   "source": "Last Game (2026-12-30)",
    "url": "https://www.dailyfaceoff.com/teams/washington-capitals/line-combinations",
    "pp1": [
     "Ilya Protas",

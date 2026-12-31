@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-31T12:48+00:00",
+"fetched": "2026-12-31T13:10+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -7217,10 +7217,10 @@
 "url": "https://thehockeynews.com/feed"
 },
 {
-"n": 0,
+"n": 8,
 "name": "The Hockey Writers",
-"note": "HTTP Error 403: Forbidden",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
@@ -7408,7 +7408,7 @@
 {
 "n": 11,
 "name": "ESPN NHL",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.espn.com/espn/rss/nhl/news"
 },
