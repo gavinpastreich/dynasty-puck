@@ -1,4 +1,4 @@
-Dynasty Puck HQ build 2027-01-01T13:39:58
+Dynasty Puck HQ build 2027-01-01T18:10:58
   ! Semyon Varlamov: projected SV% was .000 in the Fantrax file; filled 0.896 from his projected GAA (line over 76 goalies: SV% = 0.900 -0.0180 x (GAA - 2.92))
 Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   > Arber Xhekaj: CGN -> ROO (Fantrax)
@@ -106,7 +106,7 @@ Fantrax: synced 622 rostered players, 126 future picks, 14 teams in standings
   < John Gibson: dropped by M.M since the CSV export (Fantrax)
   < Alex Lyon: dropped by nbracken since the CSV export (Fantrax)
   < Jakub Dobes: dropped by nebsnave since the CSV export (Fantrax)
-Fantrax sync (2027-01-01T13:39:59+00:00): 622 rostered; changes vs CSV: {'owner': 80, 'dropped': 25}
+Fantrax sync (2027-01-01T18:10:59+00:00): 622 rostered; changes vs CSV: {'owner': 80, 'dropped': 25}
 Fantrax ADP: 281 players drafted on average before pick 280 (of 972 listed)
   ~ contract sheet: Lawson Crouse's Contract Signed is 71.06, not a year: 2026 (a BID deal first paid in 2026-27)
   ~ contract sheet: Carter Hart's Contract Signed is 76.73, not a year: 2026 (a BID deal first paid in 2026-27)
@@ -176,7 +176,7 @@ Goalie reconcile: 2025-26 GP & W match NHL for 96/96
 NHL schedule: games per team Counter({84: 32})
 NHL games outside the fantasy calendar: 0
 Opponent factors: 649 games this season, 1312 last; SD across teams {'SOG': 0.059, 'Hit': 0.061, 'Blk': 0.07, 'G': 0.091, 'SF': 0.065, 'GF': 0.077, 'W': 0.169}
-Depth (Daily Faceoff, 2027-01-01): 1214 line/PP/goalie tags; injuries matched 93/94, 0 with old news
+Depth (Daily Faceoff, 2027-01-01): 1215 line/PP/goalie tags; injuries matched 93/94, 0 with old news
 Availability: 1065 players from weekly games (10 weeks, 13 stored), 183 with no NHL games yet; 1254 injured player-weeks left out (+702 day-to-day weeks for the long run); lineups from 32 depth charts
 NHL roster snapshot 2027-01-01: 803 players on NHL rosters; 225 owned players on none
 Season to date: Cor pbp

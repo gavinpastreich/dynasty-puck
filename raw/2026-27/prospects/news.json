@@ -1,5 +1,5 @@
 {
-"fetched": "2027-01-01T13:42+00:00",
+"fetched": "2027-01-01T18:15+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -592,6 +592,16 @@
 "d28:maddoxschultz": [
 {
 "d": "2027-01-01",
+"k": [
+"honor"
+],
+"s": "The Hockey News",
+"t": "Maddox Schultz Continues To Excel As Canada Cruises Past Czechia At World Junior Championship",
+"u": "https://thehockeynews.com/news/latest-news/maddox-schultz-continues-to-excel-as-canada-cruises-past-czechia-at-world-junior-championship",
+"w": 2
+},
+{
+"d": "2027-01-01",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
 "t": "Canada clinches first place with blowout World Juniors win over Czechia",
@@ -682,14 +692,6 @@
 "s": "Daily Faceoff",
 "t": "Why 16-year-old (future) Canadian World Junior star Maddox Schultz is drawing comparisons to Crosby, Celebrini",
 "u": "https://www.dailyfaceoff.com/news/maddox-schultz-scouting-report-world-juniors-iihf-2027-regina-pats",
-"w": 2
-},
-{
-"d": "2026-12-08",
-"k": [],
-"s": "Sportsnet",
-"t": "Donskov expects DuPont and Schultz to make big impacts for Canada at WJHC",
-"u": "https://www.sportsnet.ca/world-juniors/video/donskov-expects-dupont-and-schultz-to-make-big-impacts-for-canada-at-wjhc/",
 "w": 2
 }
 ],
@@ -4024,6 +4026,16 @@
 ],
 "n8484873": [
 {
+"d": "2027-01-01",
+"k": [
+"hot"
+],
+"s": "NHL.com",
+"t": "Hutson named NHL Rookie of the Month for December",
+"u": "https://www.nhl.com/news/cole-hutson-named-nhl-rookie-of-the-month-for-december-2026",
+"w": 2
+},
+{
 "d": "2026-12-29",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -4115,14 +4127,6 @@
 "s": "RotoWire NHL player news",
 "t": "Cole Hutson: Riding 10-game point streak",
 "u": "https://www.rotowire.com//hockey/player/cole-hutson-7187",
-"w": 2
-},
-{
-"d": "2026-12-14",
-"k": [],
-"s": "NHL.com",
-"t": "NHL EDGE stats: Cole Hutson’s case for Calder Trophy",
-"u": "https://www.nhl.com/news/nhl-edge-stats-cole-hutson-washington-capitals-2026-27",
 "w": 2
 }
 ],
@@ -6243,6 +6247,14 @@
 "d": "2027-01-01",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
+"t": "What Caleb Malhotra said about his dad skipping Canucks practice to watch World Juniors",
+"u": "https://dailyhive.com/offside/what-malhotra-said-dad-skipping-canucks-practice-watch-world-juniors",
+"w": 2
+},
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
 "t": "Canada clinches first place with blowout World Juniors win over Czechia",
 "u": "https://dailyhive.com/offside/canada-czechia-blowout-world-juniors",
 "w": 1
@@ -6327,14 +6339,6 @@
 "s": "Daily Hive Offside (VAN)",
 "t": "Steve Nash has hilarious response to Canucks prospect Malhotra's four-point night",
 "u": "https://dailyhive.com/offside/steve-nash-hilarious-response-canucks-prospect-malhotra",
-"w": 2
-},
-{
-"d": "2026-12-21",
-"k": [],
-"s": "Canucks Army (VAN)",
-"t": "Canucks prospect Caleb Malhotra puts up four points in pre-tournament matchup vs. Sweden",
-"u": "https://canucksarmy.com/news/vancouver-canucks-prospect-caleb-malhotra-four-points-pre-tournament-matchup-vs-sweden",
 "w": 2
 }
 ],
@@ -7219,7 +7223,7 @@
 },
 "sources": [
 {
-"n": 64,
+"n": 65,
 "name": "NHL.com stories by player",
 "note": "489 players asked",
 "ok": true,
@@ -7242,7 +7246,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -7361,7 +7365,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "2 new matches",
+"note": "3 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
