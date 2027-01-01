@@ -1,5 +1,5 @@
 {
-"fetched": "2026-12-31T17:55+00:00",
+"fetched": "2027-01-01T05:09+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -253,16 +253,6 @@
 "w": 2
 }
 ],
-"d27:jamieglance": [
-{
-"d": "2026-11-16",
-"k": [],
-"s": "CHL (Canadian Hockey League)",
-"t": "Meet Team CHL: Jamie Glance returns in new colours",
-"u": "https://chl.ca/article/meet-team-chl-jamie-glance-returns-in-new-colours",
-"w": 2
-}
-],
 "d27:jaxonjacobson": [
 {
 "d": "2026-11-30",
@@ -274,6 +264,14 @@
 }
 ],
 "d27:jonahneuenschwander": [
+{
+"d": "2026-12-31",
+"k": [],
+"s": "The Hockey News",
+"t": "'I Know What's Coming At Me': Neuenschwander Leaning On World Juniors Experience To Elevate Switzerland",
+"u": "https://thehockeynews.com/news/latest-news/i-know-whats-coming-at-me-neuenschwander-leaning-on-world-juniors-experience-to-elevate-switzerland",
+"w": 2
+},
 {
 "d": "2026-11-18",
 "k": [],
@@ -416,16 +414,6 @@
 "s": "Draft Prospects Hockey",
 "t": "2027 NHL Draft Prospect Report – Sergei Skvortsov (LW)",
 "u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-sergei-skvortsov-lw",
-"w": 1
-}
-],
-"d27:lennikokkonen": [
-{
-"d": "2026-11-16",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL PROSPECTS: FINLAND Early Season Favourites – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated prospect Taking a Big Step",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-finland-early-season-favourites-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step/",
 "w": 1
 }
 ],
@@ -603,6 +591,22 @@
 ],
 "d28:maddoxschultz": [
 {
+"d": "2027-01-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canada clinches first place with blowout World Juniors win over Czechia",
+"u": "https://dailyhive.com/offside/canada-czechia-blowout-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-31",
+"k": [],
+"s": "Sportsnet",
+"t": "World Juniors Highlights: Canada 5,  Czechia 1",
+"u": "https://www.sportsnet.ca/world-juniors/video/world-juniors-highlights-canada-5-czechia-1/",
+"w": 1
+},
+{
 "d": "2026-12-29",
 "k": [
 "hot"
@@ -687,22 +691,6 @@
 "t": "Donskov expects DuPont and Schultz to make big impacts for Canada at WJHC",
 "u": "https://www.sportsnet.ca/world-juniors/video/donskov-expects-dupont-and-schultz-to-make-big-impacts-for-canada-at-wjhc/",
 "w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Sportsnet",
-"t": "Landon DuPont, Maddox Schultz lead Canadian roster for world juniors",
-"u": "https://www.sportsnet.ca/world-juniors/article/landon-dupont-maddox-schultz-lead-canadian-roster-for-world-juniors/",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "Team Canada’s 2027 World Juniors roster revealed",
-"u": "https://dailyhive.com/offside/canada-2027-world-juniors-roster",
-"w": 1
 }
 ],
 "n8481707": [
@@ -1107,30 +1095,6 @@
 "t": "Trophy Tracker: Wallstedt is Vezina pick as top goalie after start with Wild",
 "u": "https://www.nhl.com/news/vezina-trophy-tracker-wild-jesper-wallstedt-early-favorite-november-19-2026",
 "w": 2
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "NHL.com",
-"t": "Scheifele leads 3 Stars of the Week, had eight points in three games",
-"u": "https://www.nhl.com/news/scheifele-wallstedt-ehlers-named-nhl-3-stars-of-week-november-16-2026",
-"w": 2
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "NHL.com",
-"t": "NHL EDGE stats behind Wallstedt’s breakout season for Wild",
-"u": "https://www.nhl.com/news/nhl-edge-stats-jesper-wallstedt-minnesota-wild-2026-27",
-"w": 2
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Sportsnet",
-"t": "Jets’ Scheifele leads NHL’s three stars after setting franchise scoring record",
-"u": "https://www.sportsnet.ca/nhl/article/jets-scheifele-leads-nhls-three-stars-after-setting-franchise-scoring-record/",
-"w": 1
 }
 ],
 "n8482666": [
@@ -1196,14 +1160,6 @@
 "s": "Habs Eyes on the Prize (MTL)",
 "t": "Tuesday Habs Headlines: Rookies, Reports, and Records",
 "u": "https://www.habseyesontheprize.com/habs-headlines-fowler-currently-leads-rookies-calder-consideration-mcdavid-ties-gretzky-assist-record-canadiens-injuries/",
-"w": 1
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Habs Eyes on the Prize (MTL)",
-"t": "Montreal Canadiens recall Brett Berard from Laval Rocket",
-"u": "https://www.habseyesontheprize.com/montreal-canadiens-recall-brett-berard-from-laval-rocket/",
 "w": 1
 }
 ],
@@ -1318,24 +1274,6 @@
 "s": "The Hockey Writers",
 "t": "Oilers Face a Difficult Decision With Isaac Howard",
 "u": "https://thehockeywriters.com/oilers-face-a-difficult-decision-with-isaac-howard/",
-"w": 2
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Sportsnet",
-"t": "Oilers activate Isaac Howard, loan him to AHL Bakersfield",
-"u": "https://www.sportsnet.ca/nhl/article/oilers-activate-isaac-howard-loan-him-to-ahl-bakersfield/",
-"w": 2
-},
-{
-"d": "2026-11-16",
-"k": [
-"sent down"
-],
-"s": "Pro Hockey Rumors",
-"t": "Oilers Activate, Reassign Isaac Howard",
-"u": "https://www.prohockeyrumors.com/2026/11/oilers-activate-reassign-isaac-howard.html",
 "w": 2
 }
 ],
@@ -2267,6 +2205,14 @@
 ],
 "n8484170": [
 {
+"d": "2026-12-31",
+"k": [],
+"s": "RotoWire NHL player news",
+"t": "Jacob Fowler: Undefeated in regulation in last five games",
+"u": "https://www.rotowire.com//hockey/player/jacob-fowler-6988",
+"w": 2
+},
+{
 "d": "2026-12-02",
 "k": [],
 "s": "NHL.com (team site)",
@@ -2321,14 +2267,6 @@
 "t": "Tuesday Habs Headlines: Rookies, Reports, and Records",
 "u": "https://www.habseyesontheprize.com/habs-headlines-fowler-currently-leads-rookies-calder-consideration-mcdavid-ties-gretzky-assist-record-canadiens-injuries/",
 "w": 1
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "NHL.com",
-"t": "Trophy Tracker: Fowler of Canadiens choice for Calder as best rookie",
-"u": "https://www.nhl.com/news/calder-trophy-tracker-montreal-canadiens-jacob-fowler-early-favorite-november-16-2026",
-"w": 2
 }
 ],
 "n8484177": [
@@ -4000,6 +3938,16 @@
 ],
 "n8484857": [
 {
+"d": "2027-01-01",
+"k": [
+"sent down"
+],
+"s": "Pro Hockey Rumors",
+"t": "Kings Activate Darcy Kuemper; Reassign Carter George",
+"u": "https://www.prohockeyrumors.com/2026/12/kings-activate-darcy-kuemper-reassign-carter-george.html",
+"w": 2
+},
+{
 "d": "2026-12-22",
 "k": [
 "call-up"
@@ -4557,6 +4505,14 @@
 ],
 "n8485371": [
 {
+"d": "2027-01-01",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Carson Carels and Cole Reschny stand out as Canada knocks down Czechia to win group at the 2027 World Juniors",
+"u": "https://thewincolumn.ca/2026/12/31/carson-carels-and-cole-reschny-stand-out-as-canada-knocks-down-czechia-to-win-group-at-the-2027-world-juniors/",
+"w": 2
+},
+{
 "d": "2026-12-30",
 "k": [],
 "s": "The Win Column (CGY)",
@@ -4644,14 +4600,6 @@
 "s": "Sportsnet",
 "t": "Reschny nets go-ahead goal as Canada tops Finland in exhibition ahead of WJC",
 "u": "https://www.sportsnet.ca/world-juniors/article/reschny-nets-go-ahead-goal-as-canada-tops-finland-in-exhibition-ahead-of-wjc/",
-"w": 2
-},
-{
-"d": "2026-12-17",
-"k": [],
-"s": "NHL.com",
-"t": "Flames prospect Reschny named Canada captain for World Juniors",
-"u": "https://www.nhl.com/news/calgary-flames-prospect-cole-reschny-named-canada-wjc-captain",
 "w": 2
 }
 ],
@@ -4751,6 +4699,14 @@
 ],
 "n8485385": [
 {
+"d": "2027-01-01",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks at World Juniors: Malhotra scores again as Canada goes undefeated in group stage",
+"u": "https://canucksarmy.com/news/vancouver-canucks-world-juniors-caleb-malhotra-scores-canada-undefeated-group-stage",
+"w": 1
+},
+{
 "d": "2026-12-31",
 "k": [],
 "s": "Canucks Army (VAN)",
@@ -4844,16 +4800,6 @@
 "t": "These 6 Canucks prospects are playing in the World Juniors this year",
 "u": "https://dailyhive.com/offside/canucks-prospects-2027-world-juniors",
 "w": 1
-},
-{
-"d": "2026-12-22",
-"k": [
-"honor"
-],
-"s": "Canucks Army (VAN)",
-"t": "What to expect from Canucks’ Braeden Cootes for Canada at 2027 World Junior Championships",
-"u": "https://canucksarmy.com/news/what-expect-vancouver-canucks-braeden-cootes-canada-2027-world-junior-championships",
-"w": 2
 }
 ],
 "n8485387": [
@@ -4899,6 +4845,14 @@
 }
 ],
 "n8485388": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Pro Hockey Rumors",
+"t": "Islanders Place Ryan Pulock, Ben Hutton On IR; Recall Liam Foudy, Isaiah George",
+"u": "https://www.prohockeyrumors.com/2026/12/islanders-place-ryan-pulock-ben-hutton-on-ir-recall-liam-foudy-isaiah-george.html",
+"w": 1
+},
 {
 "d": "2026-12-30",
 "k": [
@@ -5017,6 +4971,14 @@
 }
 ],
 "n8485399": [
+{
+"d": "2026-12-31",
+"k": [],
+"s": "Sportsnet",
+"t": "World Juniors Highlights: Canada 5,  Czechia 1",
+"u": "https://www.sportsnet.ca/world-juniors/video/world-juniors-highlights-canada-5-czechia-1/",
+"w": 1
+},
 {
 "d": "2026-12-30",
 "k": [],
@@ -5149,22 +5111,6 @@
 "s": "NHL Rumors",
 "t": "Simon Edvinsson Trade Talks Picking Up, and the Sharks Haven’t Included Michael Misa",
 "u": "https://nhlrumors.com/simon-edvinsson-trade-talks-picking-up-and-the-sharks-havent-included-michael-misa/2026/11/25/",
-"w": 2
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "NHL Rumors",
-"t": "NHL Rumors: Luke Kunin, Evegeni Malkin, Michael Misa, and the Toronto Maple Leafs",
-"u": "https://s47317.pcdn.co/kunin-malkin-misa-maple-leafs/2026/11/16/",
-"w": 2
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "NHL Rumors",
-"t": "NHL Rumors: Luke Kunin, Evgeni Malkin, Michael Misa, and the Toronto Maple Leafs",
-"u": "https://nhlrumors.com/kunin-malkin-misa-maple-leafs/2026/11/16/",
 "w": 2
 }
 ],
@@ -5330,14 +5276,6 @@
 "s": "Daily Faceoff",
 "t": "Can Porter Martone, Gavin McKenna work their way back into Calder conversation?",
 "u": "https://www.dailyfaceoff.com/news/calder-trophy-race-odds-gavin-mckenna-porter-martone-jacob-fowler-leafs-flyers-canadiens",
-"w": 2
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Broad Street Hockey (PHI)",
-"t": "Porter Martone’s slow start exposes a major Flyers roster problem",
-"u": "https://www.broadstreethockey.com/post/porter-martones-slow-start-exposes-a-major-flyers-roster-problem/",
 "w": 2
 }
 ],
@@ -5543,6 +5481,14 @@
 }
 ],
 "n8486016": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks at World Juniors: Malhotra scores again as Canada goes undefeated in group stage",
+"u": "https://canucksarmy.com/news/vancouver-canucks-world-juniors-caleb-malhotra-scores-canada-undefeated-group-stage",
+"w": 1
+},
 {
 "d": "2026-12-31",
 "k": [],
@@ -5808,6 +5754,22 @@
 ],
 "n8486029": [
 {
+"d": "2027-01-01",
+"k": [],
+"s": "The Win Column (CGY)",
+"t": "Carson Carels and Cole Reschny stand out as Canada knocks down Czechia to win group at the 2027 World Juniors",
+"u": "https://thewincolumn.ca/2026/12/31/carson-carels-and-cole-reschny-stand-out-as-canada-knocks-down-czechia-to-win-group-at-the-2027-world-juniors/",
+"w": 2
+},
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canada clinches first place with blowout World Juniors win over Czechia",
+"u": "https://dailyhive.com/offside/canada-czechia-blowout-world-juniors",
+"w": 1
+},
+{
 "d": "2026-12-30",
 "k": [],
 "s": "The Win Column (CGY)",
@@ -5936,6 +5898,14 @@
 ],
 "n8486032": [
 {
+"d": "2026-12-31",
+"k": [],
+"s": "Sportsnet",
+"t": "Sweden’s Hakansson given game misconduct after boarding USA’s Cullen",
+"u": "https://www.sportsnet.ca/video/swedens-hakansson-given-game-misconduct-after-boarding-usas-cullen/",
+"w": 2
+},
+{
 "d": "2026-12-30",
 "k": [],
 "s": "ESPN NHL",
@@ -6032,24 +6002,6 @@
 "t": "Islanders Prospect Report: Nov. 24, 2026",
 "u": "https://www.nhl.com/news/islanders-prospect-report-nov-16-2026-x0104",
 "w": 1
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "NHL.com (team site)",
-"t": "Islanders Prospect Report: Nov. 16, 2026",
-"u": "https://www.nhl.com/news/islanders-prospect-report-nov-16-2026",
-"w": 1
-}
-],
-"n8486037": [
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Draft Prospects Hockey",
-"t": "Game Report – Soo Greyhounds 5 – London Knights 4 – November 13th, 2026",
-"u": "https://draftprospectshockey.com/articles/game-report-soo-greyhounds-5-london-knights-4-november-13th-2026",
-"w": 1
 }
 ],
 "n8486040": [
@@ -6078,6 +6030,16 @@
 "t": "Islanders Prospect Report: Dec. 7, 2026",
 "u": "https://www.nhl.com/news/islanders-prospect-report-dec-7-2026",
 "w": 1
+}
+],
+"n8486043": [
+{
+"d": "2026-12-31",
+"k": [],
+"s": "Sportsnet",
+"t": "Sweden’s Hakansson given game misconduct after boarding USA’s Cullen",
+"u": "https://www.sportsnet.ca/video/swedens-hakansson-given-game-misconduct-after-boarding-usas-cullen/",
+"w": 2
 }
 ],
 "n8486044": [
@@ -6178,6 +6140,14 @@
 ],
 "n8486048": [
 {
+"d": "2027-01-01",
+"k": [],
+"s": "Flames Nation (CGY)",
+"t": "How Flames prospects performed at the 2027 World Juniors – final day of round robin",
+"u": "https://flamesnation.ca/news/calgary-flames-prospects-2027-world-juniors-reschny-carels-canada-czechia",
+"w": 1
+},
+{
 "d": "2026-12-23",
 "k": [],
 "s": "Daily Hive Offside (VAN)",
@@ -6230,16 +6200,6 @@
 "w": 2
 }
 ],
-"n8486051": [
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Draft Prospects Hockey",
-"t": "Game Report – Soo Greyhounds 5 vs Sarnia Sting 4 – November 15th, 2026",
-"u": "https://draftprospectshockey.com/articles/game-report-soo-greyhounds-5-vs-sarnia-sting-4-november-15th-2026",
-"w": 1
-}
-],
 "n8486057": [
 {
 "d": "2026-12-22",
@@ -6253,6 +6213,14 @@
 }
 ],
 "n8486059": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canada clinches first place with blowout World Juniors win over Czechia",
+"u": "https://dailyhive.com/offside/canada-czechia-blowout-world-juniors",
+"w": 1
+},
 {
 "d": "2026-12-30",
 "k": [],
@@ -6271,6 +6239,14 @@
 }
 ],
 "n8486065": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canada clinches first place with blowout World Juniors win over Czechia",
+"u": "https://dailyhive.com/offside/canada-czechia-blowout-world-juniors",
+"w": 1
+},
 {
 "d": "2026-12-30",
 "k": [],
@@ -6359,14 +6335,6 @@
 "s": "Canucks Army (VAN)",
 "t": "Canucks prospect Caleb Malhotra puts up four points in pre-tournament matchup vs. Sweden",
 "u": "https://canucksarmy.com/news/vancouver-canucks-prospect-caleb-malhotra-four-points-pre-tournament-matchup-vs-sweden",
-"w": 2
-},
-{
-"d": "2026-12-07",
-"k": [],
-"s": "Pro Hockey Rumors",
-"t": "Canada World Juniors Notes: Malhotra, Martin, Schultz",
-"u": "https://www.prohockeyrumors.com/2026/12/canada-world-juniors-notes-malhotra-martin-schultz.html",
 "w": 2
 }
 ],
@@ -6478,17 +6446,15 @@
 "w": 2
 }
 ],
-"n8486072": [
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Draft Prospects Hockey",
-"t": "Game Report – Soo Greyhounds 5 – London Knights 4 – November 13th, 2026",
-"u": "https://draftprospectshockey.com/articles/game-report-soo-greyhounds-5-london-knights-4-november-13th-2026",
-"w": 1
-}
-],
 "n8486074": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks at World Juniors: Malhotra scores again as Canada goes undefeated in group stage",
+"u": "https://canucksarmy.com/news/vancouver-canucks-world-juniors-caleb-malhotra-scores-canada-undefeated-group-stage",
+"w": 1
+},
 {
 "d": "2026-12-31",
 "k": [],
@@ -6578,14 +6544,6 @@
 "t": "What to expect from Canucks’ Lucian Bernat for Slovakia at 2027 World Junior Championships",
 "u": "https://canucksarmy.com/news/what-expect-vancouver-canucks-lucian-bernat-slovakia-2027-world-junior-championships",
 "w": 1
-},
-{
-"d": "2026-12-22",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "9 best performances by Canucks prospects in World Juniors history",
-"u": "https://dailyhive.com/offside/9-best-canucks-prospects-world-junior-history",
-"w": 1
 }
 ],
 "n8486083": [
@@ -6609,6 +6567,22 @@
 }
 ],
 "n8486085": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Daily Hive Offside (VAN)",
+"t": "Canada clinches first place with blowout World Juniors win over Czechia",
+"u": "https://dailyhive.com/offside/canada-czechia-blowout-world-juniors",
+"w": 1
+},
+{
+"d": "2026-12-31",
+"k": [],
+"s": "Sportsnet",
+"t": "World Juniors Highlights: Canada 5,  Czechia 1",
+"u": "https://www.sportsnet.ca/world-juniors/video/world-juniors-highlights-canada-5-czechia-1/",
+"w": 1
+},
 {
 "d": "2026-12-18",
 "k": [],
@@ -6728,6 +6702,14 @@
 ],
 "n8486088": [
 {
+"d": "2027-01-01",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks at World Juniors: Malhotra scores again as Canada goes undefeated in group stage",
+"u": "https://canucksarmy.com/news/vancouver-canucks-world-juniors-caleb-malhotra-scores-canada-undefeated-group-stage",
+"w": 1
+},
+{
 "d": "2026-12-31",
 "k": [],
 "s": "Canucks Army (VAN)",
@@ -6767,14 +6749,6 @@
 "s": "Canucks Army (VAN)",
 "t": "Canucks prospect Connor Davis listed on Steven Ellis’s top-5 late-round steals from 2026 NHL Draft",
 "u": "https://canucksarmy.com/news/vancouver-canucks-prospect-connor-davis-listed-steven-ellis-top-5-late-round-steals-2026-nhl-entry-draft",
-"w": 1
-},
-{
-"d": "2026-11-16",
-"k": [],
-"s": "Daily Hive Offside (VAN)",
-"t": "4 Vancouver Canucks prospects who are heating up right now",
-"u": "https://dailyhive.com/offside/canucks-prospects-heating-up",
 "w": 1
 }
 ],
@@ -6923,6 +6897,14 @@
 }
 ],
 "n8486104": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Oliver Suvanto scores fourth goal in four games, adds assist in Finland’s win over Slovakia at World Juniors",
+"u": "https://russianmachineneverbreaks.com/2026/12/31/oliver-suvanto-scores-fourth-goal-four-games-assists-finland-win-slovakia-world-juniors/",
+"w": 2
+},
 {
 "d": "2026-12-30",
 "k": [],
@@ -7162,7 +7144,25 @@
 "w": 2
 }
 ],
+"n8486302": [
+{
+"d": "2026-12-31",
+"k": [],
+"s": "CHL (Canadian Hockey League)",
+"t": "2027 World Juniors – Lars Steiner post-game – Dec. 31",
+"u": "https://chl.ca/article/2027-world-juniors-lars-steiner-post-game-dec-31",
+"w": 2
+}
+],
 "n8486307": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "Canucks Army (VAN)",
+"t": "Canucks at World Juniors: Malhotra scores again as Canada goes undefeated in group stage",
+"u": "https://canucksarmy.com/news/vancouver-canucks-world-juniors-caleb-malhotra-scores-canada-undefeated-group-stage",
+"w": 1
+},
 {
 "d": "2026-12-31",
 "k": [],
@@ -7211,7 +7211,7 @@
 },
 "sources": [
 {
-"n": 65,
+"n": 64,
 "name": "NHL.com stories by player",
 "note": "489 players asked",
 "ok": true,
@@ -7234,7 +7234,7 @@
 {
 "n": 50,
 "name": "The Hockey News",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeynews.com/feed"
 },
@@ -7248,7 +7248,7 @@
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "2 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
@@ -7260,16 +7260,16 @@
 "url": "https://www.mckeenshockey.com/feed/"
 },
 {
-"n": 0,
+"n": 20,
 "name": "USCHO (college)",
-"note": "The read operation timed out",
-"ok": false,
+"note": "0 new matches",
+"ok": true,
 "url": "https://www.uscho.com/feed/"
 },
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7339,7 +7339,7 @@
 {
 "n": 10,
 "name": "The Leafs Nation (TOR)",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://theleafsnation.com/feed"
 },
@@ -7353,35 +7353,35 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "1 new matches",
+"note": "6 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
 {
 "n": 10,
 "name": "Canucks Army (VAN)",
-"note": "0 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://canucksarmy.com/feed"
 },
 {
 "n": 10,
 "name": "Flames Nation (CGY)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://flamesnation.ca/feed"
 },
 {
 "n": 10,
 "name": "The Win Column (CGY)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://thewincolumn.ca/feed/"
 },
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },
@@ -7395,7 +7395,7 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "5 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
@@ -7444,14 +7444,14 @@
 {
 "n": 5,
 "name": "RotoWire NHL player news",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.rotowire.com/rss/news.php?sport=NHL"
 },
 {
 "n": 10,
 "name": "CHL (Canadian Hockey League)",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://chl.ca/feed/"
 },
