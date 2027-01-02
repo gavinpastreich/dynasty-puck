@@ -1,5 +1,5 @@
 {
-"fetched": "2027-01-02T12:22+00:00",
+"fetched": "2027-01-02T16:57+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -159,6 +159,14 @@
 ],
 "d27:dimazhilkin": [
 {
+"d": "2027-01-02",
+"k": [],
+"s": "Daily Faceoff",
+"t": "2027 NHL Draft’s Dima Zhilkin is a fiery ball of chaos",
+"u": "https://www.dailyfaceoff.com/news/dima-zhilkin-2027-nhl-draft-scouting-report-world-juniors-team-canada-iihf-chaos-ouch",
+"w": 2
+},
+{
 "d": "2026-12-30",
 "k": [],
 "s": "The Win Column (CGY)",
@@ -256,6 +264,14 @@
 }
 ],
 "d27:jonahneuenschwander": [
+{
+"d": "2027-01-02",
+"k": [],
+"s": "Dobber Hockey",
+"t": "The Journey: Four Games to Change My Mind — Early Impressions From the 2027 World Juniors",
+"u": "https://dobberhockey.com/2027/01/02/the-journey-four-games-to-change-my-mind-early-impressions-from-the-2027-world-juniors/",
+"w": 1
+},
 {
 "d": "2026-12-31",
 "k": [],
@@ -523,6 +539,14 @@
 ],
 "d27:sammynelson": [
 {
+"d": "2027-01-02",
+"k": [],
+"s": "Dobber Hockey",
+"t": "The Journey: Four Games to Change My Mind — Early Impressions From the 2027 World Juniors",
+"u": "https://dobberhockey.com/2027/01/02/the-journey-four-games-to-change-my-mind-early-impressions-from-the-2027-world-juniors/",
+"w": 1
+},
+{
 "d": "2026-12-30",
 "k": [],
 "s": "USCHO (college)",
@@ -750,6 +774,14 @@
 }
 ],
 "n8482123": [
+{
+"d": "2027-01-02",
+"k": [],
+"s": "ESPN NHL",
+"t": "Blackhawks goalie Commesso gets win in first game against hometown Bruins",
+"u": "https://www.espn.com/nhl/story/_/id/50941707/blackhawks-goalie-drew-commesso-win-hometown-bruins",
+"w": 2
+},
 {
 "d": "2026-12-20",
 "k": [],
@@ -2173,6 +2205,14 @@
 ],
 "n8484170": [
 {
+"d": "2027-01-02",
+"k": [],
+"s": "NHL.com (team site)",
+"t": "Lane Hutson earns Molson Cup honor for December",
+"u": "https://www.nhl.com/news/lane-hutson-earns-molson-cup-honor-for-december-jan-2-2027",
+"w": 1
+},
+{
 "d": "2026-12-31",
 "k": [],
 "s": "RotoWire NHL player news",
@@ -2298,6 +2338,14 @@
 }
 ],
 "n8484197": [
+{
+"d": "2027-01-02",
+"k": [],
+"s": "The Hockey Writers",
+"t": "Blackhawks’ Chemistry With Oliver Moore and Frank Nazar Is Working Well",
+"u": "https://thehockeywriters.com/blackhawks-chemistry-with-oliver-moore-and-frank-nazar-is-working-well/",
+"w": 2
+},
 {
 "d": "2026-12-18",
 "k": [],
@@ -2547,6 +2595,14 @@
 }
 ],
 "n8484221": [
+{
+"d": "2026-12-30",
+"k": [],
+"s": "McKeen's Hockey",
+"t": "McKeen’s Dynasty Battle: Matthew Wood vs. Calum Ritchie – Two Different Paths to 30 Points",
+"u": "https://www.mckeenshockey.com/nhl-blog/mckeens-dynasty-battle-matthew-wood-vs-calum-ritchie-paths-30-points/",
+"w": 2
+},
 {
 "d": "2026-12-09",
 "k": [],
@@ -2833,6 +2889,14 @@
 }
 ],
 "n8484241": [
+{
+"d": "2026-12-30",
+"k": [],
+"s": "McKeen's Hockey",
+"t": "McKeen’s Dynasty Battle: Matthew Wood vs. Calum Ritchie – Two Different Paths to 30 Points",
+"u": "https://www.mckeenshockey.com/nhl-blog/mckeens-dynasty-battle-matthew-wood-vs-calum-ritchie-paths-30-points/",
+"w": 2
+},
 {
 "d": "2026-12-12",
 "k": [],
@@ -6304,6 +6368,14 @@
 ],
 "n8486067": [
 {
+"d": "2027-01-02",
+"k": [],
+"s": "Sportsnet",
+"t": "Quick Shifts: How will Gerard Gallant treat Gavin McKenna?",
+"u": "https://www.sportsnet.ca/nhl/article/quick-shifts-how-will-gerard-gallant-treat-gavin-mckenna/",
+"w": 2
+},
+{
 "d": "2026-12-31",
 "k": [],
 "s": "The Leafs Nation (TOR)",
@@ -6389,14 +6461,6 @@
 "s": "The Leafs Nation (TOR)",
 "t": "Top Leafs stories of 2026: When Gavin McKenna shined at his first development camp",
 "u": "https://theleafsnation.com/news/top-toronto-maple-leafs-stories-2026-when-gavin-mckenna-shined-development-camp",
-"w": 2
-},
-{
-"d": "2026-12-26",
-"k": [],
-"s": "Editor in Leaf (TOR)",
-"t": "One alarming statistic from Gavin McKenna's rookie season",
-"u": "https://editorinleaf.com/one-alarming-statistic-from-gavin-mckenna-s-rookie-season-01mar7d3hdbe?utm_source=RSS",
 "w": 2
 }
 ],
@@ -7193,7 +7257,7 @@
 },
 "sources": [
 {
-"n": 62,
+"n": 63,
 "name": "NHL.com stories by player",
 "note": "489 players asked",
 "ok": true,
@@ -7223,21 +7287,21 @@
 {
 "n": 8,
 "name": "The Hockey Writers",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://thehockeywriters.com/feed/"
 },
 {
 "n": 25,
 "name": "Daily Faceoff",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.dailyfaceoff.com/feed"
 },
 {
-"n": 0,
+"n": 10,
 "name": "McKeen's Hockey",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://www.mckeenshockey.com/feed/"
 },
@@ -7251,7 +7315,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "1 new matches",
+"note": "0 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7377,14 +7441,14 @@
 {
 "n": 10,
 "name": "Sportsnet",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.sportsnet.ca/hockey/feed/"
 },
 {
 "n": 10,
 "name": "Dobber Hockey",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://dobberhockey.com/feed/"
 },
@@ -7410,9 +7474,9 @@
 "url": "https://lastwordonsports.com/hockey/feed/"
 },
 {
-"n": 0,
+"n": 10,
 "name": "ESPN NHL",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.espn.com/espn/rss/nhl/news"
 },

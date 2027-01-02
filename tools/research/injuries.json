@@ -3,6 +3,19 @@
  "note": "Everybody Daily Faceoff's team pages list as hurt, on injured reserve or a game-time decision, read every night. Expected return: from the latest news about him, when it says.",
  "items": [
   {
+   "name": "Alex Killorn",
+   "team": "ANA",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "lower body",
+   "ret": "",
+   "detail": "Killorn (lower body) left Friday's game and did not return.",
+   "date": "2027-01-02",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/anaheim-ducks/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Jeff Malott",
    "team": "ANA",
    "pos": "F",
@@ -198,6 +211,19 @@
    "holdout": false
   },
   {
+   "name": "Adam Klapka",
+   "team": "CGY",
+   "pos": "F",
+   "status": "IR",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2027-01-01",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/calgary-flames/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Devin Cooley",
    "team": "CGY",
    "pos": "G",
@@ -276,10 +302,23 @@
    "holdout": false
   },
   {
+   "name": "Jake Oettinger",
+   "team": "DAL",
+   "pos": "G",
+   "status": "DTD",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2027-01-02",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/dallas-stars/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Jason Robertson",
    "team": "DAL",
    "pos": "F",
-   "status": "DTD",
+   "status": "OUT",
    "injury": "lower body",
    "ret": "",
    "detail": "Robertson (lower body) does not require surgery and will be reevaluated in a few weeks.",
@@ -744,6 +783,19 @@
    "holdout": false
   },
   {
+   "name": "Claude Giroux",
+   "team": "OTT",
+   "pos": "F",
+   "status": "DTD",
+   "injury": "maintenance",
+   "ret": "",
+   "detail": "Giroux (maintenance) will not play Saturday in Washington.",
+   "date": "2027-01-02",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Warren Foegele",
    "team": "OTT",
    "pos": "F",
@@ -751,7 +803,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2027-01-01",
+   "date": "2027-01-02",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/ottawa-senators/line-combinations",
    "holdout": false
@@ -855,7 +907,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2027-01-01",
+   "date": "2027-01-02",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
    "holdout": false
@@ -1219,7 +1271,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2027-01-01",
+   "date": "2027-01-02",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/winnipeg-jets/line-combinations",
    "holdout": false
