@@ -347,7 +347,7 @@
 "07912": "D,F",
 "07940": "D,F"
 },
-"fetched": "2027-01-01T18:10:59+00:00",
+"fetched": "2027-01-02T02:01:16+00:00",
 "keyed": true,
 "league": {
 "end": "2027-04-10",
@@ -4786,7 +4786,7 @@
 "gm": "ROO",
 "pos": "D",
 "sal": 2600000,
-"slot": "R"
+"slot": "A"
 },
 "02noe": {
 "ct": "BID",
@@ -4856,7 +4856,7 @@
 "gm": "ROO",
 "pos": "D",
 "sal": 1000000,
-"slot": "A"
+"slot": "R"
 },
 "02o7s": {
 "ct": "BID",
@@ -5311,7 +5311,7 @@
 "gm": "nebsnave",
 "pos": "F",
 "sal": 5500000,
-"slot": "R"
+"slot": "A"
 },
 "03rad": {
 "ct": "BID",
@@ -6270,7 +6270,7 @@
 "gm": "nebsnave",
 "pos": "F",
 "sal": 1500000,
-"slot": "A"
+"slot": "R"
 },
 "059e5": {
 "ct": "RFA1",
@@ -7481,7 +7481,7 @@
 "gm": "nebsnave",
 "pos": "D",
 "sal": 0,
-"slot": "R"
+"slot": "A"
 },
 "06axb": {
 "ct": "MNR",

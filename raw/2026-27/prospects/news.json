@@ -1,5 +1,5 @@
 {
-"fetched": "2027-01-01T18:15+00:00",
+"fetched": "2027-01-02T02:03+00:00",
 "items": {
 "d27:alexisjoseph": [
 {
@@ -225,14 +225,6 @@
 "t": "2026 CHLUSA Prospects Challenge – Jaakko Wycisk – Dec. 2 post-game availability",
 "u": "https://chl.ca/article/2026-chlusa-prospects-challenge-jaakko-wycisk-dec-2-post-game-availability-2",
 "w": 2
-},
-{
-"d": "2026-11-17",
-"k": [],
-"s": "McKeen's Hockey",
-"t": "NHL PROSPECTS: OHL Early Season Favourites, Part Two – 2027 Draft Eligibles – Top Re-Entry Candidate – NHL Affiliated Prospect Taking a Big Step",
-"u": "https://www.mckeenshockey.com/nhl-blog/nhl-prospects-ohl-early-season-favourites-part-2027-draft-eligibles-top-re-entry-candidate-nhl-affiliated-prospect-big-step/",
-"w": 1
 }
 ],
 "d27:jamesscantlebury": [
@@ -496,16 +488,6 @@
 "s": "Daily Faceoff",
 "t": "Milan Sundstrom could use World Juniors to boost 2027 NHL Draft stock",
 "u": "https://www.dailyfaceoff.com/news/milan-sundstrom-2027-nhl-draft-rankings-top-prospects-world-juniors-sweden-steven-ellis",
-"w": 2
-}
-],
-"d27:nazarprivalov": [
-{
-"d": "2026-11-17",
-"k": [],
-"s": "Draft Prospects Hockey",
-"t": "2027 NHL Draft Prospect Report – Nazar Privalov (F)",
-"u": "https://draftprospectshockey.com/articles/2027-nhl-draft-prospect-report-nazar-privalov-f",
 "w": 2
 }
 ],
@@ -1107,14 +1089,6 @@
 "t": "Scott Morrow Deserves to Stay in the Rangers’ Lineup",
 "u": "https://thehockeywriters.com/scott-morrow-deserves-to-stay-in-the-rangers-lineup/",
 "w": 2
-},
-{
-"d": "2026-11-17",
-"k": [],
-"s": "Dobber Hockey",
-"t": "Ramblings: Boucher Recall; Remaining Schedules for Los Angeles, San Jose, and Nashville; Power Play Trends for Columbus and Dallas",
-"u": "https://dobberhockey.com/2026/11/17/ramblings-boucher-recall-remaining-schedules-for-los-angeles-san-jose-and-nashville-power-play-trends-for-columbus-and-dallas/",
-"w": 1
 }
 ],
 "n8482758": [
@@ -1154,14 +1128,6 @@
 "s": "Habs Eyes on the Prize (MTL)",
 "t": "Josh Anderson to return vs. Tampa, Brett Berard sent down, Lucas Condotta on waivers",
 "u": "https://www.habseyesontheprize.com/josh-anderson-to-return-vs-tampa-brett-berard-sent-down-lineup-news-injury/",
-"w": 1
-},
-{
-"d": "2026-11-17",
-"k": [],
-"s": "Habs Eyes on the Prize (MTL)",
-"t": "Tuesday Habs Headlines: Rookies, Reports, and Records",
-"u": "https://www.habseyesontheprize.com/habs-headlines-fowler-currently-leads-rookies-calder-consideration-mcdavid-ties-gretzky-assist-record-canadiens-injuries/",
 "w": 1
 }
 ],
@@ -2261,14 +2227,6 @@
 "t": "Steve Valiquette Joins To Discuss Bobrovsky, Fowler, And Other NHL Goaltenders: The Hockey News Big Show",
 "u": "https://thehockeynews.com/news/podcast/steve-valiquette-joins-to-discuss-bobrovsky-fowler-and-other-nhl-goaltenders-the-hockey-news-big-show",
 "w": 2
-},
-{
-"d": "2026-11-17",
-"k": [],
-"s": "Habs Eyes on the Prize (MTL)",
-"t": "Tuesday Habs Headlines: Rookies, Reports, and Records",
-"u": "https://www.habseyesontheprize.com/habs-headlines-fowler-currently-leads-rookies-calder-consideration-mcdavid-ties-gretzky-assist-record-canadiens-injuries/",
-"w": 1
 }
 ],
 "n8484177": [
@@ -2326,14 +2284,6 @@
 "s": "NHL.com (team site)",
 "t": "Silaev, Rittich Recalled | TRANSACTION 11.27.26",
 "u": "https://www.nhl.com/news/silaev-rittich-recalled-transaction-11-27-26",
-"w": 1
-},
-{
-"d": "2026-11-17",
-"k": [],
-"s": "All About the Jersey (NJD)",
-"t": "New Jersey Devils Prospect Update: Back to Back Shutouts Propel Comets as Utica Takes Two of Three",
-"u": "https://www.allaboutthejersey.com/utica-comets/75249/new-jersey-devils-prospect-update-back-to-back-shutouts-propel-comets-as-utica-takes-two-of-three-on-week",
 "w": 1
 }
 ],
@@ -3302,14 +3252,6 @@
 "t": "Conor Geekie to miss four to five months with shoulder injury",
 "u": "https://www.rawcharge.com/conor-geekie-to-miss-four-to-five-months-with-shoulder-injury-tampa-bay-lightning-sam-oreilly/",
 "w": 1
-},
-{
-"d": "2026-11-17",
-"k": [],
-"s": "Raw Charge (TBL)",
-"t": "Lightning get good news on injury front",
-"u": "https://www.rawcharge.com/tampa-bay-lightning-get-good-news-on-injury-front-brayden-point-erik-cernak-anthony-cirelli/",
-"w": 1
 }
 ],
 "n8484774": [
@@ -4036,6 +3978,24 @@
 "w": 2
 },
 {
+"d": "2027-01-01",
+"k": [],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson’s warmup routine involves shooting pucks at Tom Wilson and checking him into the glass: ‘We’re all kids when we’re hanging out together’",
+"u": "https://russianmachineneverbreaks.com/2027/01/01/cole-hutson-tom-wilson-warmup-routine-shooting-pucks-checking-glass-capitals/",
+"w": 2
+},
+{
+"d": "2027-01-01",
+"k": [
+"hot"
+],
+"s": "Russian Machine Never Breaks (WSH)",
+"t": "Cole Hutson becomes first defenseman in Capitals history to win NHL Rookie of the Month honors",
+"u": "https://russianmachineneverbreaks.com/2027/01/01/cole-hutson-first-defenseman-capitals-history-nhl-rookie-of-the-month/",
+"w": 2
+},
+{
 "d": "2026-12-29",
 "k": [],
 "s": "Russian Machine Never Breaks (WSH)",
@@ -4109,24 +4069,6 @@
 "s": "Sportsnet",
 "t": "Cole Hutson scores to extend point streak, Capitals surge past Stars",
 "u": "https://www.sportsnet.ca/nhl/article/cole-hutson-scores-to-extend-point-streak-capitals-surge-past-stars/",
-"w": 2
-},
-{
-"d": "2026-12-16",
-"k": [],
-"s": "Russian Machine Never Breaks (WSH)",
-"t": "Enough about Cole Hutson for the Calder Trophy",
-"u": "https://russianmachineneverbreaks.com/2026/12/16/cole-hutson-calder-norris/",
-"w": 2
-},
-{
-"d": "2026-12-15",
-"k": [
-"hot"
-],
-"s": "RotoWire NHL player news",
-"t": "Cole Hutson: Riding 10-game point streak",
-"u": "https://www.rotowire.com//hockey/player/cole-hutson-7187",
 "w": 2
 }
 ],
@@ -5367,6 +5309,16 @@
 ],
 "n8485442": [
 {
+"d": "2027-01-01",
+"k": [
+"contract"
+],
+"s": "Pro Hockey Rumors",
+"t": "Hurricanes Sign Kurban Limatov To Entry-Level Deal",
+"u": "https://www.prohockeyrumors.com/2027/01/hurricanes-sign-kurban-limatov-to-entry-level-deal.html",
+"w": 2
+},
+{
 "d": "2026-12-31",
 "k": [
 "contract"
@@ -6550,6 +6502,16 @@
 "w": 1
 }
 ],
+"n8486080": [
+{
+"d": "2027-01-01",
+"k": [],
+"s": "The Hockey News",
+"t": "'I Don't Think It's A Rivalry For Us': Czechia's Michal Orsulak Embracing The Villain Role At World Juniors",
+"u": "https://thehockeynews.com/news/latest-news/i-dont-think-its-a-rivalry-for-us-czechias-michal-orsulak-embracing-the-villain-role-at-world-juniors",
+"w": 2
+}
+],
 "n8486083": [
 {
 "d": "2026-12-25",
@@ -7223,7 +7185,7 @@
 },
 "sources": [
 {
-"n": 65,
+"n": 62,
 "name": "NHL.com stories by player",
 "note": "489 players asked",
 "ok": true,
@@ -7281,7 +7243,7 @@
 {
 "n": 15,
 "name": "Pro Hockey Rumors",
-"note": "0 new matches",
+"note": "1 new matches",
 "ok": true,
 "url": "https://www.prohockeyrumors.com/feed"
 },
@@ -7365,7 +7327,7 @@
 {
 "n": 50,
 "name": "Daily Hive Offside (VAN)",
-"note": "3 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://dailyhive.com/feed/offside"
 },
@@ -7393,7 +7355,7 @@
 {
 "n": 20,
 "name": "Russian Machine Never Breaks (WSH)",
-"note": "0 new matches",
+"note": "2 new matches",
 "ok": true,
 "url": "https://russianmachineneverbreaks.com/feed/"
 },

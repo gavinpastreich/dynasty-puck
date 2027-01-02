@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T05:06Z",
+ "at": "2027-01-02T02:01Z",
  "games": {
   "2026-12-26 CAN CHE": {
    "s": [
@@ -125,6 +125,27 @@
    ]
   }
  },
- "playoffs": {},
+ "playoffs": {
+  "Quarterfinal 1": {
+   "a": "FIN",
+   "b": "CHE"
+  },
+  "Quarterfinal 2": {
+   "a": "CZE",
+   "b": "SWE"
+  },
+  "Quarterfinal 3": {
+   "a": "USA",
+   "b": "LVA"
+  },
+  "Quarterfinal 4": {
+   "a": "CAN",
+   "b": "SVK"
+  },
+  "Relegation game": {
+   "a": "DEU",
+   "b": "NOR"
+  }
+ },
  "src": "https://www.nhl.com/news/world-junior-championship-2027-schedule-results-television-tv"
 }

@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01",
+ "updated": "2027-01-02",
  "note": "Everybody Daily Faceoff's team pages list as hurt, on injured reserve or a game-time decision, read every night. Expected return: from the latest news about him, when it says.",
  "items": [
   {
@@ -140,7 +140,7 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-31",
+   "date": "2027-01-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/buffalo-sabres/line-combinations",
    "holdout": false
@@ -245,19 +245,6 @@
    "ret": "Months",
    "detail": "Bedard (shoulder) underwent successful surgery and is expected to miss the next four months.",
    "date": "2026-11-23",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Patrick Kane",
-   "team": "CHI",
-   "pos": "F",
-   "status": "DTD",
-   "injury": "swelling",
-   "ret": "",
-   "detail": "Kane (swelling) is out vs. Vegas on Tuesday.",
-   "date": "2026-12-29",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/chicago-blackhawks/line-combinations",
    "holdout": false
@@ -552,7 +539,7 @@
    "name": "Anton Silaev",
    "team": "NJD",
    "pos": "D",
-   "status": "OUT",
+   "status": "IR",
    "injury": "concussion",
    "ret": "",
    "detail": "Silaev (concussion) has been placed on IR.",
@@ -575,19 +562,6 @@
    "holdout": false
   },
   {
-   "name": "Luke Hughes",
-   "team": "NJD",
-   "pos": "D",
-   "status": "DTD",
-   "injury": "lower-body",
-   "ret": "",
-   "detail": "Hughes (lower-body) is out vs. Utah on Tuesday.",
-   "date": "2026-12-29",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/new-jersey-devils/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Mavrik Bourque",
    "team": "NSH",
    "pos": "F",
@@ -601,14 +575,14 @@
    "holdout": false
   },
   {
-   "name": "Ross Colton",
+   "name": "Ryan O'Reilly",
    "team": "NSH",
    "pos": "F",
    "status": "DTD",
-   "injury": "upper body",
-   "ret": "Practicing",
-   "detail": "Colton (upper body) returned to practice on Thursday.",
-   "date": "2026-12-31",
+   "injury": "undisclosed",
+   "ret": "",
+   "detail": "O'Reilly (undisclosed) will not play Friday vs. the Panthers.",
+   "date": "2027-01-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/nashville-predators/line-combinations",
    "holdout": false
@@ -630,7 +604,7 @@
    "name": "Anthony Duclair",
    "team": "NYI",
    "pos": "F",
-   "status": "OUT",
+   "status": "IR",
    "injury": "",
    "ret": "",
    "detail": "Duclair will be out for the next 4-6 weeks with a lower-body injury.",
@@ -640,10 +614,23 @@
    "holdout": false
   },
   {
+   "name": "Ben Hutton",
+   "team": "NYI",
+   "pos": "D",
+   "status": "IR",
+   "injury": "upper-body",
+   "ret": "",
+   "detail": "Hutton (upper-body) has been placed on IR.",
+   "date": "2026-12-31",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Bo Horvat",
    "team": "NYI",
    "pos": "F",
-   "status": "DTD",
+   "status": "IR",
    "injury": "lower-body",
    "ret": "",
    "detail": "Horvat (lower-body) has been placed on IR and is expected to miss the next 4-6 weeks.",
@@ -666,14 +653,40 @@
    "holdout": false
   },
   {
-   "name": "Mitchell Chaffee",
+   "name": "Ryan Pulock",
+   "team": "NYI",
+   "pos": "D",
+   "status": "IR",
+   "injury": "upper-body",
+   "ret": "",
+   "detail": "Pulock (upper-body) has been placed on IR.",
+   "date": "2026-12-31",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Scott Mayfield",
+   "team": "NYI",
+   "pos": "D",
+   "status": "Game-time decision",
+   "injury": "",
+   "ret": "Day-to-day",
+   "detail": "Mayfield is day-to-day with a lower-body injury.",
+   "date": "2027-01-01",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Victor Eklund",
    "team": "NYI",
    "pos": "F",
    "status": "DTD",
-   "injury": "lower-body",
+   "injury": "upper-body",
    "ret": "",
-   "detail": "Chaffee (lower-body) is doubtful to return vs. Washington on Wednesday.",
-   "date": "2026-12-29",
+   "detail": "Eklund (upper-body) left Wednesday's game vs. Washington and did not return.",
+   "date": "2026-12-30",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/new-york-islanders/line-combinations",
    "holdout": false
@@ -809,6 +822,19 @@
    "holdout": false
   },
   {
+   "name": "Evgeni Malkin",
+   "team": "PIT",
+   "pos": "F",
+   "status": "OUT",
+   "injury": "",
+   "ret": "",
+   "detail": "Malkin will be scratched on Friday for missing a team meeting.",
+   "date": "2027-01-01",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/pittsburgh-penguins/line-combinations",
+   "holdout": false
+  },
+  {
    "name": "Rickard Rakell",
    "team": "PIT",
    "pos": "F",
@@ -861,32 +887,6 @@
    "holdout": false
   },
   {
-   "name": "Michael Misa",
-   "team": "SJS",
-   "pos": "F",
-   "status": "DTD",
-   "injury": "upper-body",
-   "ret": "",
-   "detail": "Misa (upper-body) appears ready to return vs. Philadelphia on Friday.",
-   "date": "2026-12-31",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
-   "holdout": false
-  },
-  {
-   "name": "Yaroslav Askarov",
-   "team": "SJS",
-   "pos": "G",
-   "status": "IR",
-   "injury": "hand",
-   "ret": "Day-to-day",
-   "detail": "Askarov (hand) has progressed to a day-to-day injury status.",
-   "date": "2026-12-31",
-   "source": "Daily Faceoff",
-   "url": "https://www.dailyfaceoff.com/teams/san-jose-sharks/line-combinations",
-   "holdout": false
-  },
-  {
    "name": "Zack Ostapchuk",
    "team": "SJS",
    "pos": "F",
@@ -919,8 +919,8 @@
    "status": "DTD",
    "injury": "lower-body",
    "ret": "",
-   "detail": "Hagel (lower-body) will remain out vs. Montreal on Thursday.",
-   "date": "2026-12-31",
+   "detail": "Hagel (lower-body) practiced on Friday but will not play on Saturday.",
+   "date": "2027-01-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "holdout": false
@@ -955,11 +955,11 @@
    "name": "Pontus Holmberg",
    "team": "TBL",
    "pos": "F",
-   "status": "IR",
+   "status": "Game-time decision",
    "injury": "undisclosed",
    "ret": "",
-   "detail": "Holmberg (undisclosed) will miss at least one more week.",
-   "date": "2026-12-26",
+   "detail": "Holmberg (undisclosed) is expected to return to the Lightning lineup on Saturday.",
+   "date": "2027-01-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/tampa-bay-lightning/line-combinations",
    "holdout": false
@@ -1037,7 +1037,20 @@
    "injury": "",
    "ret": "",
    "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
-   "date": "2026-12-31",
+   "date": "2027-01-01",
+   "source": "Daily Faceoff",
+   "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
+   "holdout": false
+  },
+  {
+   "name": "Nick Paul",
+   "team": "TOR",
+   "pos": "F",
+   "status": "IR",
+   "injury": "",
+   "ret": "",
+   "detail": "Listed on Daily Faceoff's injury list; latest news isn't about the absence.",
+   "date": "2027-01-01",
    "source": "Daily Faceoff",
    "url": "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
    "holdout": false
