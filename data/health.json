@@ -21,7 +21,8 @@
   "checks:check_trade": {
    "runs": 3,
    "say": "check_trade.js: FAIL nebsnave gains this season from Adam Fantilli | FAIL contender weighs this season's wins more",
-   "since": "2026-12-30T06:05Z"
+   "since": "2026-12-30T06:05Z",
+   "told": "2027-01-02T12:24Z"
   }
  }
 }
